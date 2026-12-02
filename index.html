@@ -4954,7 +4954,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           <div class="panel-box">
             <div class="section-label">💾 Erfassungsstand als Datei sichern / laden</div>
             <p class="muted-sm mb-sm" style="margin-top:0;">
-              Sichert alle Daten inklusive Reisename, Reiseleiter, Teilnehmer (mit E-Mail-, Telefon- &amp; Adressdaten), Einkaufsliste, Kleingruppen, Kategorien, Anzahlungen, Ausgaben &amp; ausgehakter Zahlungen.
+              Sichert alle Daten inklusive Reisename, Reiseleiter, Teilnehmer, Listen, Kautionen, Anzahlungen, Ausgaben, Belegfotos &amp; Unterlagen. Beim Import kannst du wählen zwischen <strong>➕ Zusammenführen (Merge)</strong> – ergänzt nur neue Einträge anderer Nutzer – und <strong>🔄 Stand ersetzen</strong>.
             </p>
             <div class="grid-2">
               <button type="button" class="btn btn-primary btn-md" data-action="export-state-file">💾 Stand speichern (.json)</button>
@@ -5547,6 +5547,28 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
     <div class="flex-between">
       <button type="button" class="btn btn-secondary btn-sm" id="receipt-viewer-download-btn" data-action="download-viewed-receipt">💾 Foto speichern</button>
       <button type="button" class="btn btn-primary btn-sm" data-action="close-modal" data-modal="receipt-viewer-modal">Schließen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Stand importieren (Zusammenführen / Ersetzen) -->
+<div class="modal-overlay" id="import-merge-modal" data-backdrop="import-merge-modal">
+  <div class="modal-card">
+    <div class="modal-header mb-sm">
+      <h2>📂 Sicherung importieren</h2>
+      <button type="button" class="close-btn" data-action="close-modal" data-modal="import-merge-modal">✕</button>
+    </div>
+    <div id="import-merge-summary" class="mb-md"></div>
+    <div class="stack-sm">
+      <button type="button" class="btn btn-primary btn-md" id="import-merge-btn" data-action="execute-import-merge">
+        ➕ Neue Ausgaben &amp; Belege zusammenführen (Merge)
+      </button>
+      <button type="button" class="btn btn-secondary btn-md" id="import-replace-btn" data-action="execute-import-replace">
+        🔄 Aktuellen Stand komplett ersetzen
+      </button>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal" data-modal="import-merge-modal">
+        Abbrechen
+      </button>
     </div>
   </div>
 </div>
@@ -26693,6 +26715,392 @@ function triggerImportFile() {
   }
 }
 
+let pendingImportContext = null;
+
+function getExpenseDedupKey(exp) {
+  if (exp && exp.id) return `id:${String(exp.id)}`;
+  const cents = Math.round(Number(exp?.amount || 0) * 100);
+  return `fp:${String(exp?.payer || '')}|${String(exp?.date || '')}|${cents}|${String(exp?.category || '')}|${String(exp?.note || '').trim()}`;
+}
+
+function getItemDedupKey(item, fallbackFn) {
+  if (item && item.id) return `id:${String(item.id)}`;
+  return `fp:${fallbackFn(item)}`;
+}
+
+function analyzeImportMerge(parsed, targetState = state) {
+  const curPartsLower = new Set((targetState.participants || []).map(p => String(p).trim().toLowerCase()));
+  const newParticipants = (Array.isArray(parsed.participants) ? parsed.participants : [])
+    .map(p => String(p || '').trim())
+    .filter(p => p && !curPartsLower.has(p.toLowerCase()));
+
+  const curCatKeys = new Set((targetState.categories || []).map(c => String(c?.id || '').toLowerCase()));
+  const newCategories = (Array.isArray(parsed.categories) ? parsed.categories : [])
+    .filter(c => c && c.id && !curCatKeys.has(String(c.id).toLowerCase()));
+
+  const curSgIds = new Set((targetState.subgroups || []).map(g => String(g?.id || '')));
+  const newSubgroups = (Array.isArray(parsed.subgroups) ? parsed.subgroups : [])
+    .filter(g => g && g.id && !curSgIds.has(String(g.id)));
+
+  const curExpMap = new Map();
+  (targetState.expenses || []).forEach(e => curExpMap.set(getExpenseDedupKey(e), e));
+  const incomingExps = Array.isArray(parsed.expenses) ? parsed.expenses : [];
+  const newExpenses = [];
+  let expensesSkipped = 0;
+  let receiptsAttachedToExisting = 0;
+  incomingExps.forEach(exp => {
+    const k = getExpenseDedupKey(exp);
+    const existing = curExpMap.get(k);
+    if (!existing) {
+      newExpenses.push(exp);
+    } else {
+      expensesSkipped++;
+      if (!existing.receiptId && exp.receiptId && parsed.receipts && parsed.receipts[exp.receiptId]) {
+        receiptsAttachedToExisting++;
+      }
+    }
+  });
+
+  const existingReceiptIds = new Set([
+    ...(targetState.expenses || []).map(e => e.receiptId),
+    ...(targetState.receiptInbox || []).map(i => i.receiptId)
+  ].filter(Boolean));
+  const incomingReceipts = (parsed.receipts && typeof parsed.receipts === 'object') ? parsed.receipts : {};
+  const newReceiptIds = Object.keys(incomingReceipts).filter(id => {
+    const hasLocal = typeof ReceiptStore !== 'undefined' && typeof ReceiptStore.getSync === 'function'
+      ? Boolean(ReceiptStore.getSync(id))
+      : existingReceiptIds.has(id);
+    return !hasLocal && incomingReceipts[id]?.dataUrl;
+  });
+
+  const curInboxIds = new Set((targetState.receiptInbox || []).map(i => String(i?.id || '')));
+  const newInboxItems = (Array.isArray(parsed.receiptInbox) ? parsed.receiptInbox : [])
+    .filter(i => i && i.id && !curInboxIds.has(String(i.id)) && !existingReceiptIds.has(i.receiptId));
+
+  const diffById = (curArr, incArr, fpFn) => {
+    const curKeys = new Set((Array.isArray(curArr) ? curArr : []).map(x => getItemDedupKey(x, fpFn)));
+    return (Array.isArray(incArr) ? incArr : []).filter(x => x && !curKeys.has(getItemDedupKey(x, fpFn)));
+  };
+
+  const newDeposits = diffById(targetState.deposits, parsed.deposits, d => `${d.participant}|${d.date}|${d.amount}|${d.note || ''}`);
+  const newCautions = diffById(targetState.cautions, parsed.cautions, c => `${c.payer}|${c.date}|${c.amount}|${c.purpose || ''}`);
+  const newSettled = diffById(targetState.settledPayments, parsed.settledPayments, s => `${s.from}|${s.to}|${s.amount}|${s.paidAt || ''}|${s.label || ''}`);
+  const newShopping = diffById(targetState.shoppingList, parsed.shoppingList, s => `${s.item}|${s.where || ''}|${s.assignee || ''}`);
+  const newPacking = diffById(targetState.packingList, parsed.packingList, p => `${p.item}|${p.category || ''}|${p.assignee || ''}`);
+
+  const curMealKeys = new Set((targetState.mealPlan || []).map(m => m?.id ? `id:${m.id}` : `date:${m?.date || ''}`));
+  const curMealDates = new Set((targetState.mealPlan || []).map(m => String(m?.date || '')).filter(Boolean));
+  const newMeals = (Array.isArray(parsed.mealPlan) ? parsed.mealPlan : [])
+    .filter(m => m && !curMealKeys.has(m.id ? `id:${m.id}` : `date:${m.date || ''}`) && (!m.date || !curMealDates.has(String(m.date))));
+
+  const curTp = targetState.travelPlan || {};
+  const incTp = (parsed.travelPlan && typeof parsed.travelPlan === 'object') ? parsed.travelPlan : {};
+  const travelArrayKeys = ['flights', 'cars', 'ferries', 'stopovers', 'offers', 'documents'];
+  let newTravelCount = 0;
+  const newTravelByKey = {};
+  travelArrayKeys.forEach(k => {
+    const diff = diffById(curTp[k], incTp[k], x => JSON.stringify(x));
+    newTravelByKey[k] = diff;
+    newTravelCount += diff.length;
+  });
+
+  const incomingDocs = (parsed.documents && typeof parsed.documents === 'object') ? parsed.documents : {};
+  const newDocIds = Object.keys(incomingDocs).filter(id => {
+    const hasLocal = typeof DocumentStore !== 'undefined' && typeof DocumentStore.getSync === 'function'
+      ? Boolean(DocumentStore.getSync(id))
+      : false;
+    return !hasLocal && incomingDocs[id]?.dataUrl;
+  });
+
+  const totalNewCount = newParticipants.length + newCategories.length + newSubgroups.length
+    + newExpenses.length + receiptsAttachedToExisting + newInboxItems.length
+    + newDeposits.length + newCautions.length + newSettled.length
+    + newShopping.length + newPacking.length + newMeals.length + newTravelCount;
+
+  return {
+    newParticipants,
+    newCategories,
+    newSubgroups,
+    newExpenses,
+    expensesSkipped,
+    receiptsAttachedToExisting,
+    newReceiptIds,
+    newInboxItems,
+    newDeposits,
+    newCautions,
+    newSettled,
+    newShopping,
+    newPacking,
+    newMeals,
+    newTravelByKey,
+    newTravelCount,
+    newDocIds,
+    totalNewCount
+  };
+}
+
+function mergeParsedIntoState(parsed, targetState = state) {
+  const analysis = analyzeImportMerge(parsed, targetState);
+
+  // 1. Teilnehmer, Kontaktdaten & Gewichte (nur fehlende ergänzen)
+  if (!Array.isArray(targetState.participants)) targetState.participants = [];
+  analysis.newParticipants.forEach(p => {
+    targetState.participants.push(p);
+    if (Array.isArray(targetState.inactiveParticipants)) {
+      targetState.inactiveParticipants = targetState.inactiveParticipants.filter(x => x.toLowerCase() !== p.toLowerCase());
+    }
+  });
+  if (Array.isArray(parsed.inactiveParticipants)) {
+    if (!Array.isArray(targetState.inactiveParticipants)) targetState.inactiveParticipants = [];
+    const activeSet = new Set(targetState.participants.map(p => p.toLowerCase()));
+    const inactSet = new Set(targetState.inactiveParticipants.map(p => p.toLowerCase()));
+    parsed.inactiveParticipants.forEach(p => {
+      const clean = String(p || '').trim();
+      if (clean && !activeSet.has(clean.toLowerCase()) && !inactSet.has(clean.toLowerCase())) {
+        targetState.inactiveParticipants.push(clean);
+        inactSet.add(clean.toLowerCase());
+      }
+    });
+  }
+  if (parsed.participantDetails && typeof parsed.participantDetails === 'object') {
+    if (!targetState.participantDetails || typeof targetState.participantDetails !== 'object') targetState.participantDetails = {};
+    Object.entries(parsed.participantDetails).forEach(([pName, det]) => {
+      if (!det || typeof det !== 'object') return;
+      const curDet = targetState.participantDetails[pName] || {};
+      const merged = { ...curDet };
+      ['email', 'phone', 'street', 'zipCity'].forEach(f => {
+        if (!String(merged[f] || '').trim() && String(det[f] || '').trim()) {
+          merged[f] = String(det[f]).trim();
+        }
+      });
+      targetState.participantDetails[pName] = merged;
+    });
+  }
+  if (parsed.participantWeights && typeof parsed.participantWeights === 'object') {
+    if (!targetState.participantWeights || typeof targetState.participantWeights !== 'object') targetState.participantWeights = {};
+    Object.entries(parsed.participantWeights).forEach(([pName, w]) => {
+      if (targetState.participantWeights[pName] === undefined && Number.isFinite(Number(w))) {
+        targetState.participantWeights[pName] = Number(w);
+      }
+    });
+  }
+
+  // 2. Kategorien (neue vor "Sonstiges" einfügen)
+  if (analysis.newCategories.length > 0) {
+    if (!Array.isArray(targetState.categories)) targetState.categories = clone(DEFAULT_CATEGORIES);
+    const miscIdx = targetState.categories.findIndex(c => String(c.id || '').toLowerCase() === 'sonstiges');
+    const clones = analysis.newCategories.map(c => clone(c));
+    if (miscIdx >= 0) targetState.categories.splice(miscIdx, 0, ...clones);
+    else targetState.categories.push(...clones);
+  }
+
+  // 3. Kleingruppen
+  if (analysis.newSubgroups.length > 0) {
+    if (!Array.isArray(targetState.subgroups)) targetState.subgroups = [];
+    targetState.subgroups.push(...analysis.newSubgroups.map(g => clone(g)));
+  }
+
+  // 4. Ausgaben (nur neue IDs ergänzen; fehlendes Belegfoto an bestehender ID nachziehen)
+  if (!Array.isArray(targetState.expenses)) targetState.expenses = [];
+  if (analysis.receiptsAttachedToExisting > 0) {
+    const curExpMap = new Map();
+    targetState.expenses.forEach(e => curExpMap.set(getExpenseDedupKey(e), e));
+    (parsed.expenses || []).forEach(incExp => {
+      const existing = curExpMap.get(getExpenseDedupKey(incExp));
+      if (existing && !existing.receiptId && incExp.receiptId && parsed.receipts && parsed.receipts[incExp.receiptId]) {
+        existing.receiptId = incExp.receiptId;
+        existing.receiptName = incExp.receiptName || 'Beleg.jpg';
+      }
+    });
+  }
+  if (analysis.newExpenses.length > 0) {
+    targetState.expenses.push(...analysis.newExpenses.map(e => clone(e)));
+  }
+
+  // 5. Beleg-Posteingang, Anzahlungen, Kautionen, ausgehakte Zahlungen
+  if (analysis.newInboxItems.length > 0) {
+    if (!Array.isArray(targetState.receiptInbox)) targetState.receiptInbox = [];
+    targetState.receiptInbox.push(...analysis.newInboxItems.map(i => clone(i)));
+  }
+  if (analysis.newDeposits.length > 0) {
+    if (!Array.isArray(targetState.deposits)) targetState.deposits = [];
+    targetState.deposits.push(...analysis.newDeposits.map(d => clone(d)));
+  }
+  if (analysis.newCautions.length > 0) {
+    if (!Array.isArray(targetState.cautions)) targetState.cautions = [];
+    targetState.cautions.push(...analysis.newCautions.map(c => clone(c)));
+  }
+  if (analysis.newSettled.length > 0) {
+    if (!Array.isArray(targetState.settledPayments)) targetState.settledPayments = [];
+    targetState.settledPayments.push(...analysis.newSettled.map(s => clone(s)));
+  }
+
+  // 6. Listen & Speiseplan
+  if (analysis.newShopping.length > 0) {
+    if (!Array.isArray(targetState.shoppingList)) targetState.shoppingList = [];
+    targetState.shoppingList.push(...analysis.newShopping.map(s => clone(s)));
+  }
+  if (analysis.newPacking.length > 0) {
+    if (!Array.isArray(targetState.packingList)) targetState.packingList = [];
+    targetState.packingList.push(...analysis.newPacking.map(p => clone(p)));
+  }
+  if (analysis.newMeals.length > 0) {
+    if (!Array.isArray(targetState.mealPlan)) targetState.mealPlan = [];
+    targetState.mealPlan.push(...analysis.newMeals.map(m => clone(m)));
+  }
+
+  // 7. Reiseplanung (Flüge, Autos, Fähren, Zwischenstopps, Angebote, Unterlagen)
+  if (analysis.newTravelCount > 0) {
+    if (!targetState.travelPlan || typeof targetState.travelPlan !== 'object') {
+      targetState.travelPlan = clone(DEFAULT_TRAVEL_PLAN);
+    }
+    Object.entries(analysis.newTravelByKey).forEach(([k, items]) => {
+      if (items.length > 0) {
+        if (!Array.isArray(targetState.travelPlan[k])) targetState.travelPlan[k] = [];
+        targetState.travelPlan[k].push(...items.map(x => clone(x)));
+      }
+    });
+  }
+
+  return analysis;
+}
+
+function openImportChoiceModal(parsed, onImported) {
+  const tripTitle = parsed.tripName || 'Importierter Urlaub';
+  const rcptCount = (parsed.receipts && typeof parsed.receipts === 'object') ? Object.keys(parsed.receipts).length : 0;
+  const docCount = (parsed.documents && typeof parsed.documents === 'object') ? Object.keys(parsed.documents).length : 0;
+  const analysis = analyzeImportMerge(parsed, state);
+  const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0;
+  const tripNameDiffers = currentHasData && state.tripName && parsed.tripName
+    && state.tripName.trim().toLowerCase() !== parsed.tripName.trim().toLowerCase();
+
+  pendingImportContext = { parsed, onImported, tripTitle, rcptCount, docCount };
+
+  const mergeParts = [];
+  if (analysis.newExpenses.length > 0) mergeParts.push(`💶 +${analysis.newExpenses.length} neue Ausgabe${analysis.newExpenses.length === 1 ? '' : 'n'}`);
+  if (analysis.newReceiptIds.length > 0) mergeParts.push(`🧾 +${analysis.newReceiptIds.length} Belegfoto${analysis.newReceiptIds.length === 1 ? '' : 's'}`);
+  if (analysis.newInboxItems.length > 0) mergeParts.push(`📥 +${analysis.newInboxItems.length} Posteingang-Beleg${analysis.newInboxItems.length === 1 ? '' : 'e'}`);
+  if (analysis.newParticipants.length > 0) mergeParts.push(`👥 +${analysis.newParticipants.length} Teilnehmer`);
+  if (analysis.newDeposits.length > 0) mergeParts.push(`💰 +${analysis.newDeposits.length} Anzahlung${analysis.newDeposits.length === 1 ? '' : 'en'}`);
+  if (analysis.newCautions.length > 0) mergeParts.push(`🛡️ +${analysis.newCautions.length} Kaution${analysis.newCautions.length === 1 ? '' : 'en'}`);
+  if (analysis.newSettled.length > 0) mergeParts.push(`✅ +${analysis.newSettled.length} ausgehakte Zahlung${analysis.newSettled.length === 1 ? '' : 'en'}`);
+  const listAdditions = analysis.newShopping.length + analysis.newPacking.length + analysis.newMeals.length + analysis.newTravelCount;
+  if (listAdditions > 0) mergeParts.push(`📋 +${listAdditions} Listen-/Planungseinträge`);
+  if (analysis.newDocIds.length > 0) mergeParts.push(`📎 +${analysis.newDocIds.length} Unterlage${analysis.newDocIds.length === 1 ? '' : 'n'}`);
+
+  const summaryEl = document.getElementById('import-merge-summary');
+  if (summaryEl) {
+    const fileMeta = [
+      `${parsed.participants.length} Teilnehmer`,
+      `${parsed.expenses.length} Ausgaben`,
+      rcptCount > 0 ? `${rcptCount} Belegfotos` : '',
+      docCount > 0 ? `${docCount} Unterlagen` : ''
+    ].filter(Boolean).join(' · ');
+
+    const exportedHint = parsed.exportedAt
+      ? ` · Export: ${new Date(parsed.exportedAt).toLocaleString('de-DE')}`
+      : '';
+
+    const warnHtml = tripNameDiffers
+      ? `<div class="muted-xs mt-xs" style="padding:7px 9px; border-radius:8px; background:var(--accent-bg); color:var(--accent-text);">⚠️ <strong>Abweichender Reisename:</strong> Datei ist „${escapeHtml(tripTitle)}“, aktuell geöffnet ist „${escapeHtml(state.tripName)}“. Prüfe kurz, ob du zusammenführen oder ersetzen möchtest.</div>`
+      : '';
+
+    const mergePreviewHtml = mergeParts.length > 0
+      ? `<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--success-light); color:var(--success); font-size:12.5px;">
+           <strong>➕ Zusammenführen (Merge) ergänzt:</strong><br>
+           ${mergeParts.map(escapeHtml).join(' · ')}
+           ${analysis.expensesSkipped > 0 ? `<div class="muted-xs" style="margin-top:3px; color:inherit; opacity:0.85;">(${analysis.expensesSkipped} bereits vorhandene Ausgabe${analysis.expensesSkipped === 1 ? '' : 'n'} bleiben unverändert erhalten)</div>` : ''}
+         </div>`
+      : `<div style="margin-top:8px; padding:8px 10px; border-radius:8px; background:var(--bg-soft); font-size:12.5px;">
+           ℹ️ <strong>Alle Einträge dieser Datei sind bereits vorhanden</strong> (${analysis.expensesSkipped} Ausgaben erkannt, keine neuen Buchungen zum Zusammenführen).
+         </div>`;
+
+    summaryEl.innerHTML = `
+      <div class="panel-box" style="margin-bottom:0;">
+        <div class="fw-extra" style="font-size:14px;">📄 ${escapeHtml(tripTitle)}</div>
+        <div class="muted-xs mt-xs">${escapeHtml(fileMeta)}${escapeHtml(exportedHint)}</div>
+        ${warnHtml}
+        ${currentHasData ? mergePreviewHtml : '<div class="muted-xs mt-xs">Aktuell ist noch keine Reise angelegt – du kannst den Stand direkt komplett laden.</div>'}
+      </div>
+    `;
+  }
+
+  const mergeBtn = document.getElementById('import-merge-btn');
+  const replaceBtn = document.getElementById('import-replace-btn');
+  if (mergeBtn) {
+    mergeBtn.classList.toggle('hidden', !currentHasData);
+    mergeBtn.disabled = analysis.totalNewCount === 0 && analysis.newReceiptIds.length === 0 && analysis.newDocIds.length === 0;
+  }
+  if (replaceBtn) {
+    replaceBtn.className = currentHasData ? 'btn btn-secondary btn-md' : 'btn btn-primary btn-md';
+    replaceBtn.textContent = currentHasData ? '🔄 Aktuellen Stand komplett ersetzen' : '📂 Stand laden';
+  }
+
+  openModal('import-merge-modal');
+}
+
+async function executePendingImport(mode) {
+  const ctx = pendingImportContext;
+  if (!ctx || !ctx.parsed) return;
+  const { parsed, onImported, tripTitle, rcptCount, docCount } = ctx;
+  pendingImportContext = null;
+  closeModal('import-merge-modal');
+
+  if (mode === 'merge') {
+    pushUndoSnapshot(`Merge-Import („${tripTitle}“)`);
+    const preview = analyzeImportMerge(parsed, state);
+
+    // Nur fehlende Belegfotos & Unterlagen in IndexedDB übernehmen (bestehende nie überschreiben)
+    if (preview.newReceiptIds.length > 0 && parsed.receipts) {
+      const subset = {};
+      preview.newReceiptIds.forEach(id => { subset[id] = parsed.receipts[id]; });
+      await ReceiptStore.importMap(subset);
+    }
+    if (preview.newDocIds.length > 0 && parsed.documents) {
+      const subset = {};
+      preview.newDocIds.forEach(id => { subset[id] = parsed.documents[id]; });
+      await DocumentStore.importMap(subset);
+    }
+
+    const res = mergeParsedIntoState(parsed, state);
+    sanitizeState();
+
+    const parts = [];
+    if (res.newExpenses.length > 0) parts.push(`+${res.newExpenses.length} Ausgaben`);
+    if (res.newReceiptIds.length > 0) parts.push(`+${res.newReceiptIds.length} Belege`);
+    if (res.newInboxItems.length > 0) parts.push(`+${res.newInboxItems.length} Posteingang`);
+    if (res.newParticipants.length > 0) parts.push(`+${res.newParticipants.length} Teilnehmer`);
+    if (res.newDeposits.length > 0) parts.push(`+${res.newDeposits.length} Anzahlungen`);
+    if (res.newCautions.length > 0) parts.push(`+${res.newCautions.length} Kautionen`);
+    if (res.newSettled.length > 0) parts.push(`+${res.newSettled.length} Zahlungen`);
+    const extraLists = res.newShopping.length + res.newPacking.length + res.newMeals.length + res.newTravelCount;
+    if (extraLists > 0) parts.push(`+${extraLists} Listen/Planung`);
+
+    if (parts.length > 0) {
+      logActivity(`Merge-Import aus „${tripTitle}“: ${parts.join(', ')}`, '📥');
+    }
+    saveState();
+    if (typeof onImported === 'function') onImported();
+    showToast(
+      parts.length > 0
+        ? `➕ Zusammengeführt (${tripTitle}): ${parts.join(', ')} ✓`
+        : 'ℹ️ Keine neuen Einträge gefunden – alle Daten waren bereits vorhanden.',
+      { undoable: parts.length > 0 }
+    );
+    return;
+  }
+
+  // Modus: Stand komplett ersetzen
+  pushUndoSnapshot(`Stand ersetzen („${tripTitle}“)`);
+  if (rcptCount > 0) await ReceiptStore.importMap(parsed.receipts);
+  if (docCount > 0) await DocumentStore.importMap(parsed.documents);
+  applyParsedToState(parsed);
+  sanitizeState();
+  saveState();
+  if (typeof onImported === 'function') onImported();
+  showToast(`Stand „${tripTitle}“ erfolgreich geladen ✓`, { undoable: true });
+}
+
 function handleImportFile(event, onImported) {
   const file = event.target?.files?.[0];
   if (!file) return;
@@ -26705,26 +27113,7 @@ function handleImportFile(event, onImported) {
         showToast('Ungültige Sicherungsdatei!');
         return;
       }
-      const tripTitle = parsed.tripName || 'Importierter Urlaub';
-      const rcptCount = (parsed.receipts && typeof parsed.receipts === 'object') ? Object.keys(parsed.receipts).length : 0;
-      const docCount = (parsed.documents && typeof parsed.documents === 'object') ? Object.keys(parsed.documents).length : 0;
-      const extraHint = [
-        rcptCount > 0 ? `${rcptCount} Belegfotos` : '',
-        docCount > 0 ? `${docCount} Unterlagen` : ''
-      ].filter(Boolean).join(', ');
-      showConfirmDialog(
-        'Erfassungsstand importieren',
-        `Stand „${tripTitle}“ (${parsed.participants.length} Teilnehmer, ${parsed.expenses.length} Ausgaben${extraHint ? ', ' + extraHint : ''}) laden? Der aktuelle Stand wird ersetzt.`,
-        async () => {
-          if (rcptCount > 0) await ReceiptStore.importMap(parsed.receipts);
-          if (docCount > 0) await DocumentStore.importMap(parsed.documents);
-          applyParsedToState(parsed);
-          sanitizeState();
-          saveState();
-          onImported();
-          showToast(`Stand „${tripTitle}“ erfolgreich importiert ✓`);
-        }
-      );
+      openImportChoiceModal(parsed, onImported);
     } catch (_) {
       showToast('Datei konnte nicht gelesen werden!');
     }
@@ -29040,6 +29429,8 @@ function bindEvents() {
       case 'reset-default-categories': resetDefaultCategories(renderApp); break;
       case 'export-state-file': exportStateToFile(); break;
       case 'trigger-import-file': triggerImportFile(); break;
+      case 'execute-import-merge': executePendingImport('merge'); break;
+      case 'execute-import-replace': executePendingImport('replace'); break;
       case 'archive-trip-now': archiveTripNow(calculateSettlement()); break;
       case 'load-history': loadTripFromHistory(d.id, calculateSettlement(), resetAllFormsAndRender); break;
       case 'export-history-html': exportHistoryHtml(d.id); break;
