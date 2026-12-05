@@ -560,6 +560,7 @@ body, html {
   .modal-card, .modal-card.modal-wide {
     max-width: 100%;
     max-height: 90vh;
+    max-height: 90dvh;
     padding: 14px;
     border-radius: var(--radius-md);
   }
@@ -1645,17 +1646,31 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   border-radius: var(--radius-lg);
   width: 100%;
   max-width: 440px;
+  max-height: 90vh;
+  max-height: 90dvh;
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
   padding: 18px;
   box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
   border: 1px solid var(--border);
 }
 .modal-card.modal-wide {
   max-width: 620px;
-  max-height: 86vh;
+  max-height: 88vh;
+  max-height: 88dvh;
   display: flex;
   flex-direction: column;
+  overflow: hidden;
 }
-.modal-body-scroll { overflow-y: auto; padding-right: 2px; flex: 1; }
+.modal-body-scroll {
+  overflow-y: auto;
+  -webkit-overflow-scrolling: touch;
+  overscroll-behavior: contain;
+  min-height: 0;
+  padding-right: 4px;
+  flex: 1 1 auto;
+}
 
 .modal-header {
   display: flex;
@@ -5467,101 +5482,103 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
 
 <!-- MODAL: Zentrale Teilnehmerdaten (Name, Kontakt, Gewicht, Ausweis- & Reisedaten) -->
 <div class="modal-overlay" id="contact-modal" data-backdrop="contact-modal">
-  <div class="modal-card" style="max-width:620px;">
-    <div class="modal-header">
+  <div class="modal-card modal-wide" style="max-width:620px;">
+    <div class="modal-header" style="flex-shrink:0;">
       <h2 id="contact-modal-title">👤 Teilnehmerdaten bearbeiten</h2>
       <button type="button" class="close-btn" data-action="close-modal" data-modal="contact-modal">✕</button>
     </div>
-    <form data-submit="save-contact">
+    <form data-submit="save-contact" style="display:flex; flex-direction:column; flex:1 1 auto; min-height:0; overflow:hidden;">
       <input type="hidden" id="contact-participant-name" value="">
 
-      <div class="section-label" style="margin-top:0;">📇 Name, Kontakt &amp; Gewicht</div>
-      <div class="form-grid mb-sm">
-        <div class="form-group">
-          <label class="field-label" for="contact-firstname-input">Vorname (auch lt. Ausweis)</label>
-          <input type="text" id="contact-firstname-input" class="input-field input-compact" placeholder="z.B. Ralph">
+      <div class="modal-body-scroll" id="contact-modal-scroll" style="padding-bottom:8px;">
+        <div class="section-label" style="margin-top:0;">📇 Name, Kontakt &amp; Gewicht</div>
+        <div class="form-grid mb-sm">
+          <div class="form-group">
+            <label class="field-label" for="contact-firstname-input">Vorname (auch lt. Ausweis)</label>
+            <input type="text" id="contact-firstname-input" class="input-field input-compact" placeholder="z.B. Ralph">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="contact-lastname-input">Nachname (auch lt. Ausweis)</label>
+            <input type="text" id="contact-lastname-input" class="input-field input-compact" placeholder="z.B. Mustermann">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="contact-email-input">✉️ E-Mail-Adresse</label>
+            <input type="email" id="contact-email-input" class="input-field input-compact" placeholder="z.B. name@beispiel.de">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="contact-phone-input">📞 Telefon / Mobil</label>
+            <input type="tel" id="contact-phone-input" class="input-field input-compact" placeholder="z.B. +49 170 1234567">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="contact-street-input">📍 Straße &amp; Hausnummer</label>
+            <input type="text" id="contact-street-input" class="input-field input-compact" placeholder="z.B. Musterstraße 12">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="contact-zipcity-input">🏙️ PLZ &amp; Ort</label>
+            <input type="text" id="contact-zipcity-input" class="input-field input-compact" placeholder="z.B. 80331 München">
+          </div>
+          <div class="form-group full-width">
+            <label class="field-label" for="contact-weight-input">⚖️ Standard-Gewicht / Reisetage (für flexible Aufteilung, Standard = 1)</label>
+            <input type="text" inputmode="decimal" id="contact-weight-input" class="input-field input-compact" placeholder="z.B. 1 oder 7 (Tage) oder 0,5">
+          </div>
         </div>
-        <div class="form-group">
-          <label class="field-label" for="contact-lastname-input">Nachname (auch lt. Ausweis)</label>
-          <input type="text" id="contact-lastname-input" class="input-field input-compact" placeholder="z.B. Mustermann">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="contact-email-input">✉️ E-Mail-Adresse</label>
-          <input type="email" id="contact-email-input" class="input-field input-compact" placeholder="z.B. name@beispiel.de">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="contact-phone-input">📞 Telefon / Mobil</label>
-          <input type="tel" id="contact-phone-input" class="input-field input-compact" placeholder="z.B. +49 170 1234567">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="contact-street-input">📍 Straße &amp; Hausnummer</label>
-          <input type="text" id="contact-street-input" class="input-field input-compact" placeholder="z.B. Musterstraße 12">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="contact-zipcity-input">🏙️ PLZ &amp; Ort</label>
-          <input type="text" id="contact-zipcity-input" class="input-field input-compact" placeholder="z.B. 80331 München">
-        </div>
-        <div class="form-group full-width">
-          <label class="field-label" for="contact-weight-input">⚖️ Standard-Gewicht / Reisetage (für flexible Aufteilung, Standard = 1)</label>
-          <input type="text" inputmode="decimal" id="contact-weight-input" class="input-field input-compact" placeholder="z.B. 1 oder 7 (Tage) oder 0,5">
+
+        <div id="contact-modal-travel-section" style="border-top:1px solid var(--border); padding-top:12px; margin-top:8px;">
+          <div class="section-label" style="margin-top:0;">🪪 Ausweis-, Flug- &amp; Reisedaten</div>
+          <div class="form-grid mb-sm">
+            <div class="form-group">
+              <label class="field-label" for="pax-id-type">Ausweisart</label>
+              <select id="pax-id-type" class="input-compact" data-change="check-pax-id-expiry">
+                <option value="Reisepass">Reisepass</option>
+                <option value="Personalausweis">Personalausweis</option>
+                <option value="Kinderreisepass">Kinderreisepass</option>
+                <option value="Sonstiges Dokument">Sonstiges Dokument</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="pax-id-number">🪪 Ausweis- / Passnummer</label>
+              <input type="text" id="pax-id-number" class="input-field input-compact" placeholder="z.B. C01X00T47">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="pax-id-valid-until">Gültig bis</label>
+              <input type="date" id="pax-id-valid-until" class="input-field input-compact" data-change="check-pax-id-expiry" data-input="check-pax-id-expiry">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="pax-birth-date">Geburtsdatum</label>
+              <input type="date" id="pax-birth-date" class="input-field input-compact">
+            </div>
+            <div class="form-group full-width hidden" id="pax-id-expiry-live-warning-wrap">
+              <div id="pax-id-expiry-live-warning" class="id-expiry-inline-warn" role="alert"></div>
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="pax-booking-code">Buchungscode / Ticketnr.</label>
+              <input type="text" id="pax-booking-code" class="input-field input-compact" placeholder="z.B. 220-1234567890">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="pax-boarding-group">🎫 Boarding-Gruppe / Status</label>
+              <input type="text" id="pax-boarding-group" class="input-field input-compact" placeholder="z.B. Gruppe 2, Online Check-in ✓">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="pax-seat-outbound">💺 Sitzplatz Hinflug</label>
+              <input type="text" id="pax-seat-outbound" class="input-field input-compact" placeholder="z.B. 14A">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="pax-seat-return">💺 Sitzplatz Rückflug</label>
+              <input type="text" id="pax-seat-return" class="input-field input-compact" placeholder="z.B. 18C">
+            </div>
+            <div class="form-group full-width">
+              <label class="field-label" for="pax-baggage-note">🧳 Persönliches Gepäck / Sportgepäck</label>
+              <input type="text" id="pax-baggage-note" class="input-field input-compact" placeholder="z.B. 2× 23 kg + Rutenrohr gebucht">
+            </div>
+            <div class="form-group full-width">
+              <label class="field-label" for="pax-emergency-contact">🆘 Notfallkontakt / Besonderheiten</label>
+              <input type="text" id="pax-emergency-contact" class="input-field input-compact" placeholder="z.B. Angehörige Tel., Allergien, Fisch-Ausfuhr...">
+            </div>
+          </div>
         </div>
       </div>
 
-      <div id="contact-modal-travel-section" style="border-top:1px solid var(--border); padding-top:12px; margin-top:8px;">
-        <div class="section-label" style="margin-top:0;">🪪 Ausweis-, Flug- &amp; Reisedaten</div>
-        <div class="form-grid mb-md">
-          <div class="form-group">
-            <label class="field-label" for="pax-id-type">Ausweisart</label>
-            <select id="pax-id-type" class="input-compact" data-change="check-pax-id-expiry">
-              <option value="Reisepass">Reisepass</option>
-              <option value="Personalausweis">Personalausweis</option>
-              <option value="Kinderreisepass">Kinderreisepass</option>
-              <option value="Sonstiges Dokument">Sonstiges Dokument</option>
-            </select>
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="pax-id-number">🪪 Ausweis- / Passnummer</label>
-            <input type="text" id="pax-id-number" class="input-field input-compact" placeholder="z.B. C01X00T47">
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="pax-id-valid-until">Gültig bis</label>
-            <input type="date" id="pax-id-valid-until" class="input-field input-compact" data-change="check-pax-id-expiry" data-input="check-pax-id-expiry">
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="pax-birth-date">Geburtsdatum</label>
-            <input type="date" id="pax-birth-date" class="input-field input-compact">
-          </div>
-          <div class="form-group full-width hidden" id="pax-id-expiry-live-warning-wrap">
-            <div id="pax-id-expiry-live-warning" class="id-expiry-inline-warn" role="alert"></div>
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="pax-booking-code">Buchungscode / Ticketnr.</label>
-            <input type="text" id="pax-booking-code" class="input-field input-compact" placeholder="z.B. 220-1234567890">
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="pax-boarding-group">🎫 Boarding-Gruppe / Status</label>
-            <input type="text" id="pax-boarding-group" class="input-field input-compact" placeholder="z.B. Gruppe 2, Online Check-in ✓">
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="pax-seat-outbound">💺 Sitzplatz Hinflug</label>
-            <input type="text" id="pax-seat-outbound" class="input-field input-compact" placeholder="z.B. 14A">
-          </div>
-          <div class="form-group">
-            <label class="field-label" for="pax-seat-return">💺 Sitzplatz Rückflug</label>
-            <input type="text" id="pax-seat-return" class="input-field input-compact" placeholder="z.B. 18C">
-          </div>
-          <div class="form-group full-width">
-            <label class="field-label" for="pax-baggage-note">🧳 Persönliches Gepäck / Sportgepäck</label>
-            <input type="text" id="pax-baggage-note" class="input-field input-compact" placeholder="z.B. 2× 23 kg + Rutenrohr gebucht">
-          </div>
-          <div class="form-group full-width">
-            <label class="field-label" for="pax-emergency-contact">🆘 Notfallkontakt / Besonderheiten</label>
-            <input type="text" id="pax-emergency-contact" class="input-field input-compact" placeholder="z.B. Angehörige Tel., Allergien, Fisch-Ausfuhr...">
-          </div>
-        </div>
-      </div>
-
-      <div class="flex-between">
+      <div class="flex-between divider-top" style="flex-shrink:0; padding-top:10px; margin-top:8px;">
         <button type="button" class="btn btn-secondary btn-sm" data-action="clear-contact-fields" title="Alle Felder im Dialog leeren">🗑️ Leeren</button>
         <div class="flex-row">
           <button type="button" class="btn btn-secondary btn-md" data-action="close-modal" data-modal="contact-modal">Abbrechen</button>
@@ -26714,15 +26731,14 @@ function openContactModal(name, opts = {}) {
   updatePaxIdExpiryLiveWarning();
 
   openModal('contact-modal');
+  const scrollEl = document.getElementById('contact-modal-scroll');
+  if (scrollEl) scrollEl.scrollTop = 0;
   setTimeout(() => {
     if (opts && opts.focusTravel) {
       const sec = document.getElementById('contact-modal-travel-section');
       if (sec && typeof sec.scrollIntoView === 'function') {
         try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
       }
-      document.getElementById('pax-id-number')?.focus();
-    } else {
-      (document.getElementById('contact-firstname-input') || document.getElementById('contact-email-input'))?.focus();
     }
   }, 100);
 }
