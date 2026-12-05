@@ -2959,15 +2959,35 @@
     const myStops = (tp.stopovers || []).filter(s => !s.participants?.length || s.participants.includes(me));
     const dirLabel = d => d === 'return' ? '🔙 Rückreise' : (d === 'transfer' ? '🔀 Transfer' : '➡️ Hinreise');
 
+    function buildAccommodationMapsUrl(a) {
+      if (!a || typeof a !== 'object') return '';
+      const raw = String(a.mapsQuery || '').trim();
+      if (raw && /^https?:\/\//i.test(raw)) return raw;
+      const query = raw || [a.name, a.street, a.zipCity, a.country].filter(Boolean).join(', ');
+      if (!query) return '';
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    }
+    function buildStopoverMapsUrl(stop) {
+      if (!stop || typeof stop !== 'object') return '';
+      const raw = String(stop.mapsQuery || '').trim();
+      if (raw && /^https?:\/\//i.test(raw)) return raw;
+      const query = raw || [stop.name, stop.address].filter(Boolean).join(', ');
+      if (!query) return '';
+      return `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(query)}`;
+    }
+
     let planHtml = '';
-    if (acc.name || acc.street || tp.destination || tp.meetingPoint || tp.generalNotes) {
+    const mapsUrl = buildAccommodationMapsUrl(acc);
+    if (acc.name || acc.street || acc.mapsQuery || tp.destination || tp.meetingPoint || tp.generalNotes) {
       const addr = [acc.street, acc.zipCity, acc.country].filter(Boolean).join(', ');
-      const mapsQ = acc.mapsQuery || addr || acc.name;
       planHtml += `
         <div class="card">
-          <div class="card-title">🏡 Unterkunft &amp; Ziel</div>
+          <div class="card-title">
+            <span>🏡 Unterkunft &amp; Ziel</span>
+            ${mapsUrl ? `<a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">🗺️ Karte / Route ↗</a>` : ''}
+          </div>
           ${acc.name ? `<div class="fw-bold mb-xs">${escapeHtml(acc.name)}</div>` : ''}
-          ${addr ? `<div class="muted-sm mb-xs">📍 ${escapeHtml(addr)} ${mapsQ ? `<a href="https://maps.google.com/?q=${encodeURIComponent(mapsQ)}" target="_blank" rel="noopener" style="color:var(--primary); font-weight:700;">(Karte ↗)</a>` : ''}</div>` : ''}
+          ${addr ? `<div class="muted-sm mb-xs">📍 ${escapeHtml(addr)}</div>` : ''}
           ${(acc.checkIn || acc.checkOut) ? `<div class="muted-sm mb-xs">🔑 Check-in: <strong>${escapeHtml(acc.checkIn || '–')}</strong> · Check-out: <strong>${escapeHtml(acc.checkOut || '–')}</strong></div>` : ''}
           ${acc.bookingRef ? `<div class="muted-sm mb-xs">🔖 Buchungsnr.: <strong>${escapeHtml(acc.bookingRef)}</strong></div>` : ''}
           ${(acc.contactName || acc.contactPhone) ? `<div class="muted-sm mb-xs">📞 Vor Ort: ${escapeHtml([acc.contactName, acc.contactPhone].filter(Boolean).join(' · '))}</div>` : ''}
@@ -3026,14 +3046,20 @@
     }
 
     if (myStops.length) {
-      planHtml += `<div class="card"><div class="card-title">🏨 Meine Zwischenstopps</div>` + myStops.map(s => `
+      planHtml += `<div class="card"><div class="card-title">🏨 Meine Zwischenstopps</div>` + myStops.map(s => {
+        const stopMapsUrl = buildStopoverMapsUrl(s);
+        return `
         <div class="item-card">
-          <strong>${dirLabel(s.direction)} · ${escapeHtml(s.name || 'Zwischenstopp')}</strong>
+          <div class="flex-between mb-xs">
+            <strong>${dirLabel(s.direction)} · ${escapeHtml(s.name || 'Zwischenstopp')}</strong>
+            ${stopMapsUrl ? `<a href="${escapeHtml(stopMapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs">🗺️ Karte ↗</a>` : ''}
+          </div>
           ${s.address ? `<div class="muted-xs">📍 ${escapeHtml(s.address)}</div>` : ''}
           <div class="muted-xs">Check-in: ${formatDateDE(s.checkInDate)} ${escapeHtml(s.checkInTime || '')} · Check-out: ${formatDateDE(s.checkOutDate)} ${escapeHtml(s.checkOutTime || '')}</div>
           ${s.bookingRef ? `<div class="muted-xs">🔖 ${escapeHtml(s.bookingRef)}</div>` : ''}
         </div>
-      `).join('') + `</div>`;
+      `;
+      }).join('') + `</div>`;
     }
 
     if (!planHtml) planHtml = '<div class="card muted-sm">Der Reiseleiter hat dir bisher noch keine Reise-/Anreisedaten zugeordnet.</div>';
