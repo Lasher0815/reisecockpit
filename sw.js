@@ -1,5 +1,5 @@
 // ReiseCockpit Offline Service Worker (iOS / PWA)
-const CACHE_NAME = 'reisecockpit-pwa-20261205183856';
+const CACHE_NAME = 'reisecockpit-pwa-20261205192433';
 const OCR_CACHE_NAME = 'reisecockpit-ocr-v1';
 
 const APP_SHELL = [
@@ -25,7 +25,7 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((k) => k !== CACHE_NAME && k !== OCR_CACHE_NAME)
+          .filter((k) => k.startsWith('reisecockpit-pwa-') && k !== CACHE_NAME && k !== OCR_CACHE_NAME)
           .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
@@ -48,8 +48,11 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(req.url);
 
-  // Niemals GitHub API Requests cachen (immer frisch über das Netz!)
+  // Niemals GitHub API Requests oder den separaten /client/ (ReiseClient PWA) abfangen!
   if (url.hostname === 'api.github.com' || url.hostname.endsWith('.github.com')) {
+    return;
+  }
+  if (url.pathname.includes('/client/')) {
     return;
   }
 

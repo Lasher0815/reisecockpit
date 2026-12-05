@@ -3134,6 +3134,64 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   color: var(--danger);
   border-color: rgba(220, 38, 38, 0.35);
 }
+.rc-sub-box {
+  margin-top: 12px;
+  padding: 12px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+}
+.rc-sub-box.has-pending {
+  border-color: rgba(2, 132, 199, 0.55);
+  background: rgba(2, 132, 199, 0.06);
+}
+.rc-sub-card {
+  margin-top: 8px;
+  padding: 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  font-size: 12.5px;
+}
+.rc-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  padding: 2px 8px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 800;
+  background: var(--primary);
+  color: #fff;
+}
+.rc-sub-item-list {
+  margin: 6px 0 8px;
+  padding-left: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.rc-qr-target-bar {
+  display: flex;
+  gap: 6px;
+  justify-content: center;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+.rc-qr-target-btn {
+  padding: 6px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg-card);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+.rc-qr-target-btn.active {
+  background: var(--primary);
+  color: #fff;
+  border-color: var(--primary);
+}
 </style>
 </head>
 <body>
@@ -5015,6 +5073,22 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </div>
             <div id="rc-gh-action-log" class="rc-gh-log hidden"></div>
 
+            <div id="rc-client-submissions-box" class="rc-sub-box">
+              <div class="flex-between" style="gap:8px; flex-wrap:wrap;">
+                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                  <span style="font-weight:800; font-size:13px;">📥 Zuarbeiten von Teilnehmern (ReiseClient)</span>
+                  <span id="rc-submissions-count-badge" class="rc-sub-badge hidden">0</span>
+                </div>
+                <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-check-submissions" data-action="gh-check-submissions">🔍 Zuarbeiten prüfen</button>
+              </div>
+              <p class="muted-xs" style="margin:4px 0 0;">
+                Teilnehmer erfassen in der <strong>ReiseClient</strong>-App eigene Ausgaben, Belegfotos, Kontaktdaten &amp; Listen-Haken und senden sie ins Zuarbeits-Postfach. Hier prüfst und übernimmst du sie per Klick.
+              </p>
+              <div id="rc-submissions-list" style="margin-top:8px;">
+                <div class="muted-xs">Tippe auf <strong>🔍 Zuarbeiten prüfen</strong> (wird auch nach dem Cloud-Abruf automatisch geprüft).</div>
+              </div>
+            </div>
+
             <details id="rc-gh-advanced-details" style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
               <summary style="cursor:pointer; font-weight:700; font-size:12.5px; color:var(--text-muted); padding:4px 0;">⚠️ Erweitert: Stand komplett ersetzen (ohne Abgleich)</summary>
               <div style="margin-top:8px;">
@@ -5079,12 +5153,16 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                 <div style="border-top:1px solid var(--border); padding-top:10px;">
                   <button type="button" class="btn btn-secondary btn-sm" data-action="gh-toggle-qr">📱 QR-Code &amp; Einrichtungslink für Handy/Tablet anzeigen</button>
                   <div id="rc-gh-qr-container" class="rc-gh-qr-box hidden">
-                    <div class="fw-bold" style="font-size:13px;">Mit Handy-Kamera scannen (100 % offline erzeugt)</div>
+                    <div class="rc-qr-target-bar" id="rc-gh-qr-target-bar">
+                      <button type="button" class="rc-qr-target-btn active" data-action="gh-set-qr-target" data-target="cockpit">🧭 ReiseCockpit (Reiseleiter)</button>
+                      <button type="button" class="rc-qr-target-btn" data-action="gh-set-qr-target" data-target="client">👤 ReiseClient (Teilnehmer · /client/)</button>
+                    </div>
+                    <div class="fw-bold" id="rc-gh-qr-title" style="font-size:13px;">Mit Handy-Kamera scannen (100 % offline erzeugt)</div>
                     <div class="rc-gh-qr-canvas-wrap">
                       <canvas id="rc-gh-qr-canvas" width="260" height="260"></canvas>
                     </div>
                     <div class="muted-xs mb-xs" style="color:var(--danger); font-weight:700;">
-                      ⚠️ Vertraulich: QR-Code und Link enthalten dein GitHub-Token – nur innerhalb deiner Reisegruppe teilen!
+                      ⚠️ Vertraulich: QR-Code und Link enthalten den Cloud-Zugang – nur innerhalb deiner Reisegruppe teilen!
                     </div>
                     <input type="text" id="rc-gh-setup-link-output" class="input-field input-compact mb-xs" readonly style="font-size:11.5px;">
                     <div class="grid-2">
@@ -30215,9 +30293,16 @@ function bindEvents() {
       case 'gh-push-overwrite': syncRcGhPushOverwrite(); break;
       case 'gh-apply-pasted-link': applyRcPastedSetupLink(); break;
       case 'gh-toggle-qr': toggleRcGhSetupQr(); break;
+      case 'gh-set-qr-target': setRcGhQrTarget(d.target || 'cockpit'); break;
       case 'gh-copy-setup-link': copyRcGhSetupLink(); break;
       case 'gh-share-setup-link': shareRcGhSetupLink(); break;
       case 'gh-sync-confirm-ok': executeRcGhConfirmAction(); break;
+      case 'gh-check-submissions': checkRcClientSubmissions({ silent: false }); break;
+      case 'gh-accept-submission': applyRcClientSubmissions([d.file], { pushAfter: false }); break;
+      case 'gh-accept-submission-push': applyRcClientSubmissions([d.file], { pushAfter: true }); break;
+      case 'gh-discard-submission': discardRcClientSubmission(d.file); break;
+      case 'gh-accept-all-submissions': applyRcClientSubmissions(null, { pushAfter: false }); break;
+      case 'gh-accept-all-submissions-push': applyRcClientSubmissions(null, { pushAfter: true }); break;
     }
   });
 
@@ -31509,6 +31594,23 @@ async function rcGithubPutTextFile(cfg, repoPath, textContent, sha, commitMessag
   return await rcGithubApi(endpoint, { method: 'PUT', body: JSON.stringify(body) }, cfg);
 }
 
+async function rcGithubDeleteFile(cfg, repoPath, sha, commitMessage) {
+  const encodedPath = rcEncodeRepoPath(repoPath);
+  const endpoint = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+  const body = {
+    message: commitMessage,
+    sha,
+    branch: cfg.branch
+  };
+  return await rcGithubApi(endpoint, { method: 'DELETE', body: JSON.stringify(body) }, cfg);
+}
+
+function rcGetSubmissionsDir(cfg) {
+  const p = String(cfg.path || RC_GH_DEFAULT_PATH).replace(/^\/+/, '');
+  const idx = p.lastIndexOf('/');
+  return idx === -1 ? 'submissions' : `${p.slice(0, idx)}/submissions`;
+}
+
 async function rcGithubListFolder(cfg, folderPath) {
   const encodedPath = rcEncodeRepoPath(folderPath);
   const endpoint = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(cfg.branch)}`;
@@ -31926,6 +32028,8 @@ async function syncRcGhPullMerge() {
     refreshRcAfterSync();
     setRcGhLog(`✅ Aus Cloud abgerufen: ${summary}`, false);
     showToast(`⬇️ Aus Cloud abgerufen: ${summary}`, { undoable: true });
+    // Im Hintergrund prüfen, ob Teilnehmer-Zuarbeiten im Postfach liegen
+    checkRcClientSubmissions({ silent: true }).catch(() => {});
   } catch (err) {
     setRcGhLog(`❌ Abruf aus Cloud fehlgeschlagen: ${err.message}`, true);
   } finally {
@@ -32023,8 +32127,10 @@ async function syncRcGhMergePush() {
     refreshRcAfterSync();
     setRcGhLog(`✅ Abgleich & Upload erfolgreich! (${summary})`, false);
     showToast('🔄 Erfolgreich mit der Cloud abgeglichen & hochgeladen ✓');
+    return true;
   } catch (err) {
     setRcGhLog(`❌ Abgleich fehlgeschlagen: ${err.message}`, true);
+    return false;
   } finally {
     setRcGhBusy(false);
   }
@@ -32172,8 +32278,479 @@ async function syncRcGhPushOverwrite() {
   );
 }
 
+// --- Zuarbeits-Postfach (ReiseClient Option B: submissions/<slug>.json) ---
+let rcPendingSubmissions = [];
+let rcGhQrTarget = 'cockpit';
+
+function computePendingChangesForSubmission(sub) {
+  const result = {
+    totalCount: 0,
+    expenseUpserts: [],
+    expenseDeletes: [],
+    profileDiff: null,
+    shoppingChecks: [],
+    packingChecks: []
+  };
+  if (!sub || typeof sub !== 'object' || !sub.participant) return result;
+  const participant = String(sub.participant).trim();
+  const knownParticipants = [...(state.participants || []), ...(state.inactiveParticipants || [])];
+  if (!knownParticipants.includes(participant)) return result;
+
+  const expMeta = (state.itemMeta && state.itemMeta.expenses) || {};
+  const shopMeta = (state.itemMeta && state.itemMeta.shoppingList) || {};
+  const packMeta = (state.itemMeta && state.itemMeta.packingList) || {};
+  const delExpMap = (state.deletedItems && state.deletedItems.expenses) || {};
+  const detMeta = state.participantDetailsMeta || {};
+
+  // 1. Ausgaben-Upserts (nur eigene Ausgaben des Teilnehmers!)
+  const upserts = Array.isArray(sub.expenses?.upserts) ? sub.expenses.upserts : [];
+  upserts.forEach(entry => {
+    if (!entry || !entry.expense || !entry.id) return;
+    const id = String(entry.id);
+    const ts = Number(entry.updatedAt || entry.expense.createdAt || 0);
+    const existing = (state.expenses || []).find(e => e.id === id);
+    const localDelTs = Number(delExpMap[id] || 0);
+    if (!existing) {
+      if (localDelTs && localDelTs >= ts) return;
+      result.expenseUpserts.push({
+        id,
+        updatedAt: ts,
+        isNew: true,
+        expense: { ...clone(entry.expense), id, payer: participant }
+      });
+    } else {
+      const localTs = Number(expMeta[id] || existing.createdAt || 0);
+      const cleanCand = { ...clone(entry.expense), id, payer: participant };
+      const differs =
+        Math.round(Number(existing.amount || 0) * 100) !== Math.round(Number(cleanCand.amount || 0) * 100)
+        || String(existing.category || '') !== String(cleanCand.category || '')
+        || String(existing.note || '') !== String(cleanCand.note || '')
+        || String(existing.date || '') !== String(cleanCand.date || '')
+        || String(existing.splitMode || 'ALL') !== String(cleanCand.splitMode || 'ALL')
+        || String(existing.splitType || 'EQUAL') !== String(cleanCand.splitType || 'EQUAL')
+        || Boolean(existing.directClaim) !== Boolean(cleanCand.directClaim)
+        || String(existing.subgroupId || '') !== String(cleanCand.subgroupId || '')
+        || String(existing.receiptId || '') !== String(cleanCand.receiptId || '')
+        || JSON.stringify(existing.beneficiaries || []) !== JSON.stringify(cleanCand.beneficiaries || [])
+        || JSON.stringify(existing.splitValues || null) !== JSON.stringify(cleanCand.splitValues || null);
+      if (differs && ts > localTs) {
+        result.expenseUpserts.push({
+          id,
+          updatedAt: ts,
+          isNew: false,
+          expense: cleanCand
+        });
+      }
+    }
+  });
+
+  // 2. Ausgaben-Löschungen (nur eigene Ausgaben des Teilnehmers!)
+  const deletes = (sub.expenses && sub.expenses.deletes && typeof sub.expenses.deletes === 'object') ? sub.expenses.deletes : {};
+  Object.entries(deletes).forEach(([id, delTsRaw]) => {
+    const delTs = Number(delTsRaw || 0);
+    const existing = (state.expenses || []).find(e => e.id === id && e.payer === participant);
+    if (!existing) return;
+    const localTs = Number(expMeta[id] || existing.createdAt || 0);
+    if (delTs >= localTs) {
+      result.expenseDeletes.push({ id, deletedAt: delTs, existing });
+    }
+  });
+
+  // 3. Profil- / Kontaktdaten & Ausweis-/Reisedaten
+  if (sub.profile && typeof sub.profile === 'object') {
+    const profTs = Number(sub.profile.updatedAt || 0);
+    const localDetTs = Number(detMeta[participant.toLowerCase()] || 0);
+    const curDet = (state.participantDetails && state.participantDetails[participant]) || {};
+    const curTrv = (state.travelPlan && state.travelPlan.participantTravel && state.travelPlan.participantTravel[participant]) || {};
+    const incDet = (sub.profile.details && typeof sub.profile.details === 'object') ? sub.profile.details : null;
+    const incTrv = (sub.profile.travel && typeof sub.profile.travel === 'object') ? sub.profile.travel : null;
+    const changedFields = [];
+    const detFieldLabels = {
+      firstName: 'Vorname', lastName: 'Nachname', email: 'E-Mail',
+      phone: 'Telefon', street: 'Straße', zipCity: 'PLZ/Ort'
+    };
+    const trvFieldLabels = {
+      idType: 'Ausweistyp', idNumber: 'Ausweis-Nr.', idValidUntil: 'Gültig bis',
+      birthDate: 'Geburtsdatum', bookingCode: 'Buchungscode', boardingGroup: 'Boarding-Gruppe',
+      seatOutbound: 'Sitz Hinflug', seatReturn: 'Sitz Rückflug',
+      baggageNote: 'Gepäck-Hinweis', emergencyContact: 'Notfallkontakt'
+    };
+    if (incDet) {
+      Object.entries(detFieldLabels).forEach(([k, lbl]) => {
+        if (String(incDet[k] || '').trim() !== String(curDet[k] || '').trim()) changedFields.push(lbl);
+      });
+    }
+    if (incTrv) {
+      Object.entries(trvFieldLabels).forEach(([k, lbl]) => {
+        if (String(incTrv[k] || '').trim() !== String(curTrv[k] || '').trim()) changedFields.push(lbl);
+      });
+    }
+    if (changedFields.length > 0 && profTs > localDetTs) {
+      result.profileDiff = {
+        updatedAt: profTs,
+        details: incDet,
+        travel: incTrv,
+        changedFields
+      };
+    }
+  }
+
+  // 4. Einkaufslisten-Haken
+  const shopChecks = (sub.shoppingChecks && typeof sub.shoppingChecks === 'object') ? sub.shoppingChecks : {};
+  Object.entries(shopChecks).forEach(([id, chk]) => {
+    if (!chk || typeof chk !== 'object') return;
+    const item = (state.shoppingList || []).find(it => it.id === id);
+    if (!item) return;
+    const ts = Number(chk.updatedAt || 0);
+    const localTs = Number(shopMeta[id] || item.createdAt || 0);
+    if (Boolean(item.done) !== Boolean(chk.done) && ts > localTs) {
+      result.shoppingChecks.push({ id, itemName: item.item || 'Einkauf', done: Boolean(chk.done), updatedAt: ts });
+    }
+  });
+
+  // 5. Packlisten-Haken
+  const packChecks = (sub.packingChecks && typeof sub.packingChecks === 'object') ? sub.packingChecks : {};
+  Object.entries(packChecks).forEach(([id, chk]) => {
+    if (!chk || typeof chk !== 'object') return;
+    const item = (state.packingList || []).find(it => it.id === id);
+    if (!item) return;
+    const ts = Number(chk.updatedAt || 0);
+    const localTs = Number(packMeta[id] || item.createdAt || 0);
+    if (Boolean(item.done) !== Boolean(chk.done) && ts > localTs) {
+      result.packingChecks.push({ id, itemName: item.item || 'Packpunkt', done: Boolean(chk.done), updatedAt: ts });
+    }
+  });
+
+  result.totalCount =
+    result.expenseUpserts.length
+    + result.expenseDeletes.length
+    + (result.profileDiff ? 1 : 0)
+    + result.shoppingChecks.length
+    + result.packingChecks.length;
+  return result;
+}
+
+function renderRcSubmissionsPanel() {
+  const box = document.getElementById('rc-client-submissions-box');
+  const listEl = document.getElementById('rc-submissions-list');
+  const badgeEl = document.getElementById('rc-submissions-count-badge');
+  if (!box || !listEl || !badgeEl) return;
+
+  const activeSubs = rcPendingSubmissions
+    .map(entry => ({ ...entry, diff: computePendingChangesForSubmission(entry.sub) }))
+    .filter(entry => entry.diff.totalCount > 0);
+
+  const totalPendingChanges = activeSubs.reduce((s, e) => s + e.diff.totalCount, 0);
+  box.classList.toggle('has-pending', totalPendingChanges > 0);
+  badgeEl.textContent = `${totalPendingChanges} neu`;
+  badgeEl.classList.toggle('hidden', totalPendingChanges === 0);
+
+  if (rcPendingSubmissions.length === 0) {
+    listEl.innerHTML = '<div class="muted-xs">✅ Keine offenen Zuarbeiten im Postfach.</div>';
+    return;
+  }
+  if (activeSubs.length === 0) {
+    listEl.innerHTML = '<div class="muted-xs">✅ Alle Zuarbeiten aus dem Postfach sind bereits in deinem lokalen Stand enthalten. Vergiss bei Bedarf nicht <em>🔄 Mit Cloud abgleichen &amp; hochladen</em>.</div>';
+    return;
+  }
+
+  const cardsHtml = activeSubs.map(entry => {
+    const p = entry.sub.participant;
+    const d = entry.diff;
+    const updatedStr = entry.sub.updatedAt ? new Date(entry.sub.updatedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
+    const bullets = [];
+    d.expenseUpserts.forEach(u => {
+      const e = u.expense;
+      const modeTag = e.splitMode === 'GROUP' ? (e.subgroupName || 'Kleingruppe') : (e.splitMode === 'INDIVIDUAL' ? 'Auslage' : (e.splitMode === 'PERSONAL' ? 'Nur für mich' : 'Alle'));
+      const rcptTag = e.receiptId ? ' · 📸 Belegfoto' : '';
+      bullets.push(`<li>${u.isNew ? '➕ <strong>Neue Ausgabe:</strong>' : '✏️ <strong>Geänderte Ausgabe:</strong>'} ${formatCurrency(e.amount)} · ${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' – ' + escapeHtml(e.note) : ''} <span class="muted-xs">(${escapeHtml(modeTag)}${rcptTag})</span></li>`);
+    });
+    d.expenseDeletes.forEach(del => {
+      bullets.push(`<li>🗑️ <strong>Ausgabe löschen:</strong> ${formatCurrency(del.existing.amount)} · ${escapeHtml(del.existing.category || '')}${del.existing.note ? ' – ' + escapeHtml(del.existing.note) : ''}</li>`);
+    });
+    if (d.profileDiff) {
+      bullets.push(`<li>🪪 <strong>Eigene Daten geändert:</strong> ${escapeHtml(d.profileDiff.changedFields.join(', '))}</li>`);
+    }
+    d.shoppingChecks.forEach(c => {
+      bullets.push(`<li>🛒 <strong>Einkauf ${c.done ? 'erledigt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
+    });
+    d.packingChecks.forEach(c => {
+      bullets.push(`<li>🎒 <strong>Packliste ${c.done ? 'eingepackt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
+    });
+
+    return `
+      <div class="rc-sub-card">
+        <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
+          <strong>👤 ${escapeHtml(p)} <span class="muted-xs">(${d.totalCount} Änderung${d.totalCount === 1 ? '' : 'en'}${updatedStr ? ' · ' + escapeHtml(updatedStr) : ''})</span></strong>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" class="btn btn-primary btn-xs" data-action="gh-accept-submission-push" data-file="${escapeHtml(entry.fileName)}">✅ Übernehmen &amp; hochladen</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="gh-accept-submission" data-file="${escapeHtml(entry.fileName)}">📥 Nur lokal</button>
+            <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="gh-discard-submission" data-file="${escapeHtml(entry.fileName)}" title="Zuarbeit verwerfen und aus Postfach löschen">🗑️</button>
+          </div>
+        </div>
+        <ul class="rc-sub-item-list">${bullets.join('')}</ul>
+      </div>
+    `;
+  }).join('');
+
+  const topActions = activeSubs.length > 0 ? `
+    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+      <button type="button" class="btn btn-settlement btn-sm" data-action="gh-accept-all-submissions-push">✅ Alle ${totalPendingChanges} Zuarbeiten übernehmen &amp; in Cloud hochladen</button>
+      <button type="button" class="btn btn-secondary btn-sm" data-action="gh-accept-all-submissions">📥 Alle nur lokal übernehmen</button>
+    </div>
+  ` : '';
+
+  listEl.innerHTML = topActions + cardsHtml;
+}
+
+async function checkRcClientSubmissions({ silent = false } = {}) {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) {
+    if (!silent) showToast('Bitte zuerst Cloud-Sync einrichten.');
+    return;
+  }
+  if (!navigator.onLine) {
+    if (!silent) showToast('Offline – Zuarbeiten können nur mit Internet geprüft werden.');
+    return;
+  }
+
+  if (!silent) setRcGhBusy(true, '🔍 Prüfe Zuarbeits-Postfach der Teilnehmer ...');
+  try {
+    const subDir = rcGetSubmissionsDir(cfg);
+    const folderMap = await rcGithubListFolder(cfg, subDir);
+    const loaded = [];
+    for (const [fileName, meta] of folderMap.entries()) {
+      if (!fileName.endsWith('.json')) continue;
+      try {
+        const text = await rcGithubDownloadBlobText(cfg, meta.sha);
+        const sub = JSON.parse(text);
+        if (sub && sub.app === 'ReiseClient' && sub.participant) {
+          loaded.push({ fileName, repoPath: `${subDir}/${fileName}`, sha: meta.sha, sub });
+        }
+      } catch (_) {}
+    }
+    rcPendingSubmissions = loaded;
+    renderRcSubmissionsPanel();
+
+    const activeCount = loaded.reduce((sum, e) => sum + computePendingChangesForSubmission(e.sub).totalCount, 0);
+    if (!silent) {
+      if (activeCount > 0) {
+        setRcGhLog(`📥 ${activeCount} offene Zuarbeit(en) von Teilnehmern gefunden.`, false);
+        showToast(`📥 ${activeCount} neue Zuarbeit(en) im Postfach gefunden!`);
+      } else {
+        setRcGhLog('✅ Keine offenen Zuarbeiten im Teilnehmer-Postfach.', false);
+        showToast('✅ Keine offenen Zuarbeiten vorhanden.');
+      }
+    } else if (activeCount > 0) {
+      showToast(`📥 Hinweis: ${activeCount} offene Zuarbeit(en) aus ReiseClient unter Verwaltung → Daten!`);
+    }
+  } catch (err) {
+    if (!silent) setRcGhLog(`❌ Zuarbeiten-Abfrage fehlgeschlagen: ${err.message}`, true);
+  } finally {
+    if (!silent) setRcGhBusy(false);
+  }
+}
+
+async function applyRcClientSubmissions(fileNames = null, { pushAfter = false } = {}) {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) return;
+  if (pushAfter && !ensureOnlineForGhSync()) return;
+
+  const targetEntries = (fileNames && Array.isArray(fileNames))
+    ? rcPendingSubmissions.filter(e => fileNames.includes(e.fileName))
+    : [...rcPendingSubmissions];
+
+  const withDiff = targetEntries
+    .map(entry => ({ ...entry, diff: computePendingChangesForSubmission(entry.sub) }))
+    .filter(entry => entry.diff.totalCount > 0);
+
+  if (withDiff.length === 0) {
+    showToast('Keine offenen Zuarbeiten zum Übernehmen.');
+    renderRcSubmissionsPanel();
+    return;
+  }
+
+  setRcGhBusy(true, '📥 Übernehme Teilnehmer-Zuarbeiten ...');
+  try {
+    pushUndoSnapshot('Teilnehmer-Zuarbeiten übernehmen');
+    if (!state.itemMeta || typeof state.itemMeta !== 'object') state.itemMeta = {};
+    if (!state.itemMeta.expenses) state.itemMeta.expenses = {};
+    if (!state.itemMeta.shoppingList) state.itemMeta.shoppingList = {};
+    if (!state.itemMeta.packingList) state.itemMeta.packingList = {};
+    if (!state.deletedItems || typeof state.deletedItems !== 'object') state.deletedItems = {};
+    if (!state.deletedItems.expenses) state.deletedItems.expenses = {};
+    if (!state.participantDetailsMeta || typeof state.participantDetailsMeta !== 'object') state.participantDetailsMeta = {};
+    if (!state.participantDetails || typeof state.participantDetails !== 'object') state.participantDetails = {};
+    if (!state.travelPlan || typeof state.travelPlan !== 'object') state.travelPlan = clone(DEFAULT_TRAVEL_PLAN);
+    if (!state.travelPlan.participantTravel || typeof state.travelPlan.participantTravel !== 'object') state.travelPlan.participantTravel = {};
+
+    const receiptIdsToPull = [];
+    let addedExp = 0;
+    let editedExp = 0;
+    let deletedExp = 0;
+    let updatedProfiles = 0;
+    let updatedChecks = 0;
+
+    withDiff.forEach(({ sub, diff }) => {
+      const p = String(sub.participant).trim();
+      const now = Date.now();
+
+      // 1. Ausgaben einfügen / aktualisieren
+      diff.expenseUpserts.forEach(u => {
+        const cleanExp = { ...clone(u.expense), id: u.id, payer: p };
+        const idx = (state.expenses || []).findIndex(e => e.id === u.id);
+        if (idx === -1) {
+          state.expenses.push(cleanExp);
+          addedExp++;
+        } else {
+          state.expenses[idx] = { ...state.expenses[idx], ...cleanExp };
+          editedExp++;
+        }
+        state.itemMeta.expenses[u.id] = Math.max(Number(u.updatedAt || 0), now);
+        if (state.deletedItems.expenses[u.id]) delete state.deletedItems.expenses[u.id];
+        if (cleanExp.receiptId) receiptIdsToPull.push(cleanExp.receiptId);
+      });
+
+      // 2. Ausgaben löschen
+      diff.expenseDeletes.forEach(del => {
+        const idx = (state.expenses || []).findIndex(e => e.id === del.id && e.payer === p);
+        if (idx !== -1) {
+          state.expenses.splice(idx, 1);
+          state.deletedItems.expenses[del.id] = Math.max(Number(del.deletedAt || 0), now);
+          deletedExp++;
+        }
+      });
+
+      // 3. Profil & Ausweis-/Reisedaten
+      if (diff.profileDiff) {
+        if (diff.profileDiff.details) {
+          const prev = state.participantDetails[p] || {};
+          state.participantDetails[p] = {
+            firstName: String(diff.profileDiff.details.firstName ?? prev.firstName ?? '').trim(),
+            lastName: String(diff.profileDiff.details.lastName ?? prev.lastName ?? '').trim(),
+            email: String(diff.profileDiff.details.email ?? prev.email ?? '').trim(),
+            phone: String(diff.profileDiff.details.phone ?? prev.phone ?? '').trim(),
+            street: String(diff.profileDiff.details.street ?? prev.street ?? '').trim(),
+            zipCity: String(diff.profileDiff.details.zipCity ?? prev.zipCity ?? '').trim()
+          };
+        }
+        if (diff.profileDiff.travel) {
+          const prevT = state.travelPlan.participantTravel[p] || {};
+          const nextT = {
+            idType: String(diff.profileDiff.travel.idType ?? prevT.idType ?? '').trim(),
+            idNumber: String(diff.profileDiff.travel.idNumber ?? prevT.idNumber ?? '').trim(),
+            idValidUntil: String(diff.profileDiff.travel.idValidUntil ?? prevT.idValidUntil ?? '').trim(),
+            birthDate: String(diff.profileDiff.travel.birthDate ?? prevT.birthDate ?? '').trim(),
+            bookingCode: String(diff.profileDiff.travel.bookingCode ?? prevT.bookingCode ?? '').trim(),
+            boardingGroup: String(diff.profileDiff.travel.boardingGroup ?? prevT.boardingGroup ?? '').trim(),
+            seatOutbound: String(diff.profileDiff.travel.seatOutbound ?? prevT.seatOutbound ?? '').trim(),
+            seatReturn: String(diff.profileDiff.travel.seatReturn ?? prevT.seatReturn ?? '').trim(),
+            baggageNote: String(diff.profileDiff.travel.baggageNote ?? prevT.baggageNote ?? '').trim(),
+            emergencyContact: String(diff.profileDiff.travel.emergencyContact ?? prevT.emergencyContact ?? '').trim()
+          };
+          if (Object.values(nextT).some(Boolean)) {
+            state.travelPlan.participantTravel[p] = nextT;
+          } else {
+            delete state.travelPlan.participantTravel[p];
+          }
+        }
+        state.participantDetailsMeta[p.toLowerCase()] = Math.max(Number(diff.profileDiff.updatedAt || 0), now);
+        updatedProfiles++;
+      }
+
+      // 4. Einkaufs- & Packlisten-Haken
+      diff.shoppingChecks.forEach(c => {
+        const it = (state.shoppingList || []).find(x => x.id === c.id);
+        if (it) {
+          it.done = Boolean(c.done);
+          state.itemMeta.shoppingList[c.id] = Math.max(Number(c.updatedAt || 0), now);
+          updatedChecks++;
+        }
+      });
+      diff.packingChecks.forEach(c => {
+        const it = (state.packingList || []).find(x => x.id === c.id);
+        if (it) {
+          it.done = Boolean(c.done);
+          state.itemMeta.packingList[c.id] = Math.max(Number(c.updatedAt || 0), now);
+          updatedChecks++;
+        }
+      });
+    });
+
+    sanitizeState();
+    saveState();
+
+    // Fehlende Belegfotos der Zuarbeiten direkt in den lokalen ReceiptStore nachladen
+    if (receiptIdsToPull.length > 0 && navigator.onLine) {
+      await syncRcPullMissingAttachments(cfg, Array.from(new Set(receiptIdsToPull)), []);
+    }
+
+    const parts = [];
+    if (addedExp) parts.push(`+${addedExp} Ausgaben`);
+    if (editedExp) parts.push(`${editedExp} Ausg. geändert`);
+    if (deletedExp) parts.push(`${deletedExp} Ausg. gelöscht`);
+    if (updatedProfiles) parts.push(`${updatedProfiles}× Teilnehmerdaten`);
+    if (updatedChecks) parts.push(`${updatedChecks}× Listen-Haken`);
+    const summaryText = parts.join(' · ') || 'Aktualisiert';
+
+    logActivity(`ReiseClient-Zuarbeiten übernommen: ${summaryText}`, '📥');
+    saveState();
+    refreshRcAfterSync();
+    renderRcSubmissionsPanel();
+
+    if (pushAfter) {
+      setRcGhBusy(false);
+      const pushedOk = await syncRcGhMergePush();
+      if (pushedOk) {
+        // Übernommene Zuarbeits-Dateien nach erfolgreichem Cloud-Upload sauber aufräumen
+        for (const entry of withDiff) {
+          try {
+            await rcGithubDeleteFile(cfg, entry.repoPath, entry.sha, `ReiseCockpit: Zuarbeit von ${entry.sub.participant} übernommen`);
+            rcPendingSubmissions = rcPendingSubmissions.filter(x => x.fileName !== entry.fileName);
+          } catch (_) {}
+        }
+        renderRcSubmissionsPanel();
+        setRcGhLog(`✅ Zuarbeiten übernommen, in Cloud hochgeladen & Postfach bereinigt (${summaryText}).`, false);
+      }
+    } else {
+      setRcGhLog(`✅ Zuarbeiten lokal übernommen (${summaryText}). Tippe anschließend auf „Mit Cloud abgleichen & hochladen“, damit alle Teilnehmer den Stand sehen.`, false);
+      showToast(`📥 Zuarbeiten übernommen: ${summaryText}`, { undoable: true });
+    }
+  } catch (err) {
+    setRcGhLog(`❌ Übernahme fehlgeschlagen: ${err.message}`, true);
+  } finally {
+    setRcGhBusy(false);
+  }
+}
+
+function discardRcClientSubmission(fileName) {
+  const cfg = getRcGhConfig();
+  const entry = rcPendingSubmissions.find(e => e.fileName === fileName);
+  if (!entry || !isRcGhConfigured(cfg)) return;
+  openRcGhConfirmModal(
+    `🗑️ Zuarbeit von ${escapeHtml(entry.sub.participant)} verwerfen?`,
+    `<p style="margin:0;">Die eingereichte Zuarbeits-Datei von <strong>${escapeHtml(entry.sub.participant)}</strong> wird aus dem Cloud-Postfach gelöscht, ohne sie in dein ReiseCockpit zu übernehmen.</p>`,
+    '🗑️ Zuarbeit löschen',
+    'btn-danger',
+    async () => {
+      setRcGhBusy(true, '🗑️ Lösche Zuarbeit aus dem Postfach ...');
+      try {
+        await rcGithubDeleteFile(cfg, entry.repoPath, entry.sha, `ReiseCockpit: Zuarbeit von ${entry.sub.participant} verworfen`);
+        rcPendingSubmissions = rcPendingSubmissions.filter(e => e.fileName !== fileName);
+        renderRcSubmissionsPanel();
+        setRcGhLog(`🗑️ Zuarbeit von ${entry.sub.participant} verworfen.`, false);
+        showToast('Zuarbeit verworfen');
+      } catch (err) {
+        setRcGhLog(`❌ Verwerfen fehlgeschlagen: ${err.message}`, true);
+      } finally {
+        setRcGhBusy(false);
+      }
+    }
+  );
+}
+
 // --- Einrichtungslink (#ghsync=...), Direkt-Einfügen & Offline-QR-Code ---
-function buildRcGhSetupLink(cfg = readRcGhForm()) {
+function buildRcGhSetupLink(cfg = readRcGhForm(), target = rcGhQrTarget) {
   if (!cfg.owner || !cfg.repo || !cfg.token) {
     throw new Error('Bitte zuerst Benutzer, Privates Daten-Repo und Token eintragen.');
   }
@@ -32183,7 +32760,20 @@ function buildRcGhSetupLink(cfg = readRcGhForm()) {
   if (cfg.syncReceipts === false) compact.sr = 0;
   if (cfg.syncDocs === false) compact.sd = 0;
   const encoded = rcUtf8ToBase64Url(JSON.stringify(compact));
+  if (target === 'client') {
+    const pathname = window.location.pathname || '/';
+    const dir = pathname.endsWith('/') ? pathname : pathname.replace(/\/[^/]*$/, '/');
+    return `${window.location.origin}${dir}client/#ghsync=${encoded}`;
+  }
   return `${window.location.origin}${window.location.pathname}#ghsync=${encoded}`;
+}
+
+function setRcGhQrTarget(target) {
+  rcGhQrTarget = target === 'client' ? 'client' : 'cockpit';
+  document.querySelectorAll('#rc-gh-qr-target-bar .rc-qr-target-btn').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.target === rcGhQrTarget);
+  });
+  renderRcGhSetupQr();
 }
 
 function parseRcGhSetupLinkText(rawInput) {
@@ -32249,7 +32839,13 @@ function toggleRcGhSetupQr() {
 
 function renderRcGhSetupQr() {
   try {
-    const link = buildRcGhSetupLink();
+    const link = buildRcGhSetupLink(readRcGhForm(), rcGhQrTarget);
+    const titleEl = document.getElementById('rc-gh-qr-title');
+    if (titleEl) {
+      titleEl.textContent = rcGhQrTarget === 'client'
+        ? '👤 ReiseClient-Link für Teilnehmer (/client/) – mit Kamera scannen oder teilen'
+        : '🧭 ReiseCockpit-Link für Reiseleiter – mit Kamera scannen oder teilen';
+    }
     const out = document.getElementById('rc-gh-setup-link-output');
     if (out) out.value = link;
     const shareBtn = document.getElementById('rc-btn-gh-share-link');
@@ -32292,7 +32888,11 @@ function copyRcGhSetupLink() {
 function shareRcGhSetupLink() {
   const out = document.getElementById('rc-gh-setup-link-output');
   if (out && out.value) {
-    shareTextOrCopy('ReiseCockpit – GitHub-Sync Einrichtung', `Vertraulicher Einrichtungslink für ReiseCockpit GitHub-Sync:\n${out.value}`);
+    if (rcGhQrTarget === 'client') {
+      shareTextOrCopy('ReiseClient – Teilnehmer-Einrichtung', `Vertraulicher Einrichtungslink für ReiseClient (Teilnehmer-App):\n${out.value}`);
+    } else {
+      shareTextOrCopy('ReiseCockpit – GitHub-Sync Einrichtung', `Vertraulicher Einrichtungslink für ReiseCockpit GitHub-Sync:\n${out.value}`);
+    }
   }
 }
 
