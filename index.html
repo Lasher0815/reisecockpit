@@ -514,7 +514,6 @@ body, html {
   #planning-subview-cars:not(.hidden),
   #planning-subview-flights:not(.hidden),
   #planning-subview-ferries:not(.hidden),
-  #planning-subview-participants:not(.hidden),
   #planning-subview-accommodation:not(.hidden),
   #planning-subview-documents:not(.hidden) {
     display: grid;
@@ -4281,93 +4280,18 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         </div>
       </div>
 
-      <!-- Sub-View 5: Teilnehmer & Ausweise -->
+      <!-- Sub-View 5: Teilnehmer & Ausweise (reine Übersicht – Pflege zentral im Teilnehmer-Dialog) -->
       <div id="planning-subview-participants" class="hidden">
-        <div class="card" id="pax-travel-form-card">
-          <div class="card-header">
-            <h2 class="card-title" id="pax-travel-form-title">🪪 Teilnehmer-Reisedaten</h2>
-            <button type="button" class="chip-add-btn xs" data-action="goto-manage" data-subtab="participants">+ Teilnehmer</button>
-          </div>
-
-          <div class="form-group mb-sm">
-            <label class="field-label">Teilnehmer auswählen:</label>
-            <div class="pill-selector" id="pax-travel-selector-pills"></div>
-          </div>
-
-          <form id="pax-travel-form" data-submit="save-pax-travel">
-            <input type="hidden" id="pax-travel-name-hidden" value="">
-            <div class="form-grid">
-              <div class="form-group">
-                <label class="field-label" for="pax-first-name">Vorname (lt. Ausweis)</label>
-                <input type="text" id="pax-first-name" class="input-field input-compact" placeholder="z.B. Alexander">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-last-name">Nachname (lt. Ausweis)</label>
-                <input type="text" id="pax-last-name" class="input-field input-compact" placeholder="z.B. Müller">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-id-type">Ausweisart</label>
-                <select id="pax-id-type" class="input-compact">
-                  <option value="Reisepass">Reisepass</option>
-                  <option value="Personalausweis">Personalausweis</option>
-                  <option value="Kinderreisepass">Kinderreisepass</option>
-                  <option value="Sonstiges Dokument">Sonstiges Dokument</option>
-                </select>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-id-number">🪪 Ausweis- / Passnummer</label>
-                <input type="text" id="pax-id-number" class="input-field input-compact" placeholder="z.B. C01X00T47">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-id-valid-until">Gültig bis</label>
-                <input type="date" id="pax-id-valid-until" class="input-field input-compact" data-change="check-pax-id-expiry" data-input="check-pax-id-expiry">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-birth-date">Geburtsdatum</label>
-                <input type="date" id="pax-birth-date" class="input-field input-compact">
-              </div>
-              <div class="form-group full-width hidden" id="pax-id-expiry-live-warning-wrap">
-                <div id="pax-id-expiry-live-warning" class="id-expiry-inline-warn" role="alert"></div>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-booking-code">Buchungscode / Ticketnr.</label>
-                <input type="text" id="pax-booking-code" class="input-field input-compact" placeholder="z.B. 220-1234567890">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-boarding-group">🎫 Boarding-Gruppe / Status</label>
-                <input type="text" id="pax-boarding-group" class="input-field input-compact" placeholder="z.B. Gruppe 2, Online Check-in ✓">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-seat-outbound">💺 Sitzplatz Hinflug</label>
-                <input type="text" id="pax-seat-outbound" class="input-field input-compact" placeholder="z.B. 14A">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="pax-seat-return">💺 Sitzplatz Rückflug</label>
-                <input type="text" id="pax-seat-return" class="input-field input-compact" placeholder="z.B. 18C">
-              </div>
-              <div class="form-group full-width">
-                <label class="field-label" for="pax-baggage-note">🧳 Persönliches Gepäck / Sportgepäck</label>
-                <input type="text" id="pax-baggage-note" class="input-field input-compact" placeholder="z.B. 2× 23 kg + Rutenrohr gebucht">
-              </div>
-              <div class="form-group full-width">
-                <label class="field-label" for="pax-emergency-contact">🆘 Notfallkontakt / Besonderheiten</label>
-                <input type="text" id="pax-emergency-contact" class="input-field input-compact" placeholder="z.B. Angehörige Tel., Allergien, Fisch-Ausfuhr...">
-              </div>
-              <div class="form-group full-width flex-between mt-xs">
-                <button type="button" class="btn btn-secondary btn-sm" data-action="clear-pax-travel">🗑️ Leeren</button>
-                <button type="submit" class="btn btn-primary btn-md">💾 Reisedaten speichern</button>
-              </div>
-            </div>
-          </form>
-        </div>
-
         <div class="card">
           <div class="card-header mb-sm">
             <div>
-              <h2 class="card-title">👥 Teilnehmer-Übersicht (Ausweise &amp; Boarding)</h2>
+              <h2 class="card-title">🪪 Teilnehmer-Übersicht (Ausweise, Boarding &amp; Kontakte)</h2>
               <div id="planning-pax-badge" class="muted-sm fw-bold mt-xs"></div>
             </div>
-            <button type="button" class="btn btn-primary btn-sm" data-action="open-planning-mail">✉️ Per Mail senden</button>
+            <div class="flex-row" style="gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="goto-manage" data-subtab="participants">👥 Teilnehmer-Stamm</button>
+              <button type="button" class="btn btn-primary btn-sm" data-action="open-planning-mail">✉️ Per Mail senden</button>
+            </div>
           </div>
           <div class="list-search-bar">
             <input type="search" id="pax-travel-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Teilnehmer filtern (Vor-/Nachname, Ausweisnr., Buchungscode, Sitzplatz…)" data-input="search-list" data-list="pax">
@@ -5071,8 +4995,8 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
               <button type="button" class="btn btn-settlement btn-md" id="rc-btn-gh-merge-push" data-action="gh-merge-push" title="Lädt zuerst von GitHub, führt lokal zusammen und lädt das kombinierte Ergebnis sicher hoch">⬆️ Merge &amp; Push</button>
             </div>
             <div class="grid-2">
-              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-pull-replace" data-action="gh-pull-replace">⬇️ Remote komplett übernehmen</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-push-overwrite" style="color:var(--danger);" data-action="gh-push-overwrite">⬆️ Lokal direkt überschreiben</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-pull-replace" data-action="gh-pull-replace" title="Ersetzt deinen lokalen Stand vollständig durch den Stand auf GitHub">⬇️ Remote komplett übernehmen</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-push-overwrite" style="color:var(--danger); border:1px solid rgba(220,38,38,0.45); font-weight:700;" data-action="gh-push-overwrite" title="Überschreibt die Daten im privaten GitHub-Repository komplett mit deinem lokalen Stand (ohne Merge)">⬆️ Daten auf GitHub überschreiben</button>
             </div>
             <div id="rc-gh-action-log" class="rc-gh-log hidden"></div>
 
@@ -5529,47 +5453,104 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   </nav>
 </div>
 
-<!-- MODAL: Kontaktdaten -->
+<!-- MODAL: Zentrale Teilnehmerdaten (Name, Kontakt, Gewicht, Ausweis- & Reisedaten) -->
 <div class="modal-overlay" id="contact-modal" data-backdrop="contact-modal">
-  <div class="modal-card">
+  <div class="modal-card" style="max-width:620px;">
     <div class="modal-header">
-      <h2 id="contact-modal-title">📇 Kontaktdaten</h2>
+      <h2 id="contact-modal-title">👤 Teilnehmerdaten bearbeiten</h2>
       <button type="button" class="close-btn" data-action="close-modal" data-modal="contact-modal">✕</button>
     </div>
     <form data-submit="save-contact">
       <input type="hidden" id="contact-participant-name" value="">
+
+      <div class="section-label" style="margin-top:0;">📇 Name, Kontakt &amp; Gewicht</div>
       <div class="form-grid mb-sm">
         <div class="form-group">
-          <label class="field-label" for="contact-firstname-input">Vorname</label>
+          <label class="field-label" for="contact-firstname-input">Vorname (auch lt. Ausweis)</label>
           <input type="text" id="contact-firstname-input" class="input-field input-compact" placeholder="z.B. Ralph">
         </div>
         <div class="form-group">
-          <label class="field-label" for="contact-lastname-input">Nachname</label>
+          <label class="field-label" for="contact-lastname-input">Nachname (auch lt. Ausweis)</label>
           <input type="text" id="contact-lastname-input" class="input-field input-compact" placeholder="z.B. Mustermann">
         </div>
+        <div class="form-group">
+          <label class="field-label" for="contact-email-input">✉️ E-Mail-Adresse</label>
+          <input type="email" id="contact-email-input" class="input-field input-compact" placeholder="z.B. name@beispiel.de">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="contact-phone-input">📞 Telefon / Mobil</label>
+          <input type="tel" id="contact-phone-input" class="input-field input-compact" placeholder="z.B. +49 170 1234567">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="contact-street-input">📍 Straße &amp; Hausnummer</label>
+          <input type="text" id="contact-street-input" class="input-field input-compact" placeholder="z.B. Musterstraße 12">
+        </div>
+        <div class="form-group">
+          <label class="field-label" for="contact-zipcity-input">🏙️ PLZ &amp; Ort</label>
+          <input type="text" id="contact-zipcity-input" class="input-field input-compact" placeholder="z.B. 80331 München">
+        </div>
+        <div class="form-group full-width">
+          <label class="field-label" for="contact-weight-input">⚖️ Standard-Gewicht / Reisetage (für flexible Aufteilung, Standard = 1)</label>
+          <input type="text" inputmode="decimal" id="contact-weight-input" class="input-field input-compact" placeholder="z.B. 1 oder 7 (Tage) oder 0,5">
+        </div>
       </div>
-      <div class="form-group mb-sm">
-        <label class="field-label" for="contact-email-input">✉️ E-Mail-Adresse</label>
-        <input type="email" id="contact-email-input" class="input-field" placeholder="z.B. name@beispiel.de">
+
+      <div id="contact-modal-travel-section" style="border-top:1px solid var(--border); padding-top:12px; margin-top:8px;">
+        <div class="section-label" style="margin-top:0;">🪪 Ausweis-, Flug- &amp; Reisedaten</div>
+        <div class="form-grid mb-md">
+          <div class="form-group">
+            <label class="field-label" for="pax-id-type">Ausweisart</label>
+            <select id="pax-id-type" class="input-compact" data-change="check-pax-id-expiry">
+              <option value="Reisepass">Reisepass</option>
+              <option value="Personalausweis">Personalausweis</option>
+              <option value="Kinderreisepass">Kinderreisepass</option>
+              <option value="Sonstiges Dokument">Sonstiges Dokument</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pax-id-number">🪪 Ausweis- / Passnummer</label>
+            <input type="text" id="pax-id-number" class="input-field input-compact" placeholder="z.B. C01X00T47">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pax-id-valid-until">Gültig bis</label>
+            <input type="date" id="pax-id-valid-until" class="input-field input-compact" data-change="check-pax-id-expiry" data-input="check-pax-id-expiry">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pax-birth-date">Geburtsdatum</label>
+            <input type="date" id="pax-birth-date" class="input-field input-compact">
+          </div>
+          <div class="form-group full-width hidden" id="pax-id-expiry-live-warning-wrap">
+            <div id="pax-id-expiry-live-warning" class="id-expiry-inline-warn" role="alert"></div>
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pax-booking-code">Buchungscode / Ticketnr.</label>
+            <input type="text" id="pax-booking-code" class="input-field input-compact" placeholder="z.B. 220-1234567890">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pax-boarding-group">🎫 Boarding-Gruppe / Status</label>
+            <input type="text" id="pax-boarding-group" class="input-field input-compact" placeholder="z.B. Gruppe 2, Online Check-in ✓">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pax-seat-outbound">💺 Sitzplatz Hinflug</label>
+            <input type="text" id="pax-seat-outbound" class="input-field input-compact" placeholder="z.B. 14A">
+          </div>
+          <div class="form-group">
+            <label class="field-label" for="pax-seat-return">💺 Sitzplatz Rückflug</label>
+            <input type="text" id="pax-seat-return" class="input-field input-compact" placeholder="z.B. 18C">
+          </div>
+          <div class="form-group full-width">
+            <label class="field-label" for="pax-baggage-note">🧳 Persönliches Gepäck / Sportgepäck</label>
+            <input type="text" id="pax-baggage-note" class="input-field input-compact" placeholder="z.B. 2× 23 kg + Rutenrohr gebucht">
+          </div>
+          <div class="form-group full-width">
+            <label class="field-label" for="pax-emergency-contact">🆘 Notfallkontakt / Besonderheiten</label>
+            <input type="text" id="pax-emergency-contact" class="input-field input-compact" placeholder="z.B. Angehörige Tel., Allergien, Fisch-Ausfuhr...">
+          </div>
+        </div>
       </div>
-      <div class="form-group mb-sm">
-        <label class="field-label" for="contact-phone-input">📞 Telefon / Mobil</label>
-        <input type="tel" id="contact-phone-input" class="input-field" placeholder="z.B. +49 170 1234567">
-      </div>
-      <div class="form-group mb-sm">
-        <label class="field-label" for="contact-street-input">📍 Straße &amp; Hausnummer</label>
-        <input type="text" id="contact-street-input" class="input-field" placeholder="z.B. Musterstraße 12">
-      </div>
-      <div class="form-group mb-sm">
-        <label class="field-label" for="contact-zipcity-input">🏙️ PLZ &amp; Ort</label>
-        <input type="text" id="contact-zipcity-input" class="input-field" placeholder="z.B. 80331 München">
-      </div>
-      <div class="form-group mb-md">
-        <label class="field-label" for="contact-weight-input">⚖️ Standard-Gewicht / Reisetage (für flexible Aufteilung, Standard = 1)</label>
-        <input type="text" inputmode="decimal" id="contact-weight-input" class="input-field" placeholder="z.B. 1 oder 7 (Tage) oder 0,5">
-      </div>
+
       <div class="flex-between">
-        <button type="button" class="btn btn-secondary btn-sm" data-action="clear-contact-fields" title="Felder leeren">🗑️ Leeren</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="clear-contact-fields" title="Alle Felder im Dialog leeren">🗑️ Leeren</button>
         <div class="flex-row">
           <button type="button" class="btn btn-secondary btn-md" data-action="close-modal" data-modal="contact-modal">Abbrechen</button>
           <button type="submit" class="btn btn-primary btn-md">💾 Speichern</button>
@@ -8476,8 +8457,28 @@ function buildSyncTrackedSnapshot(st) {
       if (low && Number.isFinite(Number(w))) paxWeights.set(low, Number(w));
     });
   }
+  const paxTravel = new Map();
+  if (st.travelPlan?.participantTravel && typeof st.travelPlan.participantTravel === 'object') {
+    Object.entries(st.travelPlan.participantTravel).forEach(([name, pt]) => {
+      const low = String(name || '').trim().toLowerCase();
+      if (low && pt && typeof pt === 'object') {
+        paxTravel.set(low, JSON.stringify({
+          idType: String(pt.idType || '').trim(),
+          idNumber: String(pt.idNumber || '').trim(),
+          idValidUntil: String(pt.idValidUntil || '').trim(),
+          birthDate: String(pt.birthDate || '').trim(),
+          bookingCode: String(pt.bookingCode || '').trim(),
+          boardingGroup: String(pt.boardingGroup || '').trim(),
+          seatOutbound: String(pt.seatOutbound || '').trim(),
+          seatReturn: String(pt.seatReturn || '').trim(),
+          baggageNote: String(pt.baggageNote || '').trim(),
+          emergencyContact: String(pt.emergencyContact || '').trim()
+        }));
+      }
+    });
+  }
 
-  return { buckets, activePax, inactivePax, paxDetails, paxWeights };
+  return { buckets, activePax, inactivePax, paxDetails, paxWeights, paxTravel };
 }
 
 function syncTrackerResetFromState(st = state) {
@@ -8544,12 +8545,17 @@ function trackStateSyncChanges(st = state) {
     }
   });
 
-  // 3. Track participantDetails & participantWeights edits
-  const allDetKeys = new Set([...prev.paxDetails.keys(), ...cur.paxDetails.keys(), ...prev.paxWeights.keys(), ...cur.paxWeights.keys()]);
+  // 3. Track participantDetails, participantWeights & travelPlan.participantTravel edits
+  const allDetKeys = new Set([
+    ...prev.paxDetails.keys(), ...cur.paxDetails.keys(),
+    ...prev.paxWeights.keys(), ...cur.paxWeights.keys(),
+    ...(prev.paxTravel ? prev.paxTravel.keys() : []), ...(cur.paxTravel ? cur.paxTravel.keys() : [])
+  ]);
   allDetKeys.forEach(low => {
     const detChanged = prev.paxDetails.get(low) !== cur.paxDetails.get(low);
     const weightChanged = prev.paxWeights.get(low) !== cur.paxWeights.get(low);
-    if (detChanged || weightChanged) {
+    const travelChanged = (prev.paxTravel?.get(low) || '') !== (cur.paxTravel?.get(low) || '');
+    if (detChanged || weightChanged || travelChanged) {
       st.participantDetailsMeta[low] = now;
     }
   });
@@ -23493,64 +23499,19 @@ function renderPlanningFlightsView() {
 }
 
 function renderPlanningParticipantsView() {
-  const pillsEl = document.getElementById('pax-travel-selector-pills');
   const listEl = document.getElementById('planning-pax-list');
-  const titleEl = document.getElementById('pax-travel-form-title');
   const badgeEl = document.getElementById('planning-pax-badge');
 
   const paxMap = state.travelPlan?.participantTravel || {};
   const tripEnd = state.tripMeta?.endDate || '';
-
-  if (!uiState.selectedTravelParticipant || !state.participants.includes(uiState.selectedTravelParticipant)) {
-    uiState.selectedTravelParticipant = state.participants[0] || '';
-  }
-  const activeName = uiState.selectedTravelParticipant;
-
-  if (pillsEl) {
-    pillsEl.innerHTML = state.participants.map(p => {
-      const hasId = Boolean(paxMap[p]?.idNumber);
-      const isAct = p === activeName;
-      return `
-        <button type="button" class="select-pill ${isAct ? 'active' : ''}" data-action="select-travel-participant" data-name="${escapeHtml(p)}">
-          ${hasId ? '🪪' : '👤'} ${escapeHtml(p)}
-        </button>
-      `;
-    }).join('');
-  }
-
-  if (titleEl && activeName) {
-    titleEl.textContent = `🪪 Reisedaten: ${activeName}`;
-  }
-
-  // Formular mit Daten des ausgewählten Teilnehmers befüllen (sofern kein Feld aktiv fokussiert)
-  const pt = (activeName && paxMap[activeName]) || {};
-  const activeContact = activeName ? getParticipantContact(activeName) : {};
-  const setVal = (id, val) => {
-    const el = document.getElementById(id);
-    if (el && document.activeElement !== el) el.value = val || '';
-  };
-  setVal('pax-travel-name-hidden', activeName);
-  setVal('pax-first-name', activeContact.firstName);
-  setVal('pax-last-name', activeContact.lastName);
-  setVal('pax-id-type', pt.idType || 'Reisepass');
-  setVal('pax-id-number', pt.idNumber);
-  setVal('pax-id-valid-until', pt.idValidUntil);
-  setVal('pax-birth-date', pt.birthDate);
-  setVal('pax-booking-code', pt.bookingCode);
-  setVal('pax-boarding-group', pt.boardingGroup);
-  setVal('pax-seat-outbound', pt.seatOutbound);
-  setVal('pax-seat-return', pt.seatReturn);
-  setVal('pax-baggage-note', pt.baggageNote);
-  setVal('pax-emergency-contact', pt.emergencyContact);
-  updatePaxIdExpiryLiveWarning();
+  const tripStart = state.tripMeta?.startDate || '';
 
   const filledIds = state.participants.filter(p => Boolean(paxMap[p]?.idNumber)).length;
   if (badgeEl) {
-    badgeEl.textContent = `${filledIds} von ${state.participants.length} Ausweisnummern erfasst · Zum Bearbeiten Teilnehmer antippen`;
+    badgeEl.textContent = `${filledIds} von ${state.participants.length} Ausweisnummern erfasst · Zum Bearbeiten Teilnehmer antippen (öffnet zentralen Teilnehmer-Dialog)`;
   }
 
   if (!listEl) return;
-  const tripStart = state.tripMeta?.startDate || '';
   const qPax = String(uiState.paxTravelSearch || '').trim();
   const filteredPax = qPax
     ? state.participants.filter(p => {
@@ -23569,10 +23530,9 @@ function renderPlanningParticipantsView() {
     const fullName = getParticipantFullName(p);
     const validity = checkIdValidityForTrip(d.idValidUntil, tripEnd, tripStart);
     const validityCls = validity.status === 'expired' ? 'expired' : (validity.status === 'warn' ? 'warn' : (validity.status === 'ok' ? 'ok' : 'unknown'));
-    const isSelected = p === activeName;
 
     return `
-      <div class="pax-travel-card ${isSelected ? 'selected' : ''}" data-action="select-travel-participant" data-name="${escapeHtml(p)}">
+      <div class="pax-travel-card" data-action="open-contact" data-name="${escapeHtml(p)}" data-focus-travel="1">
         <div class="flex-between">
           <div class="flex-row" style="gap:6px;">
             <strong style="font-size:14.5px;">👤 ${escapeHtml(p)}</strong>
@@ -23580,7 +23540,7 @@ function renderPlanningParticipantsView() {
             ${p === state.tourLeader ? '<span class="leader-badge">👑 Reiseleiter</span>' : ''}
             ${d.idValidUntil ? `<span class="id-validity-badge ${validityCls}">${validity.status === 'expired' ? '❌' : (validity.status === 'warn' ? '⚠️' : '✅')} ${escapeHtml(validity.label)}</span>` : ''}
           </div>
-          <button type="button" class="btn btn-secondary btn-sm" data-action="select-travel-participant" data-name="${escapeHtml(p)}" data-stop-prop="1">✏️ Bearbeiten</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="open-contact" data-name="${escapeHtml(p)}" data-focus-travel="1" data-stop-prop="1">✏️ Bearbeiten</button>
         </div>
 
         <div class="pax-travel-grid">
@@ -23608,10 +23568,12 @@ function renderPlanningParticipantsView() {
           ${d.baggageNote ? `<div><span class="muted-xs">🧳 Gepäck:</span> <strong>${escapeHtml(d.baggageNote)}</strong></div>` : ''}
         </div>
 
-        ${(d.emergencyContact || contact.phone) ? `
+        ${(d.emergencyContact || contact.phone || contact.email) ? `
           <div class="muted-xs" style="border-top:1px dashed var(--border); padding-top:4px;">
+            ${contact.email ? `✉️ ${escapeHtml(contact.email)}` : ''}
+            ${contact.email && contact.phone ? ' · ' : ''}
             ${contact.phone ? `📞 Mobil: ${escapeHtml(contact.phone)}` : ''}
-            ${contact.phone && d.emergencyContact ? ' · ' : ''}
+            ${(contact.phone || contact.email) && d.emergencyContact ? ' · ' : ''}
             ${d.emergencyContact ? `🆘 Notfall / Info: ${escapeHtml(d.emergencyContact)}` : ''}
           </div>
         ` : ''}
@@ -23961,14 +23923,9 @@ function deleteFlight(id, onUpdated) {
 }
 
 function selectTravelParticipant(name) {
-  if (!state.participants.includes(name)) return;
+  if (!getAllKnownParticipants().includes(name)) return;
   uiState.selectedTravelParticipant = name;
-  // Aktiven Fokus lösen, damit die Felder sauber mit den Daten der neuen Person gefüllt werden
-  if (document.activeElement && document.activeElement.closest('#pax-travel-form')) {
-    document.activeElement.blur();
-  }
-  renderPlanningParticipantsView();
-  document.getElementById('pax-travel-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  openContactModal(name, { focusTravel: true });
 }
 
 function selectTravelMode(mode, onUpdated) {
@@ -26480,6 +26437,11 @@ function renderParticipantsManageList(settlement) {
     const weightBadge = Math.abs(weight - 1) > 1e-6
       ? `<span class="split-custom-badge" title="Standard-Gewicht / Reisetage">⚖️ ${String(weight).replace('.', ',')}</span>`
       : '';
+    const pt = state.travelPlan?.participantTravel?.[b.name] || {};
+    const idVal = pt.idValidUntil ? checkIdValidityForTrip(pt.idValidUntil, state.tripMeta?.endDate || '', state.tripMeta?.startDate || '') : null;
+    const idBadge = pt.idNumber
+      ? `<span class="id-validity-badge ${idVal ? (idVal.status === 'expired' ? 'expired' : (idVal.status === 'warn' ? 'warn' : (idVal.status === 'ok' ? 'ok' : 'unknown'))) : 'ok'}" title="Ausweis- & Reisedaten hinterlegt">🪪 ${escapeHtml(pt.idType || 'Ausweis')}${idVal && idVal.status === 'expired' ? ' ❌' : (idVal && idVal.status === 'warn' ? ' ⚠️' : ' ✓')}</span>`
+      : '';
 
     return `
       <div class="participant-manage-row">
@@ -26488,6 +26450,7 @@ function renderParticipantsManageList(settlement) {
             <strong>👤 ${escapeHtml(formatParticipantNameWithFull(b.name))}</strong>
             ${b.isLeader ? '<span class="leader-badge">👑 Reiseleiter</span>' : ''}
             ${weightBadge}
+            ${idBadge}
             <span class="muted-xs">(${count} Buch.)</span>
           </div>
           ${renderContactBlockHtml(b.name)}
@@ -26683,33 +26646,66 @@ function removeInactiveParticipant(name, onUpdated) {
   );
 }
 
-function openContactModal(name) {
+function openContactModal(name, opts = {}) {
   if (!getAllKnownParticipants().includes(name)) return;
   const c = getParticipantContact(name);
   const w = getParticipantWeight(name);
+  const pt = (state.travelPlan?.participantTravel && state.travelPlan.participantTravel[name]) || {};
+
   document.getElementById('contact-participant-name').value = name;
-  document.getElementById('contact-modal-title').textContent = `📇 Kontaktdaten & Name: ${name}`;
-  const fnEl = document.getElementById('contact-firstname-input');
-  const lnEl = document.getElementById('contact-lastname-input');
-  if (fnEl) fnEl.value = c.firstName;
-  if (lnEl) lnEl.value = c.lastName;
-  document.getElementById('contact-email-input').value = c.email;
-  document.getElementById('contact-phone-input').value = c.phone;
-  document.getElementById('contact-street-input').value = c.street;
-  document.getElementById('contact-zipcity-input').value = c.zipCity;
+  document.getElementById('contact-modal-title').textContent = `👤 Teilnehmerdaten: ${name}`;
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val || ''; };
+  setVal('contact-firstname-input', c.firstName);
+  setVal('contact-lastname-input', c.lastName);
+  setVal('contact-email-input', c.email);
+  setVal('contact-phone-input', c.phone);
+  setVal('contact-street-input', c.street);
+  setVal('contact-zipcity-input', c.zipCity);
   const wEl = document.getElementById('contact-weight-input');
   if (wEl) wEl.value = String(w).replace('.', ',');
-  document.getElementById('contact-modal').classList.add('active');
-  setTimeout(() => (fnEl || document.getElementById('contact-email-input'))?.focus(), 100);
+
+  // Ausweis- & Reisedaten im selben zentralen Dialog laden
+  setVal('pax-id-type', pt.idType || 'Reisepass');
+  setVal('pax-id-number', pt.idNumber);
+  setVal('pax-id-valid-until', pt.idValidUntil);
+  setVal('pax-birth-date', pt.birthDate);
+  setVal('pax-booking-code', pt.bookingCode);
+  setVal('pax-boarding-group', pt.boardingGroup);
+  setVal('pax-seat-outbound', pt.seatOutbound);
+  setVal('pax-seat-return', pt.seatReturn);
+  setVal('pax-baggage-note', pt.baggageNote);
+  setVal('pax-emergency-contact', pt.emergencyContact);
+  updatePaxIdExpiryLiveWarning();
+
+  openModal('contact-modal');
+  setTimeout(() => {
+    if (opts && opts.focusTravel) {
+      const sec = document.getElementById('contact-modal-travel-section');
+      if (sec && typeof sec.scrollIntoView === 'function') {
+        try { sec.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+      }
+      document.getElementById('pax-id-number')?.focus();
+    } else {
+      (document.getElementById('contact-firstname-input') || document.getElementById('contact-email-input'))?.focus();
+    }
+  }, 100);
 }
 
 function clearParticipantContactFields() {
-  ['contact-firstname-input', 'contact-lastname-input', 'contact-email-input', 'contact-phone-input', 'contact-street-input', 'contact-zipcity-input'].forEach(id => {
+  [
+    'contact-firstname-input', 'contact-lastname-input', 'contact-email-input', 'contact-phone-input',
+    'contact-street-input', 'contact-zipcity-input',
+    'pax-id-number', 'pax-id-valid-until', 'pax-birth-date', 'pax-booking-code',
+    'pax-boarding-group', 'pax-seat-outbound', 'pax-seat-return', 'pax-baggage-note', 'pax-emergency-contact'
+  ].forEach(id => {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+  const idTypeEl = document.getElementById('pax-id-type');
+  if (idTypeEl) idTypeEl.value = 'Reisepass';
   const wEl = document.getElementById('contact-weight-input');
   if (wEl) wEl.value = '1';
+  updatePaxIdExpiryLiveWarning();
 }
 
 function handleSaveParticipantContact(e, onSaved) {
@@ -26717,10 +26713,14 @@ function handleSaveParticipantContact(e, onSaved) {
   const name = document.getElementById('contact-participant-name').value;
   if (!name || !getAllKnownParticipants().includes(name)) return;
 
+  pushUndoSnapshot(`Teilnehmerdaten speichern (${name})`);
+
+  const firstName = (document.getElementById('contact-firstname-input')?.value || '').trim();
+  const lastName = (document.getElementById('contact-lastname-input')?.value || '').trim();
   const savedEmail = (document.getElementById('contact-email-input')?.value || '').trim();
   state.participantDetails[name] = {
-    firstName: (document.getElementById('contact-firstname-input')?.value || '').trim(),
-    lastName: (document.getElementById('contact-lastname-input')?.value || '').trim(),
+    firstName,
+    lastName,
     email: savedEmail,
     phone: (document.getElementById('contact-phone-input')?.value || '').trim(),
     street: (document.getElementById('contact-street-input')?.value || '').trim(),
@@ -26735,10 +26735,45 @@ function handleSaveParticipantContact(e, onSaved) {
     delete state.participantWeights[name];
   }
 
+  // Ausweis- & Reisedaten zentral mitschreiben
+  const travelFields = {
+    firstName,
+    lastName,
+    idType: document.getElementById('pax-id-type')?.value || '',
+    idNumber: document.getElementById('pax-id-number')?.value || '',
+    idValidUntil: document.getElementById('pax-id-valid-until')?.value || '',
+    birthDate: document.getElementById('pax-birth-date')?.value || '',
+    bookingCode: document.getElementById('pax-booking-code')?.value || '',
+    boardingGroup: document.getElementById('pax-boarding-group')?.value || '',
+    seatOutbound: document.getElementById('pax-seat-outbound')?.value || '',
+    seatReturn: document.getElementById('pax-seat-return')?.value || '',
+    baggageNote: document.getElementById('pax-baggage-note')?.value || '',
+    emergencyContact: document.getElementById('pax-emergency-contact')?.value || ''
+  };
+  const hasAnyTravel = Boolean(
+    travelFields.idNumber.trim() || travelFields.idValidUntil.trim() || travelFields.birthDate.trim()
+    || travelFields.bookingCode.trim() || travelFields.boardingGroup.trim()
+    || travelFields.seatOutbound.trim() || travelFields.seatReturn.trim()
+    || travelFields.baggageNote.trim() || travelFields.emergencyContact.trim()
+  );
+  if (hasAnyTravel) {
+    saveParticipantTravelInState(name, travelFields, state);
+  } else if (state.travelPlan?.participantTravel && state.travelPlan.participantTravel[name]) {
+    delete state.travelPlan.participantTravel[name];
+  }
+
   saveState();
   closeModal('contact-modal');
   onSaved(name, savedEmail);
-  showToast(`Daten für ${name} gespeichert ✓`);
+
+  const savedValidUntil = travelFields.idValidUntil.trim();
+  const savedIdType = (travelFields.idType || 'Ausweisdokument').trim();
+  const idCheck = checkIdValidityForTrip(savedValidUntil, state.tripMeta?.endDate, state.tripMeta?.startDate);
+  if (savedValidUntil && idCheck.status === 'expired') {
+    showToast(`⚠️ Gespeichert – Achtung: ${savedIdType} von ${name} ist ${idCheck.reason}!`, { undoable: true, duration: 7500 });
+  } else {
+    showToast(`👤 Teilnehmerdaten für ${name} gespeichert ✓`, { undoable: true });
+  }
 }
 
 function removeParticipant(name, onUpdated) {
@@ -27429,6 +27464,25 @@ function mergeParsedIntoState(parsed, targetState = state) {
           updatedCount++;
         }
         targetState.participantWeights[pName] = Number(w);
+        if (incTs > curTs) targetState.participantDetailsMeta[low] = incTs;
+      }
+    });
+  }
+
+  // Ausweis- & Reisedaten (travelPlan.participantTravel) ebenfalls per Zeitstempel zusammenführen
+  if (parsed.travelPlan?.participantTravel && typeof parsed.travelPlan.participantTravel === 'object') {
+    if (!targetState.travelPlan || typeof targetState.travelPlan !== 'object') targetState.travelPlan = clone(DEFAULT_TRAVEL_PLAN);
+    if (!targetState.travelPlan.participantTravel || typeof targetState.travelPlan.participantTravel !== 'object') targetState.travelPlan.participantTravel = {};
+    Object.entries(parsed.travelPlan.participantTravel).forEach(([pName, pt]) => {
+      if (!pt || typeof pt !== 'object') return;
+      const low = String(pName || '').trim().toLowerCase();
+      if (mergedPaxChanges[low]?.status === 'deleted') return;
+      const curTs = Number(targetState.participantDetailsMeta[low] || 0);
+      const incTs = Number(incDetMeta[low] || 0);
+      const curPt = targetState.travelPlan.participantTravel[pName] || null;
+      if (!curPt || incTs > curTs) {
+        targetState.travelPlan.participantTravel[pName] = clone(pt);
+        if (curPt && JSON.stringify(curPt) !== JSON.stringify(pt)) updatedCount++;
         if (incTs > curTs) targetState.participantDetailsMeta[low] = incTs;
       }
     });
@@ -29960,19 +30014,20 @@ function bindEvents() {
       case 'open-flight-form-status': openFlightFormLiveStatus(); break;
       case 'suggest-flight-boarding': applySuggestedBoardingTime(); break;
       case 'delete-flight': deleteFlight(d.id, renderApp); break;
-      case 'select-travel-participant': expandFormForView('planning-subview-participants'); selectTravelParticipant(d.name); break;
+      case 'select-travel-participant': openContactModal(d.name, { focusTravel: true }); break;
       case 'jump-edit-pax-travel':
-        if (d.name && state.participants.includes(d.name)) {
-          uiState.selectedTravelParticipant = d.name;
+        if (d.name && getAllKnownParticipants().includes(d.name)) {
+          openContactModal(d.name, { focusTravel: true });
+        } else {
+          switchPlanningSubTab('participants');
         }
-        switchPlanningSubTab('participants');
         break;
       case 'goto-expired-id':
-        if (d.name && state.participants.includes(d.name)) {
-          uiState.selectedTravelParticipant = d.name;
-        }
         switchMainTab('planning');
         switchPlanningSubTab('participants');
+        if (d.name && getAllKnownParticipants().includes(d.name)) {
+          openContactModal(d.name, { focusTravel: true });
+        }
         break;
       case 'clear-pax-travel': clearParticipantTravelFields(renderApp); break;
       case 'copy-accommodation-address': copyAccommodationAddress(); break;
@@ -29983,7 +30038,7 @@ function bindEvents() {
       case 'clear-activity-log': clearActivityLog(renderApp); break;
 
       // Verwaltung (Teilnehmer, Kontakte, Gruppen, Kategorien, Backup)
-      case 'open-contact': openContactModal(d.name); break;
+      case 'open-contact': openContactModal(d.name, { focusTravel: d.focusTravel === '1' }); break;
       case 'clear-contact-fields': clearParticipantContactFields(); break;
       case 'make-leader': handleChangeTourLeader(d.name, renderApp); break;
       case 'activate-participant': activateParticipant(d.name, renderApp); break;
@@ -30561,7 +30616,6 @@ const COLLAPSIBLE_FORM_VIEWS = [
   { id: 'planning-subview-cars', label: 'Auto erfassen' },
   { id: 'planning-subview-flights', label: 'Flug erfassen' },
   { id: 'planning-subview-ferries', label: 'Fähre / Zwischenstopp erfassen' },
-  { id: 'planning-subview-participants', label: 'Teilnehmer-Reisedaten bearbeiten' },
   { id: 'planning-subview-accommodation', label: 'Unterkunft bearbeiten' },
   { id: 'planning-subview-documents', label: 'Unterlage / PDF hinzufügen' },
   { id: 'shopping-subview-shopping', label: 'Einkaufs-Artikel hinzufügen' },
@@ -31923,35 +31977,87 @@ async function syncRcGhPullReplace() {
   }
 }
 
-function syncRcGhPushOverwrite() {
+async function syncRcGhPushOverwrite() {
   const cfg = getRcGhConfig();
-  if (!isRcGhConfigured(cfg)) return;
+  if (!isRcGhConfigured(cfg)) {
+    showToast('Bitte zuerst GitHub-Sync einrichten.');
+    return;
+  }
   if (!ensureOnlineForGhSync()) return;
 
+  setRcGhBusy(true, '🔍 Prüfe aktuellen Stand auf GitHub ...');
+  let remote = { exists: false, sha: null, payload: null };
+  try {
+    remote = await rcGithubGetMainData(cfg);
+  } catch (err) {
+    setRcGhLog(`❌ GitHub-Abfrage fehlgeschlagen: ${err.message}`, true);
+    setRcGhBusy(false);
+    return;
+  }
+  setRcGhBusy(false);
+
+  const localHistCount = getTripHistory().length;
+  const localSummary = `„${escapeHtml(state.tripName || 'Neue Reise')}“ · ${(state.participants || []).length} Teilnehmer · ${(state.expenses || []).length} Ausgaben · ${localHistCount} Historie`;
+  const remoteSummary = remote.exists
+    ? `„${escapeHtml(remote.payload.state.tripName || 'Reise')}“ · ${(remote.payload.state.participants || []).length} Teilnehmer · ${(remote.payload.state.expenses || []).length} Ausgaben · ${remote.payload.tripHistory.length} Historie`
+    : `Noch keine Datei „${escapeHtml(cfg.path)}“ im Repo vorhanden (wird neu angelegt)`;
+
+  const bodyHtml = `
+    <div class="panel-box mb-sm" style="margin-bottom:10px; font-size:12.5px;">
+      <div style="margin-bottom:6px;">
+        <strong>📱 Dein lokaler Stand (wird geschrieben):</strong><br>
+        ${localSummary}
+      </div>
+      <div style="border-top:1px dashed var(--border); padding-top:6px;">
+        <strong>☁️ Aktueller Stand auf GitHub (wird ersetzt):</strong><br>
+        <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> / <code>${escapeHtml(cfg.path)}</code><br>
+        ${remoteSummary}
+      </div>
+    </div>
+    <div class="rc-gh-banner err" style="margin-bottom:10px; font-size:12.5px;">
+      ⚠️ <strong>Achtung (kein Merge!):</strong> Die Daten auf GitHub werden vollständig durch deinen lokalen Stand ersetzt. Nicht heruntergeladene Einträge anderer Geräte im Repo werden dabei überschrieben (bleiben aber als älterer Git-Commit auf GitHub wiederherstellbar).
+    </div>
+    <label style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; cursor:pointer;">
+      <input type="checkbox" id="rc-gh-overwrite-clear-tombstones" checked style="margin-top:2px;">
+      <span>Alte Lösch-Markierungen (Tombstones) dabei bereinigen <em>(empfohlen für einen sauberen Ausgangsstand)</em></span>
+    </label>
+  `;
+
   openRcGhConfirmModal(
-    '⬆️ GitHub-Stand direkt überschreiben?',
-    '<p style="margin:0;">Der aktuelle lokale Stand (inkl. Reise-Historie und fehlender Anhänge) wird <strong>ohne vorherigen Merge</strong> ins private Repo geschrieben. Andere, noch nicht geladene Einträge im Repo werden dadurch ersetzt (bleiben aber in der Git-Historie abrufbar).</p>',
-    '⬆️ Direkt überschreiben',
+    '⬆️ Daten auf GitHub überschreiben?',
+    bodyHtml,
+    '⬆️ Jetzt auf GitHub überschreiben',
     'btn-danger',
     async () => {
-      setRcGhBusy(true, '⬆️ Überschreibe Remote-Stand ...');
+      const clearTombstones = Boolean(document.getElementById('rc-gh-overwrite-clear-tombstones')?.checked);
+      setRcGhBusy(true, '⬆️ Überschreibe Daten auf GitHub ...');
       try {
-        const remote = await rcGithubGetMainData(cfg);
+        // Aktuelle SHA nochmals frisch holen (falls zwischenzeitlich geändert)
+        const latestRemote = await rcGithubGetMainData(cfg);
+        if (clearTombstones) {
+          state.deletedItems = {};
+          state.participantChanges = {};
+          setDeletedTripHistoryMap({});
+          syncTrackerResetFromState(state);
+          saveState();
+        }
         const refs = collectRcReferencedAttachmentIds(state, getTripHistory());
         const pushAttachRes = await syncRcPushMissingAttachments(cfg, refs.receiptIds, refs.docIds);
         const payload = buildRcGhSyncPayload();
         const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-        const commitMsg = `ReiseCockpit Push (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg.)`;
-        const putRes = await rcGithubPutTextFile(cfg, cfg.path, JSON.stringify(payload, null, 2), remote.sha, commitMsg);
+        const commitMsg = `ReiseCockpit GitHub-Überschreibung (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg., ${payload.tripHistory.length} Hist.)`;
+        const putRes = await rcGithubPutTextFile(cfg, cfg.path, JSON.stringify(payload, null, 2), latestRemote.sha, commitMsg);
         cfg.lastSyncAt = new Date().toISOString();
-        cfg.lastSyncAction = 'Push (Überschrieben)';
+        cfg.lastSyncAction = 'GitHub überschrieben';
         cfg.lastRemoteSha = putRes && putRes.content ? putRes.content.sha : null;
         persistRcGhConfig(cfg);
         const extra = summarizeRcMergeResult(null, null, pushAttachRes);
-        setRcGhLog(`✅ Lokaler Stand direkt auf GitHub geschrieben${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}.`, false);
-        showToast('⬆️ Lokaler Stand direkt auf GitHub geschrieben ✓');
+        logActivity(`Daten auf GitHub überschrieben (${state.tripName || 'Reise'})`, '☁️');
+        saveState();
+        setRcGhLog(`✅ Daten auf GitHub vollständig mit lokalem Stand überschrieben${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}.`, false);
+        showToast('⬆️ Daten auf GitHub vollständig überschrieben ✓');
       } catch (err) {
-        setRcGhLog(`❌ Push fehlgeschlagen: ${err.message}`, true);
+        setRcGhLog(`❌ Überschreiben fehlgeschlagen: ${err.message}`, true);
       } finally {
         setRcGhBusy(false);
       }
