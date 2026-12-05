@@ -217,6 +217,10 @@
       outline-offset: 1px;
       border-color: var(--primary);
     }
+    .input-field.is-missing {
+      border-color: var(--warn);
+      background: var(--warn-light);
+    }
     .form-group { margin-bottom: 10px; }
     .form-label {
       display: block;
@@ -788,6 +792,7 @@
         <p class="muted-xs" style="margin-top:0;">
           Hier siehst und pflegst du ausschließlich deine eigenen Daten. Nach dem Speichern einfach über <strong>📤 Änderungen senden</strong> an den Reiseleiter übermitteln.
         </p>
+        <div id="profile-missing-banner" class="banner warn hidden"></div>
 
         <form id="profile-form">
           <div class="section-label">Kontaktdaten</div>
@@ -2373,7 +2378,12 @@
     bTrip.classList.toggle('hidden', openTasksCount === 0);
 
     const profUnsent = Boolean(appData.localDraft?.profile && (!appData.localDraft.profile.submittedAt || appData.localDraft.profile.updatedAt > appData.localDraft.profile.submittedAt));
-    document.getElementById('nav-badge-profile').classList.toggle('hidden', !profUnsent && isGhConfigured());
+    const missingProfCount = st && me ? getMissingParticipantFields(st, me).length : 0;
+    const bProf = document.getElementById('nav-badge-profile');
+    if (bProf) {
+      bProf.textContent = missingProfCount > 0 ? String(missingProfCount) : '!';
+      bProf.classList.toggle('hidden', missingProfCount === 0 && !profUnsent && isGhConfigured());
+    }
 
     renderRejectedNotices();
     renderHome(st, me);
@@ -2406,6 +2416,41 @@
     const expEl = document.getElementById('exp-rejected-notices');
     if (homeEl) homeEl.innerHTML = html;
     if (expEl) expEl.innerHTML = html;
+  }
+
+  function isFlightTripForParticipant(st, me) {
+    const tp = st?.travelPlan || {};
+    const flights = Array.isArray(tp.flights) ? tp.flights : [];
+    if (tp.travelMode === 'flight') return true;
+    const hasMyFlight = flights.some(f => !Array.isArray(f.participants) || f.participants.length === 0 || f.participants.includes(me));
+    if (hasMyFlight) return true;
+    if (tp.travelMode === 'mixed' && flights.length > 0) {
+      const inCar = (tp.cars || []).some(c => c.driver === me || (c.passengers || []).includes(me));
+      if (!inCar) return true;
+    }
+    return false;
+  }
+
+  function getMissingParticipantFields(st, me) {
+    if (!st || !me) return [];
+    const det = st.participantDetails?.[me] || {};
+    const trv = st.travelPlan?.participantTravel?.[me] || {};
+    const missing = [];
+    if (!String(det.email || '').trim()) {
+      missing.push({ key: 'email', label: 'E-Mail-Adresse', inputId: 'prof-email' });
+    }
+    if (!String(det.phone || '').trim()) {
+      missing.push({ key: 'phone', label: 'Aktuelle Telefonnummer', inputId: 'prof-phone' });
+    }
+    if (isFlightTripForParticipant(st, me)) {
+      if (!String(trv.idNumber || '').trim()) {
+        missing.push({ key: 'idNumber', label: 'Reisepass-/Personalausweisnummer', inputId: 'prof-idNumber' });
+      }
+      if (!String(trv.idValidUntil || '').trim()) {
+        missing.push({ key: 'idValidUntil', label: 'Ablaufdatum des Ausweises', inputId: 'prof-idValidUntil' });
+      }
+    }
+    return missing;
   }
 
   function countMyOpenTasks(st, me) {
@@ -2605,15 +2650,25 @@
     document.getElementById('home-settlement-details').innerHTML = detHtml;
 
     // Tasks Summary
+    const missingFields = getMissingParticipantFields(st, me);
     const openShop = (st.shoppingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__'));
     const openPack = (st.packingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__'));
     const myMeals = (st.mealPlan || []).filter(m => (!m.skipBreakfast && (m.breakfastCooks || []).includes(me)) || (!m.skipDinner && (m.dinnerCooks || []).includes(me)));
     const lines = [];
-    if (openShop.length) lines.push(`🛒 <strong>${openShop.length}</strong> offene Einkaufspunkt${openShop.length === 1 ? '' : 'e'}`);
-    if (openPack.length) lines.push(`🎒 <strong>${openPack.length}</strong> offene Packpunkt${openPack.length === 1 ? '' : 'e'}`);
-    if (myMeals.length) lines.push(`🍳 <strong>${myMeals.length}</strong> eingeteilte Küchendienst-Tag${myMeals.length === 1 ? '' : 'e'}`);
+    if (missingFields.length > 0) {
+      const fieldList = missingFields.map(f => `<strong>${escapeHtml(f.label)}</strong>`).join(', ');
+      lines.push(`
+        <div class="banner warn" style="margin-bottom:8px;">
+          <div class="mb-xs">🪪 <strong>Fehlende Teilnehmerdaten:</strong> ${fieldList}</div>
+          <button type="button" class="btn btn-primary btn-xs" data-action="goto-missing-profile">✏️ Jetzt ergänzen →</button>
+        </div>
+      `);
+    }
+    if (openShop.length) lines.push(`<div class="mb-xs">🛒 <strong>${openShop.length}</strong> offene Einkaufspunkt${openShop.length === 1 ? '' : 'e'}</div>`);
+    if (openPack.length) lines.push(`<div class="mb-xs">🎒 <strong>${openPack.length}</strong> offene Packpunkt${openPack.length === 1 ? '' : 'e'}</div>`);
+    if (myMeals.length) lines.push(`<div>🍳 <strong>${myMeals.length}</strong> eingeteilte Küchendienst-Tag${myMeals.length === 1 ? '' : 'e'}</div>`);
     document.getElementById('home-tasks-summary').innerHTML = lines.length
-      ? lines.join('<br>')
+      ? lines.join('')
       : '✅ Alles erledigt – aktuell keine offenen Punkte!';
   }
 
@@ -3251,6 +3306,24 @@
     setV('prof-emergencyContact', trv.emergencyContact);
     updateProfileExpiryLiveWarning();
 
+    // Fehlende wichtige Teilnehmerdaten markieren & oben anzeigen
+    const missingFields = getMissingParticipantFields(st, me);
+    const missingIds = new Set(missingFields.map(f => f.inputId));
+    ['prof-email', 'prof-phone', 'prof-idNumber', 'prof-idValidUntil'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.classList.toggle('is-missing', missingIds.has(id));
+    });
+    const missBanner = document.getElementById('profile-missing-banner');
+    if (missBanner) {
+      if (missingFields.length > 0) {
+        missBanner.classList.remove('hidden');
+        missBanner.innerHTML = `⚠️ <strong>Bitte für die Reise noch ergänzen:</strong> ${missingFields.map(f => escapeHtml(f.label)).join(', ')}.`;
+      } else {
+        missBanner.classList.add('hidden');
+        missBanner.innerHTML = '';
+      }
+    }
+
     const pBadge = document.getElementById('profile-sync-badge');
     const dp = appData.localDraft?.profile;
     if (dp && (!dp.submittedAt || dp.updatedAt > dp.submittedAt)) {
@@ -3485,6 +3558,19 @@
 
     switch (action) {
       case 'switch-tab': switchTab(btn.dataset.tab); break;
+      case 'goto-missing-profile': {
+        switchTab('profile');
+        const missing = getMissingParticipantFields(getEffectiveState(), appData.identity);
+        const firstId = missing[0]?.inputId || 'prof-email';
+        setTimeout(() => {
+          const el = document.getElementById(firstId);
+          if (el) {
+            try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+            try { el.focus(); } catch (_) {}
+          }
+        }, 80);
+        break;
+      }
       case 'switch-trip-sub': ui.tripSubTab = btn.dataset.sub; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-theme': appData.theme = appData.theme === 'dark' ? 'light' : 'dark'; saveAppData(); applyTheme(); break;
       case 'quick-pull':
