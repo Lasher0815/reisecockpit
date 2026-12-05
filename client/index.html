@@ -559,6 +559,21 @@
       margin-top: 4px;
       min-height: 16px;
     }
+    .contact-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      margin-top: 6px;
+    }
+    .contact-link {
+      color: var(--primary);
+      font-size: 13.5px;
+      font-weight: 700;
+      text-decoration: none;
+      word-break: break-word;
+    }
+    .contact-link:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -769,6 +784,7 @@
     <section id="view-trip" class="hidden">
       <div class="pill-row mb-sm" id="trip-subtab-pills">
         <button type="button" class="pill-btn active" data-action="switch-trip-sub" data-sub="plan">🧭 Anreise &amp; Haus</button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="group">👥 Gruppe</button>
         <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="shopping">🛒 Einkauf</button>
         <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="packing">🎒 Packliste</button>
         <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="meals">🍳 Küche</button>
@@ -776,6 +792,7 @@
       </div>
 
       <div id="trip-sub-plan"></div>
+      <div id="trip-sub-group" class="hidden"></div>
       <div id="trip-sub-shopping" class="hidden"></div>
       <div id="trip-sub-packing" class="hidden"></div>
       <div id="trip-sub-meals" class="hidden"></div>
@@ -790,7 +807,7 @@
           <span id="profile-sync-badge" class="badge badge-ok">✅ Synchron</span>
         </div>
         <p class="muted-xs" style="margin-top:0;">
-          Hier siehst und pflegst du ausschließlich deine eigenen Daten. Nach dem Speichern einfach über <strong>📤 Änderungen senden</strong> an den Reiseleiter übermitteln.
+          Hier pflegst du ausschließlich deine eigenen Daten. Telefonnummer und E-Mail sind für die Reisegruppe unter <strong>🗺️ Meine Reise → 👥 Gruppe</strong> sichtbar – alle übrigen Angaben bleiben privat für den Reiseleiter. Nach dem Speichern einfach über <strong>📤 Änderungen senden</strong> übermitteln.
         </p>
         <div id="profile-missing-banner" class="banner warn hidden"></div>
 
@@ -3059,11 +3076,12 @@
     document.querySelectorAll('#trip-subtab-pills .pill-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.sub === ui.tripSubTab);
     });
-    ['plan', 'shopping', 'packing', 'meals', 'docs'].forEach(s => {
+    ['plan', 'group', 'shopping', 'packing', 'meals', 'docs'].forEach(s => {
       document.getElementById(`trip-sub-${s}`).classList.toggle('hidden', ui.tripSubTab !== s);
     });
     if (!st || !me) {
-      document.getElementById('trip-sub-plan').innerHTML = '<div class="card muted-sm">Bitte zuerst verbinden und deinen Namen auswählen.</div>';
+      const targetSub = document.getElementById(`trip-sub-${ui.tripSubTab}`) || document.getElementById('trip-sub-plan');
+      targetSub.innerHTML = '<div class="card muted-sm">Bitte zuerst verbinden und deinen Namen auswählen.</div>';
       return;
     }
 
@@ -3279,6 +3297,69 @@
             <button type="button" class="btn btn-primary btn-xs" data-action="open-doc" data-blob="${escapeHtml(doc.docBlobId)}" data-name="${escapeHtml(doc.fileName || 'Dokument.pdf')}">📂 Öffnen</button>
           </div>
         `).join('')}
+      </div>
+    `;
+
+    // 6. Reisegruppe / Kontaktdaten (nur Rufname, Telefon & E-Mail)
+    const participants = Array.isArray(st.participants) ? st.participants : [];
+    const leader = participants.includes(st.tourLeader) ? st.tourLeader : '';
+    const orderedParticipants = leader
+      ? [leader, ...participants.filter(p => p !== leader)]
+      : [...participants];
+    const detailsMap = st.participantDetails || {};
+    const buildTelHref = (rawPhone) => {
+      const cleaned = String(rawPhone || '').trim().replace(/(?!^\+)[^\d]/g, '');
+      return /\d/.test(cleaned) ? `tel:${cleaned}` : '';
+    };
+    const sanitizeEmailForHref = (rawEmail) => String(rawEmail || '').trim().replace(/[\s\r\n<>",;]/g, '');
+    const groupMailRecipients = Array.from(new Set(
+      orderedParticipants
+        .filter(p => p !== me)
+        .map(p => sanitizeEmailForHref(detailsMap[p]?.email))
+        .filter(e => e && e.includes('@'))
+    ));
+
+    document.getElementById('trip-sub-group').innerHTML = `
+      <div class="card">
+        <div class="card-title">
+          <span>👥 Reiseteilnehmer (${orderedParticipants.length})</span>
+          ${groupMailRecipients.length > 0 ? `<a href="mailto:${escapeHtml(groupMailRecipients.join(','))}" class="btn btn-primary btn-xs">✉️ Mail an alle (${groupMailRecipients.length})</a>` : ''}
+        </div>
+        ${orderedParticipants.length === 0 ? '<div class="muted-sm">Keine Reiseteilnehmer vorhanden.</div>' : orderedParticipants.map(p => {
+          const det = detailsMap[p] || {};
+          const phone = String(det.phone || '').trim();
+          const email = String(det.email || '').trim();
+          const telHref = buildTelHref(phone);
+          const cleanEmail = sanitizeEmailForHref(email);
+          const mailtoHref = (cleanEmail && cleanEmail.includes('@')) ? `mailto:${cleanEmail}` : '';
+          return `
+            <div class="item-card">
+              <div class="flex-between">
+                <strong>${escapeHtml(p)}</strong>
+                <div class="flex-row" style="gap:4px;">
+                  ${p === leader ? '<span class="badge badge-warn">👑 Reiseleiter</span>' : ''}
+                  ${p === me ? '<span class="badge badge-info">👤 Du</span>' : ''}
+                </div>
+              </div>
+              <div class="contact-row">
+                ${phone
+                  ? (telHref
+                      ? `<a href="${escapeHtml(telHref)}" class="contact-link">📞 ${escapeHtml(phone)}</a>`
+                      : `<span class="muted-sm">📞 ${escapeHtml(phone)}</span>`)
+                    + `<button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(phone)}" data-label="Telefonnummer" title="Telefonnummer kopieren">📋</button>`
+                  : '<span class="muted-xs">📞 Telefon: nicht hinterlegt</span>'}
+              </div>
+              <div class="contact-row">
+                ${email
+                  ? (mailtoHref
+                      ? `<a href="${escapeHtml(mailtoHref)}" class="contact-link">✉️ ${escapeHtml(email)}</a>`
+                      : `<span class="muted-sm">✉️ ${escapeHtml(email)}</span>`)
+                    + `<button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(email)}" data-label="E-Mail-Adresse" title="E-Mail-Adresse kopieren">📋</button>`
+                  : '<span class="muted-xs">✉️ E-Mail: nicht hinterlegt</span>'}
+              </div>
+            </div>
+          `;
+        }).join('')}
       </div>
     `;
   }
@@ -3711,6 +3792,17 @@
           navigator.clipboard.writeText(info).then(() => showToast('📋 Zahlungsinfo kopiert ✓')).catch(() => showToast(info));
         } else {
           showToast(info);
+        }
+        break;
+      }
+      case 'copy-text': {
+        const val = String(btn.dataset.copy || '').trim();
+        const label = String(btn.dataset.label || 'Text').trim();
+        if (!val) break;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(val).then(() => showToast(`📋 ${label} kopiert ✓`)).catch(() => showToast(val));
+        } else {
+          showToast(val);
         }
         break;
       }
