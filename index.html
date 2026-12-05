@@ -30300,6 +30300,7 @@ function bindEvents() {
       case 'gh-check-submissions': checkRcClientSubmissions({ silent: false }); break;
       case 'gh-accept-submission': applyRcClientSubmissions([d.file], { pushAfter: false }); break;
       case 'gh-accept-submission-push': applyRcClientSubmissions([d.file], { pushAfter: true }); break;
+      case 'gh-reject-submission-expense': rejectRcSubmissionExpense(d.file, d.expId); break;
       case 'gh-discard-submission': discardRcClientSubmission(d.file); break;
       case 'gh-accept-all-submissions': applyRcClientSubmissions(null, { pushAfter: false }); break;
       case 'gh-accept-all-submissions-push': applyRcClientSubmissions(null, { pushAfter: true }); break;
@@ -32463,7 +32464,7 @@ function renderRcSubmissionsPanel() {
       const e = u.expense;
       const modeTag = e.splitMode === 'GROUP' ? (e.subgroupName || 'Kleingruppe') : (e.splitMode === 'INDIVIDUAL' ? 'Auslage' : (e.splitMode === 'PERSONAL' ? 'Nur für mich' : 'Alle'));
       const rcptTag = e.receiptId ? ' · 📸 Belegfoto' : '';
-      bullets.push(`<li>${u.isNew ? '➕ <strong>Neue Ausgabe:</strong>' : '✏️ <strong>Geänderte Ausgabe:</strong>'} ${formatCurrency(e.amount)} · ${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' – ' + escapeHtml(e.note) : ''} <span class="muted-xs">(${escapeHtml(modeTag)}${rcptTag})</span></li>`);
+      bullets.push(`<li style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>${u.isNew ? '➕ <strong>Neue Ausgabe:</strong>' : '✏️ <strong>Geänderte Ausgabe:</strong>'} ${formatCurrency(e.amount)} · ${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' – ' + escapeHtml(e.note) : ''} <span class="muted-xs">(${escapeHtml(modeTag)}${rcptTag})</span></span><button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger); padding:2px 7px; font-size:11px;" data-action="gh-reject-submission-expense" data-file="${escapeHtml(entry.fileName)}" data-exp-id="${escapeHtml(u.id)}" title="Diese Buchung ablehnen &amp; Teilnehmer informieren">❌ Ablehnen</button></li>`);
     });
     d.expenseDeletes.forEach(del => {
       bullets.push(`<li>🗑️ <strong>Ausgabe löschen:</strong> ${formatCurrency(del.existing.amount)} · ${escapeHtml(del.existing.category || '')}${del.existing.note ? ' – ' + escapeHtml(del.existing.note) : ''}</li>`);
@@ -32485,7 +32486,7 @@ function renderRcSubmissionsPanel() {
           <div style="display:flex; gap:6px; flex-wrap:wrap;">
             <button type="button" class="btn btn-primary btn-xs" data-action="gh-accept-submission-push" data-file="${escapeHtml(entry.fileName)}">✅ Übernehmen &amp; hochladen</button>
             <button type="button" class="btn btn-secondary btn-xs" data-action="gh-accept-submission" data-file="${escapeHtml(entry.fileName)}">📥 Nur lokal</button>
-            <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="gh-discard-submission" data-file="${escapeHtml(entry.fileName)}" title="Zuarbeit verwerfen und aus Postfach löschen">🗑️</button>
+            <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="gh-discard-submission" data-file="${escapeHtml(entry.fileName)}" title="Gesamte Zuarbeit ablehnen &amp; Teilnehmer informieren">❌ Alle ablehnen</button>
           </div>
         </div>
         <ul class="rc-sub-item-list">${bullets.join('')}</ul>
@@ -32520,7 +32521,7 @@ async function checkRcClientSubmissions({ silent = false } = {}) {
     const folderMap = await rcGithubListFolder(cfg, subDir);
     const loaded = [];
     for (const [fileName, meta] of folderMap.entries()) {
-      if (!fileName.endsWith('.json')) continue;
+      if (!fileName.endsWith('.json') || fileName.startsWith('rejected_')) continue;
       try {
         const text = await rcGithubDownloadBlobText(cfg, meta.sha);
         const sub = JSON.parse(text);
@@ -32723,25 +32724,160 @@ async function applyRcClientSubmissions(fileNames = null, { pushAfter = false } 
   }
 }
 
+async function appendRcRejectedItemsToCloud(cfg, participant, fileName, rejectedItems) {
+  if (!rejectedItems || rejectedItems.length === 0) return;
+  const subDir = rcGetSubmissionsDir(cfg);
+  const rejPath = `${subDir}/rejected_${fileName}`;
+  let existingSha = null;
+  let prevList = [];
+  try {
+    const ep = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${rcEncodeRepoPath(rejPath)}?ref=${encodeURIComponent(cfg.branch)}`;
+    const fileObj = await rcGithubApi(ep, { method: 'GET' }, cfg);
+    existingSha = fileObj.sha;
+    const text = (fileObj.content && String(fileObj.content).trim())
+      ? rcBase64ToUtf8(fileObj.content)
+      : await rcGithubDownloadBlobText(cfg, fileObj.sha);
+    const parsed = JSON.parse(text);
+    if (parsed && Array.isArray(parsed.rejections)) prevList = parsed.rejections;
+  } catch (err) {
+    if (!err || err.status !== 404) throw err;
+  }
+  const payload = {
+    app: 'ReiseCockpit',
+    rejectionFormat: 1,
+    participant,
+    updatedAt: new Date().toISOString(),
+    rejections: [...prevList, ...rejectedItems].slice(-50)
+  };
+  await rcGithubPutTextFile(
+    cfg,
+    rejPath,
+    JSON.stringify(payload, null, 2),
+    existingSha,
+    `ReiseCockpit: ${rejectedItems.length} Zuarbeit(en) von ${participant} abgelehnt`
+  );
+}
+
+function rejectRcSubmissionExpense(fileName, expId) {
+  const cfg = getRcGhConfig();
+  const entry = rcPendingSubmissions.find(e => e.fileName === fileName);
+  if (!entry || !isRcGhConfigured(cfg)) return;
+  const diff = computePendingChangesForSubmission(entry.sub);
+  const target = diff.expenseUpserts.find(u => u.id === expId);
+  if (!target) return;
+  const e = target.expense;
+  openRcGhConfirmModal(
+    `❌ Buchung von ${escapeHtml(entry.sub.participant)} ablehnen?`,
+    `<p style="margin:0 0 10px;">Die eingereichte Buchung <strong>${formatCurrency(e.amount)}</strong> (${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' – ' + escapeHtml(e.note) : ''}) wird nicht übernommen und beim nächsten Abruf im ReiseClient von <strong>${escapeHtml(entry.sub.participant)}</strong> mit Hinweis gelöscht.</p>
+     <label class="muted-xs fw-bold" for="rc-reject-reason-input" style="display:block; margin-bottom:4px;">Hinweis / Grund für den Teilnehmer (optional):</label>
+     <input type="text" id="rc-reject-reason-input" class="input-field input-compact" placeholder="z. B. Bereits erfasst, falscher Betrag, Beleg fehlt…">`,
+    '❌ Buchung ablehnen',
+    'btn-danger',
+    async () => {
+      const reason = (document.getElementById('rc-reject-reason-input')?.value || '').trim();
+      setRcGhBusy(true, '❌ Lehne Buchung ab und benachrichtige Teilnehmer ...');
+      try {
+        const now = Date.now();
+        await appendRcRejectedItemsToCloud(cfg, entry.sub.participant, entry.fileName, [{
+          rejectionId: `rej_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          type: 'expense',
+          expenseId: target.id,
+          amount: Number(e.amount || 0),
+          category: e.category || 'Sonstiges',
+          note: e.note || '',
+          date: e.date || '',
+          reason,
+          rejectedAt: now
+        }]);
+
+        // Buchung aus der Zuarbeits-Datei entfernen (oder Datei löschen, wenn nichts mehr übrig ist)
+        const updatedSub = clone(entry.sub);
+        if (updatedSub.expenses && Array.isArray(updatedSub.expenses.upserts)) {
+          updatedSub.expenses.upserts = updatedSub.expenses.upserts.filter(u => u.id !== expId);
+        }
+        const remainingDiff = computePendingChangesForSubmission(updatedSub);
+        if (remainingDiff.totalCount === 0) {
+          await rcGithubDeleteFile(cfg, entry.repoPath, entry.sha, `ReiseCockpit: Zuarbeit von ${entry.sub.participant} bereinigt (abgelehnt)`);
+          rcPendingSubmissions = rcPendingSubmissions.filter(x => x.fileName !== entry.fileName);
+        } else {
+          const putRes = await rcGithubPutTextFile(
+            cfg,
+            entry.repoPath,
+            JSON.stringify(updatedSub, null, 2),
+            entry.sha,
+            `ReiseCockpit: Einzelbuchung von ${entry.sub.participant} abgelehnt`
+          );
+          entry.sub = updatedSub;
+          if (putRes && putRes.content && putRes.content.sha) entry.sha = putRes.content.sha;
+        }
+        renderRcSubmissionsPanel();
+        logActivity(`Zuarbeits-Buchung von ${entry.sub.participant} abgelehnt (${formatCurrency(e.amount)})`, '❌');
+        saveState();
+        setRcGhLog(`❌ Buchung von ${entry.sub.participant} (${formatCurrency(e.amount)}) abgelehnt – Teilnehmer erhält beim nächsten Abruf eine Info.`, false);
+        showToast('❌ Buchung abgelehnt & Hinweis für Teilnehmer hinterlegt');
+      } catch (err) {
+        setRcGhLog(`❌ Ablehnen fehlgeschlagen: ${err.message}`, true);
+      } finally {
+        setRcGhBusy(false);
+      }
+    }
+  );
+}
+
 function discardRcClientSubmission(fileName) {
   const cfg = getRcGhConfig();
   const entry = rcPendingSubmissions.find(e => e.fileName === fileName);
   if (!entry || !isRcGhConfigured(cfg)) return;
+  const diff = computePendingChangesForSubmission(entry.sub);
   openRcGhConfirmModal(
-    `🗑️ Zuarbeit von ${escapeHtml(entry.sub.participant)} verwerfen?`,
-    `<p style="margin:0;">Die eingereichte Zuarbeits-Datei von <strong>${escapeHtml(entry.sub.participant)}</strong> wird aus dem Cloud-Postfach gelöscht, ohne sie in dein ReiseCockpit zu übernehmen.</p>`,
-    '🗑️ Zuarbeit löschen',
+    `❌ Gesamte Zuarbeit von ${escapeHtml(entry.sub.participant)} ablehnen?`,
+    `<p style="margin:0 0 10px;">Alle <strong>${diff.totalCount}</strong> offenen Änderungen von <strong>${escapeHtml(entry.sub.participant)}</strong> werden abgelehnt. Beim nächsten Cloud-Abruf werden die abgelehnten Buchungen im ReiseClient mit Hinweis gelöscht.</p>
+     <label class="muted-xs fw-bold" for="rc-reject-reason-input" style="display:block; margin-bottom:4px;">Hinweis / Grund für den Teilnehmer (optional):</label>
+     <input type="text" id="rc-reject-reason-input" class="input-field input-compact" placeholder="z. B. Doppelt eingereicht, bitte Betrag prüfen…">`,
+    '❌ Zuarbeit ablehnen',
     'btn-danger',
     async () => {
-      setRcGhBusy(true, '🗑️ Lösche Zuarbeit aus dem Postfach ...');
+      const reason = (document.getElementById('rc-reject-reason-input')?.value || '').trim();
+      setRcGhBusy(true, '❌ Lehne Zuarbeit ab und benachrichtige Teilnehmer ...');
       try {
-        await rcGithubDeleteFile(cfg, entry.repoPath, entry.sha, `ReiseCockpit: Zuarbeit von ${entry.sub.participant} verworfen`);
+        const now = Date.now();
+        const rejectedItems = [];
+        diff.expenseUpserts.forEach(u => {
+          rejectedItems.push({
+            rejectionId: `rej_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            type: 'expense',
+            expenseId: u.id,
+            amount: Number(u.expense?.amount || 0),
+            category: u.expense?.category || 'Sonstiges',
+            note: u.expense?.note || '',
+            date: u.expense?.date || '',
+            reason,
+            rejectedAt: now
+          });
+        });
+        if (rejectedItems.length === 0) {
+          rejectedItems.push({
+            rejectionId: `rej_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            type: 'submission',
+            expenseId: '',
+            amount: 0,
+            category: 'Zuarbeit',
+            note: 'Eingereichte Änderungen (Daten/Listen)',
+            date: '',
+            reason,
+            rejectedAt: now
+          });
+        }
+        await appendRcRejectedItemsToCloud(cfg, entry.sub.participant, entry.fileName, rejectedItems);
+        await rcGithubDeleteFile(cfg, entry.repoPath, entry.sha, `ReiseCockpit: Zuarbeit von ${entry.sub.participant} abgelehnt`);
         rcPendingSubmissions = rcPendingSubmissions.filter(e => e.fileName !== fileName);
         renderRcSubmissionsPanel();
-        setRcGhLog(`🗑️ Zuarbeit von ${entry.sub.participant} verworfen.`, false);
-        showToast('Zuarbeit verworfen');
+        logActivity(`Zuarbeit von ${entry.sub.participant} abgelehnt`, '❌');
+        saveState();
+        setRcGhLog(`❌ Zuarbeit von ${entry.sub.participant} abgelehnt – Teilnehmer erhält beim nächsten Abruf eine Info.`, false);
+        showToast('❌ Zuarbeit abgelehnt & Hinweis für Teilnehmer hinterlegt');
       } catch (err) {
-        setRcGhLog(`❌ Verwerfen fehlgeschlagen: ${err.message}`, true);
+        setRcGhLog(`❌ Ablehnen fehlgeschlagen: ${err.message}`, true);
       } finally {
         setRcGhBusy(false);
       }
