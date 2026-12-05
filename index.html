@@ -7700,7 +7700,9 @@ function sanitizeState(targetState = state, targetUi = uiState) {
           item: String(item.item || '').trim(),
           quantity: String(item.quantity || '').trim(),
           purchaseWhere: validShopWhere.has(rawWhere) ? rawWhere : '',
-          assignee: (item.assignee && targetState.participants.includes(item.assignee)) ? item.assignee : '',
+          assignee: item.assignee === '__ALL__'
+            ? '__ALL__'
+            : ((item.assignee && targetState.participants.includes(item.assignee)) ? item.assignee : ''),
           note: String(item.note || '').trim(),
           done: Boolean(item.done),
           doneAt: item.done ? String(item.doneAt || '') : '',
@@ -7729,7 +7731,9 @@ function sanitizeState(targetState = state, targetUi = uiState) {
                 item: String(it.item || '').trim(),
                 quantity: String(it.quantity || '').trim(),
                 purchaseWhere: validShopWhere.has(rawWhere) ? rawWhere : '',
-                assignee: (it.assignee && targetState.participants.includes(it.assignee)) ? it.assignee : '',
+                assignee: it.assignee === '__ALL__'
+                  ? '__ALL__'
+                  : ((it.assignee && targetState.participants.includes(it.assignee)) ? it.assignee : ''),
                 note: String(it.note || '').trim()
               };
             })
@@ -8211,10 +8215,10 @@ function sanitizeState(targetState = state, targetUi = uiState) {
     if (!targetState.categories.some(c => c.id === targetUi.selectedCategory)) {
       targetUi.selectedCategory = targetState.categories[0].id;
     }
-    if (targetUi.selectedShoppingAssignee && !targetState.participants.includes(targetUi.selectedShoppingAssignee)) {
+    if (targetUi.selectedShoppingAssignee && targetUi.selectedShoppingAssignee !== '__ALL__' && !targetState.participants.includes(targetUi.selectedShoppingAssignee)) {
       targetUi.selectedShoppingAssignee = '';
     }
-    if (!['ALL', 'OPEN', 'UNASSIGNED', 'BRING', 'DUTYFREE', 'NORWAY'].includes(targetUi.shoppingFilter) && !targetState.participants.includes(targetUi.shoppingFilter)) {
+    if (!['ALL', 'OPEN', 'UNASSIGNED', '__ALL__', 'BRING', 'DUTYFREE', 'NORWAY'].includes(targetUi.shoppingFilter) && !targetState.participants.includes(targetUi.shoppingFilter)) {
       targetUi.shoppingFilter = 'ALL';
     }
     if (targetUi.selectedPackingAssignee && targetUi.selectedPackingAssignee !== '__ALL__' && !targetState.participants.includes(targetUi.selectedPackingAssignee)) {
@@ -8902,7 +8906,9 @@ function applyNewTripToState(options, targetState = state, targetUi = uiState) {
   if (keepShoppingList) {
     targetState.shoppingList = (targetState.shoppingList || []).map(item => ({
       ...item,
-      assignee: (keepParticipants && targetState.participants.includes(item.assignee)) ? item.assignee : '',
+      assignee: item.assignee === '__ALL__'
+        ? '__ALL__'
+        : ((keepParticipants && targetState.participants.includes(item.assignee)) ? item.assignee : ''),
       done: resetShoppingDone ? false : Boolean(item.done),
       doneAt: resetShoppingDone ? '' : (item.done ? String(item.doneAt || '') : '')
     }));
@@ -17344,6 +17350,9 @@ function renderShoppingView() {
     <button type="button" class="select-pill ${uiState.selectedShoppingAssignee === '' ? 'active' : ''}" data-action="select-shopping-assignee" data-name="">
       🔓 Noch niemand
     </button>
+    <button type="button" class="select-pill ${uiState.selectedShoppingAssignee === '__ALL__' ? 'active' : ''}" data-action="select-shopping-assignee" data-name="__ALL__">
+      👥 Alle
+    </button>
   ` + state.participants.map(p => `
     <button type="button" class="select-pill ${uiState.selectedShoppingAssignee === p ? 'active' : ''}" data-action="select-shopping-assignee" data-name="${escapeHtml(p)}">
       👤 ${escapeHtml(p)}
@@ -17352,12 +17361,14 @@ function renderShoppingView() {
 
   if (tabsEl) {
     const unassignedCount = list.filter(i => !i.assignee).length;
+    const allAssignedCount = list.filter(i => i.assignee === '__ALL__').length;
     const tabItems = [
       { id: 'ALL', label: `Alle (${list.length})` },
       { id: 'OPEN', label: `⏳ Offen (${openCount})` },
       ...(bringCount > 0 ? [{ id: 'BRING', label: `✈️ Aus DE (${bringCount})` }] : []),
       ...(dutyFreeCount > 0 ? [{ id: 'DUTYFREE', label: `🛍️ Duty-Free (${dutyFreeCount})` }] : []),
       ...(norwayCount > 0 ? [{ id: 'NORWAY', label: `🇳🇴 Norwegen (${norwayCount})` }] : []),
+      ...(allAssignedCount > 0 ? [{ id: '__ALL__', label: `👥 Alle (${allAssignedCount})` }] : []),
       ...state.participants.map(p => ({ id: p, label: `👤 ${p} (${list.filter(i => i.assignee === p).length})` }))
     ];
     if (unassignedCount > 0) {
@@ -17384,7 +17395,7 @@ function renderShoppingView() {
   const qShop = String(uiState.shoppingSearch || '').trim();
   if (qShop) {
     filtered = filtered.filter(i =>
-      matchesSmartSearch([i.item, i.quantity, i.assignee, i.note, getShoppingWhereMeta(i.purchaseWhere).label], qShop)
+      matchesSmartSearch([i.item, i.quantity, i.assignee === '__ALL__' ? 'Alle' : i.assignee, i.note, getShoppingWhereMeta(i.purchaseWhere).label], qShop)
     );
   }
 
@@ -17400,7 +17411,7 @@ function renderShoppingView() {
   }
 
   const renderItemRow = (item) => {
-    const assigneeOptions = `<option value="">🔓 Offen</option>` + state.participants.map(p =>
+    const assigneeOptions = `<option value="">🔓 Offen</option><option value="__ALL__" ${item.assignee === '__ALL__' ? 'selected' : ''}>👥 Alle</option>` + state.participants.map(p =>
       `<option value="${escapeHtml(p)}" ${item.assignee === p ? 'selected' : ''}>👤 ${escapeHtml(p)}</option>`
     ).join('');
     const rowCls = item.done ? 'done' : (!item.assignee ? 'unassigned' : '');
@@ -17443,6 +17454,7 @@ function renderShoppingView() {
   let tbodyHtml = '';
   if (uiState.shoppingFilter === 'ALL' || uiState.shoppingFilter === 'OPEN') {
     const groups = [
+      { key: '__ALL__', title: '👥 Alle', items: filtered.filter(i => i.assignee === '__ALL__') },
       ...state.participants.map(p => ({ key: p, title: `👤 ${p}`, items: filtered.filter(i => i.assignee === p) })),
       { key: '', title: '🔓 Noch nicht zugeordnet', items: filtered.filter(i => !i.assignee) }
     ].filter(g => g.items.length > 0);
@@ -17450,7 +17462,7 @@ function renderShoppingView() {
     tbodyHtml = groups.map(g => {
       const sortedItems = [...g.items].sort((a, bItem) => Number(a.done) - Number(bItem.done) || (a.createdAt || 0) - (bItem.createdAt || 0));
       const gOpen = sortedItems.filter(i => !i.done).length;
-      const mailBtn = g.key
+      const mailBtn = (g.key && g.key !== '__ALL__')
         ? `<button type="button" class="chip-add-btn xs" data-action="open-shopping-mail" data-name="${escapeHtml(g.key)}" title="Nur Einkäufe von ${escapeHtml(g.key)} per Mail senden">✉️ Mail an ${escapeHtml(g.key)}</button>`
         : '';
       return `
@@ -17524,9 +17536,11 @@ function handleShoppingSubmit(e, onUpdated) {
   const note = (document.getElementById('shopping-note-input')?.value || '').trim();
   const editId = document.getElementById('edit-shopping-id')?.value || '';
   const purchaseWhere = ['bring', 'dutyfree', 'norway'].includes(uiState.selectedShoppingWhere) ? uiState.selectedShoppingWhere : '';
-  const assignee = (uiState.selectedShoppingAssignee && state.participants.includes(uiState.selectedShoppingAssignee))
-    ? uiState.selectedShoppingAssignee
-    : '';
+  const assignee = uiState.selectedShoppingAssignee === '__ALL__'
+    ? '__ALL__'
+    : ((uiState.selectedShoppingAssignee && state.participants.includes(uiState.selectedShoppingAssignee))
+      ? uiState.selectedShoppingAssignee
+      : '');
 
   if (!Array.isArray(state.shoppingList)) state.shoppingList = [];
   pushUndoSnapshot(editId ? `Einkauf bearbeiten (${item})` : `Einkauf: ${item}`);
@@ -17555,7 +17569,8 @@ function handleShoppingSubmit(e, onUpdated) {
   saveState();
   resetShoppingForm();
   onUpdated();
-  showToast(editId ? 'Einkauf aktualisiert ✓' : `🛒 „${item}“${assignee ? ' (' + assignee + ')' : ''} hinzugefügt ✓`, { undoable: true });
+  const assigneeLabel = assignee === '__ALL__' ? 'Alle' : assignee;
+  showToast(editId ? 'Einkauf aktualisiert ✓' : `🛒 „${item}“${assigneeLabel ? ' (' + assigneeLabel + ')' : ''} hinzugefügt ✓`, { undoable: true });
 }
 
 function editShoppingItem(id) {
@@ -17600,10 +17615,13 @@ function toggleShoppingItemDone(id, onUpdated) {
 function reassignShoppingItem(id, newAssignee, onUpdated) {
   const entry = (state.shoppingList || []).find(x => x.id === id);
   if (!entry) return;
-  entry.assignee = (newAssignee && state.participants.includes(newAssignee)) ? newAssignee : '';
+  entry.assignee = newAssignee === '__ALL__'
+    ? '__ALL__'
+    : ((newAssignee && state.participants.includes(newAssignee)) ? newAssignee : '');
   saveState();
   onUpdated();
-  showToast(entry.assignee ? `„${entry.item}“ ➔ ${entry.assignee} zugeordnet ✓` : `Zuordnung für „${entry.item}“ entfernt`);
+  const label = entry.assignee === '__ALL__' ? 'Alle' : entry.assignee;
+  showToast(label ? `„${entry.item}“ ➔ ${label} zugeordnet ✓` : `Zuordnung für „${entry.item}“ entfernt`);
 }
 
 function deleteShoppingItem(id, onUpdated) {
@@ -24697,7 +24715,7 @@ function getFilteredShoppingItems(scope = 'ALL', singlePerson = '', currentState
   if (scope === 'OPEN') return list.filter(i => !i.done);
   if (scope === 'BRING') return list.filter(i => i.purchaseWhere === 'bring' || i.purchaseWhere === 'dutyfree');
   if (scope === 'NORWAY') return list.filter(i => i.purchaseWhere === 'norway');
-  if (scope === 'SINGLE' && singlePerson) return list.filter(i => i.assignee === singlePerson);
+  if (scope === 'SINGLE' && singlePerson) return list.filter(i => i.assignee === singlePerson || i.assignee === '__ALL__');
   return [...list];
 }
 
@@ -24733,8 +24751,9 @@ function generateShoppingListText(scope = 'ALL', singlePerson = '', currentState
     const status = i.done ? '[✅ erledigt]' : '[⬜ offen]';
     const qty = i.quantity ? ` (${i.quantity})` : '';
     const where = getWhereTag(i.purchaseWhere);
+    const sharedTag = (scope === 'SINGLE' && i.assignee === '__ALL__') ? ' [👥 Alle]' : '';
     const note = i.note ? ` – ${i.note}` : '';
-    return `  • ${status} ${i.item}${qty}${where}${note}`;
+    return `  • ${status} ${i.item}${qty}${where}${sharedTag}${note}`;
   };
 
   if (scope === 'SINGLE' && singlePerson) {
@@ -24743,6 +24762,7 @@ function generateShoppingListText(scope = 'ALL', singlePerson = '', currentState
     sorted.forEach(i => lines.push(formatEntry(i)));
   } else {
     const groups = [
+      { title: '👥 Alle', items: items.filter(i => i.assignee === '__ALL__') },
       ...(currentState.participants || []).map(p => ({ title: `👤 ${p}`, items: items.filter(i => i.assignee === p) })),
       { title: '🔓 Noch nicht zugeordnet', items: items.filter(i => !i.assignee) }
     ].filter(g => g.items.length > 0);
@@ -25091,8 +25111,12 @@ function generateShoppingListHtml(scope = 'ALL', singlePerson = '', currentState
   };
 
   const groups = (scope === 'SINGLE' && singlePerson)
-    ? [{ title: `👤 ${singlePerson}`, items }]
+    ? [
+      { title: `👤 ${singlePerson}`, items: items.filter(i => i.assignee === singlePerson) },
+      { title: '👥 Alle (gemeinsam)', items: items.filter(i => i.assignee === '__ALL__') }
+    ].filter(g => g.items.length > 0)
     : [
+      { title: '👥 Alle', items: items.filter(i => i.assignee === '__ALL__') },
       ...(currentState.participants || []).map(p => ({ title: `👤 ${p}`, items: items.filter(i => i.assignee === p) })),
       { title: '🔓 Noch nicht zugeordnet', items: items.filter(i => !i.assignee) }
     ].filter(g => g.items.length > 0);
@@ -29639,7 +29663,9 @@ function bindEvents() {
         renderShoppingView();
         break;
       case 'select-shopping-assignee':
-        uiState.selectedShoppingAssignee = (d.name && state.participants.includes(d.name)) ? d.name : '';
+        uiState.selectedShoppingAssignee = d.name === '__ALL__'
+          ? '__ALL__'
+          : ((d.name && state.participants.includes(d.name)) ? d.name : '');
         renderShoppingView();
         break;
       case 'reset-shopping-form': resetShoppingForm(); break;
