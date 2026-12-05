@@ -1568,7 +1568,8 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   flex-direction: column;
   gap: 6px;
 }
-.help-list ul {
+.help-list ul,
+.help-list ol {
   margin: 4px 0 0;
   padding-left: 18px;
   display: flex;
@@ -5139,15 +5140,16 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         </div>
 
         <p class="muted-sm mb-sm" style="margin-top:0;">
-          Hier findest du das vollständige Handbuch zu allen Funktionen von <strong>ReiseCockpit</strong> – von Ausgaben, Belegfotos, Galerie &amp; OCR über Live-Wechselkurse, Kautionen, Reiseplanung, Veranstalter-Angebote, Pack- &amp; Einkaufslisten und Speiseplan bis hin zu Mail-Zentrale, Historie und Komplett-Backup.
+          Hier findest du das vollständige Handbuch zu allen Funktionen von <strong>ReiseCockpit</strong> – von Ausgaben, Belegfotos, Galerie &amp; OCR über Live-Wechselkurse, Kautionen, Reiseplanung, Veranstalter-Angebote, Pack- &amp; Einkaufslisten und Speiseplan bis hin zu Mail-Zentrale, Historie, Komplett-Backup und Cloud-Sync.
         </p>
 
         <div class="list-search-bar mb-xs">
-          <input type="search" id="help-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Hilfe durchsuchen (z. B. Foto, Galerie, OCR, Kurs, Kaution, Fähre, Gewicht, Backup…)" data-input="filter-help">
+          <input type="search" id="help-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Hilfe durchsuchen (z. B. Foto, OCR, Kurs, Kaution, Cloud, Einrichtungslink, iPhone, Android…)" data-input="filter-help">
           <button type="button" class="btn btn-secondary btn-sm hidden" id="help-search-clear" data-action="clear-help-search" title="Hilfe-Suche zurücksetzen">✕</button>
         </div>
 
         <div class="pill-selector mb-sm" id="help-quick-topics">
+          <button type="button" class="chip-add-btn xs" data-action="help-quick-topic" data-query="Einrichtungslink">☁️ Cloud-Sync &amp; Einrichtung</button>
           <button type="button" class="chip-add-btn xs" data-action="help-quick-topic" data-query="Foto">📸 Foto, Galerie &amp; OCR</button>
           <button type="button" class="chip-add-btn xs" data-action="help-quick-topic" data-query="Live-Kurse">💱 Live-Kurse</button>
           <button type="button" class="chip-add-btn xs" data-action="help-quick-topic" data-query="Kaution">🛡️ Kautionen</button>
@@ -5443,9 +5445,62 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                     <li><code>📂 Stand importieren</code> stellt jede <code>.json</code>-Sicherung (z. B. beim Gerätewechsel oder beim Teilen mit Mitreisenden) vollständig wieder her.</li>
                   </ul>
                 </li>
-                <li><strong>☁️ Cloud-Sync (100 % Offline-fähig):</strong> Gleiche unter <em>Verwaltung → 💾 Daten</em> deinen lokalen Stand (laufende Reise, Reise-Historie sowie optional Belegfotos &amp; PDF-Unterlagen) per <code>⬇️ Aus Cloud abrufen</code> oder <code>🔄 Mit Cloud abgleichen &amp; hochladen</code> mit der Cloud ab (inkl. Offline-QR-Code, Direkt-Link-Übernahme und doppelter <code>localStorage</code>+<code>IndexedDB</code>-Speicherung für iPhone/iPad).</li>
+                <li><strong>☁️ Cloud-Sync (100 % Offline-fähig):</strong> Gleiche unter <em>Verwaltung → 💾 Daten</em> deinen lokalen Stand (laufende Reise, Reise-Historie sowie optional Belegfotos &amp; PDF-Unterlagen) per <code>⬇️ Aus Cloud abrufen</code> oder <code>🔄 Mit Cloud abgleichen &amp; hochladen</code> mit der Cloud ab (ausführliche Schritt-für-Schritt-Anleitung für Reiseteilnehmer siehe <strong>Kapitel 15</strong>).</li>
                 <li><strong>📌 Zwischenstände in der App:</strong> Über <code>+ Aktuellen Stand merken</code> legst du schnelle Wiederherstellungspunkte direkt in der App an, die du jederzeit mit einem Klick zurückladen kannst.</li>
               </ul>
+            </div>
+          </details>
+
+          <details class="help-section">
+            <summary>☁️ 15. Cloud-Sync für Reiseteilnehmer: Inbetriebnahme mit Einrichtungslink (Android, iPhone &amp; iPad) &amp; Datenabgleich</summary>
+            <div class="help-body">
+              <p>
+                Wenn du vom Reiseleiter eine Nachricht mit dem <strong>„Vertraulichen Einrichtungslink für ReiseCockpit GitHub-Sync:“</strong> (beginnt mit <code>https://…#ghsync=…</code>) erhalten hast, richtest du damit einmalig den gemeinsamen <strong>Cloud-Sync</strong> auf deinem Smartphone oder Tablet ein. Der Link enthält den privaten Zugangsschlüssel eurer Reisegruppe – bitte <strong>vertraulich behandeln</strong> und nicht an Außenstehende weitergeben.
+              </p>
+              <ul class="help-list">
+                <li><strong>🤖 Inbetriebnahme auf Android (Chrome):</strong>
+                  <ol>
+                    <li>Tippe den erhaltenen <strong>Einrichtungslink</strong> direkt in deiner Nachricht an – die App öffnet sich in <strong>Google Chrome</strong>.</li>
+                    <li>Es erscheint automatisch ein Bestätigungsdialog (<code>☁️ GitHub-Sync einrichten?</code>). Tippe auf <code>✅ Übernehmen &amp; Laden</code>. Der geheime Teil verschwindet sofort aus der Adresszeile, der Zugang wird dauerhaft auf deinem Gerät gespeichert und der aktuelle Reise-Datenbestand wird direkt aus der <strong>Cloud</strong> geladen.</li>
+                    <li><strong>Als App auf dem Startbildschirm ablegen (empfohlen):</strong> Tippe oben rechts in Chrome auf das Menü <code>⋮</code> und wähle <em>„App installieren“</em> bzw. <em>„Zum Startbildschirm hinzufügen“</em>. Ab sofort startest du ReiseCockpit wie eine normale App über das Symbol – auch komplett offline.</li>
+                  </ol>
+                  <em>Alternative (falls ReiseCockpit schon installiert ist):</em> Kopiere den kompletten Einrichtungslink, öffne die App, gehe zu <em>⚙️ Verwaltung → 💾 Daten → ☁️ Cloud-Sync</em>, klappe <code>⚙️ Cloud-Verbindung, Zugang &amp; Handy-Einrichtung (QR-Code / Link)</code> auf, füge den Link bei <code>🔗 Einrichtungslink direkt in dieser App übernehmen</code> ein und tippe auf <code>✅ Übernehmen</code>.
+                </li>
+                <li><strong>🍎 Inbetriebnahme auf iPhone &amp; iPad (Safari + Home-Bildschirm-App):</strong>
+                  <em>Wichtiger Apple-Hinweis:</em> Auf iPhone und iPad haben <strong>Safari</strong> und eine <strong>Home-Bildschirm-App</strong> streng getrennte Speicher. Ein angetippter Link öffnet immer Safari und überträgt die Zugangsdaten nicht automatisch in die Home-Bildschirm-App. Für eine dauerhafte, offline-fähige App-Nutzung gehe deshalb genau in diesen 4 Schritten vor:
+                  <ol>
+                    <li><strong>App auf den Home-Bildschirm legen:</strong> Öffne die App-Adresse in einem <strong>normalen Safari-Tab</strong> (<u>nicht</u> im <em>Privaten Modus</em> – du kannst den erhaltenen Link dafür einfach kurz in Safari antippen) und tippe auf <strong>Teilen (<code>□↑</code>) → „Zum Home-Bildschirm“ → „Hinzufügen“</strong>.</li>
+                    <li><strong>Einrichtungslink kopieren:</strong> Kopiere den kompletten erhaltenen Link (<code>https://…#ghsync=…</code>) aus deiner Nachricht (z. B. WhatsApp oder E-Mail) in die Zwischenablage.</li>
+                    <li><strong>App über das neue Home-Bildschirm-Icon starten:</strong>
+                      <ul>
+                        <li>Erscheint beim Erststart der Begrüßungs-Assistent, tippe ganz unten direkt auf <code>☁️ Daten aus der Cloud laden</code> (führt dich direkt in die Cloud-Einstellungen).</li>
+                        <li>Andernfalls öffne <em>⚙️ Verwaltung → 💾 Daten</em> (oder oben rechts <code>⋯</code> → <em>Historie, Daten &amp; Cloud-Sync</em>) und klappe im Bereich <strong>☁️ Cloud-Sync</strong> den Abschnitt <code>⚙️ Cloud-Verbindung, Zugang &amp; Handy-Einrichtung (QR-Code / Link)</code> auf.</li>
+                      </ul>
+                    </li>
+                    <li><strong>Link einfügen &amp; laden:</strong> Füge den kopierten Link in das Feld <code>🔗 Einrichtungslink direkt in dieser App übernehmen</code> ein und tippe auf <code>✅ Übernehmen</code>. Die Zugangsdaten werden doppelt geschützt gespeichert (<code>localStorage</code> &amp; <code>IndexedDB</code>) und der aktuelle Datenbestand sofort aus der <strong>Cloud</strong> geladen.</li>
+                  </ol>
+                  <em>Hinweis:</em> Wenn du ReiseCockpit auf iPhone/iPad dauerhaft nur direkt im normalen Safari-Browser (ohne Home-Bildschirm-Icon) nutzt, reicht das direkte Antippen des Links und Bestätigen mit <code>✅ Übernehmen &amp; Laden</code>.
+                </li>
+                <li><strong>⬇️ Aktuellen Datenbestand aus der Cloud abrufen:</strong>
+                  <ol>
+                    <li>Öffne <em>⚙️ Verwaltung → 💾 Daten</em> (oder oben rechts das Menü <code>⋯</code> → <em>Historie, Daten &amp; Cloud-Sync</em>).</li>
+                    <li>Prüfe im Bereich <strong>☁️ Cloud-Sync</strong> bei Bedarf die Häkchen <code>🧾 Belegfotos mitsynchronisieren</code> und <code>📎 PDF-Unterlagen mitsynchronisieren</code> (standardmäßig aktiv; es werden immer nur fehlende Dateien übertragen).</li>
+                    <li>Tippe auf <code>⬇️ Aus Cloud abrufen</code> und bestätige den Dialog.</li>
+                  </ol>
+                  <strong>Was passiert dabei?</strong> Alle neuen Ausgaben, Bearbeitungen, Teilnehmerdaten, Einkaufs-/Packlisten, Planungsänderungen, Löschungen, die Reise-Historie sowie fehlende Fotos &amp; PDFs werden aus der <strong>Cloud</strong> in deinen <strong>lokalen Stand</strong> geholt. Deine eigenen, noch nicht hochgeladenen Einträge bleiben erhalten und die Cloud wird nicht verändert.
+                </li>
+                <li><strong>🔄 Eigene Änderungen in die Cloud bringen:</strong>
+                  <ol>
+                    <li>Erfasse oder bearbeite Ausgaben, Belegfotos, Teilnehmerdaten, Einkäufe, Packliste, Speiseplan oder Reiseplanung wie gewohnt und speichere im jeweiligen Formular – das speichert sofort in deinem <strong>lokalen Stand</strong> und funktioniert unterwegs <strong>100 % offline</strong> (ohne Mobilfunk/WLAN).</li>
+                    <li>Sobald du wieder Internetempfang hast, öffne <em>⚙️ Verwaltung → 💾 Daten → ☁️ Cloud-Sync</em>.</li>
+                    <li>Tippe auf <code>🔄 Mit Cloud abgleichen &amp; hochladen</code> und bestätige den Dialog.</li>
+                  </ol>
+                  <strong>Was passiert dabei?</strong> ReiseCockpit ruft zuerst automatisch den neuesten Stand aus der <strong>Cloud</strong> ab, führt ihn sicher mit deinem <strong>lokalen Stand</strong> zusammen (keine Einträge anderer Teilnehmer gehen verloren; bei Änderungen am selben Eintrag gewinnt automatisch der neuere Stand, Löschungen werden mit abgeglichen) und lädt anschließend das gemeinsame Ergebnis samt neuer Belegfotos/PDFs in die Cloud hoch.
+                </li>
+              </ul>
+              <div class="help-tip">
+                💡 <strong>Alltags-Faustregel:</strong> Vor dem Nachschauen kurz <code>⬇️ Aus Cloud abrufen</code> tippen · nachdem du selbst etwas eingetragen, geändert oder gelöscht hast, einfach <code>🔄 Mit Cloud abgleichen &amp; hochladen</code> drücken – ein vorheriges Datei-Backup ist dafür nicht nötig. Die Optionen unter <code>⚠️ Erweitert: Stand komplett ersetzen (ohne Abgleich)</code> sind nur für Sonderfälle gedacht (überschreiben eine Seite 1:1 ohne Zusammenführung) und werden im normalen Reisealltag nicht benötigt.
+              </div>
             </div>
           </details>
         </div>
