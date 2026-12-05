@@ -508,6 +508,53 @@
       font-size: 12px;
       font-weight: 700;
     }
+    .receipt-bar {
+      padding: 9px 11px;
+      border-radius: 10px;
+      border: 1px dashed var(--border);
+      background: var(--bg-soft);
+    }
+    .currency-bar {
+      padding: 8px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .split-subbox {
+      margin-top: 8px;
+      padding: 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+    }
+    .pill-btn.is-locked {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+      cursor: default;
+      opacity: 0.95;
+    }
+    .rejected-card {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1.5px solid var(--danger);
+      border-left: 5px solid var(--danger);
+      background: var(--danger-light);
+      margin-bottom: 10px;
+      font-size: 13px;
+    }
+    .live-preview {
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--primary);
+      margin-top: 4px;
+      min-height: 16px;
+    }
   </style>
 </head>
 <body>
@@ -542,6 +589,7 @@
       </div>
 
       <div id="home-warnings"></div>
+      <div id="home-rejected-notices"></div>
 
       <div class="card" id="home-trip-card">
         <div class="flex-between mb-xs">
@@ -580,100 +628,125 @@
 
     <!-- TAB 2: MEINE AUSGABEN -->
     <section id="view-expenses" class="hidden">
+      <div id="exp-rejected-notices"></div>
+
       <div class="card">
         <div class="card-title">
-          <span id="exp-form-title">➕ Eigene Ausgabe erfassen</span>
-          <span class="badge badge-info" id="exp-payer-badge">👤 Zahler: –</span>
+          <span id="exp-form-title">➕ Ausgabe erfassen</span>
+          <button type="button" class="btn btn-secondary btn-xs hidden" id="exp-cancel-edit-btn" data-action="exp-cancel-edit">Abbrechen</button>
         </div>
+
+        <input type="file" id="exp-camera-input" accept="image/*" capture="environment" class="hidden">
+        <input type="file" id="exp-gallery-input" accept="image/*" class="hidden">
 
         <form id="expense-form">
           <input type="hidden" id="exp-edit-id" value="">
 
+          <!-- 1. Belegfoto (ganz oben wie im ReiseCockpit) -->
           <div class="form-group">
-            <label class="form-label">Für wen ist diese Ausgabe? (Aufteilung)</label>
+            <div class="receipt-bar">
+              <div class="flex-between">
+                <span class="muted-xs fw-bold">📸 Belegfoto (optional)</span>
+                <div class="flex-row" style="gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-xs" data-action="exp-pick-camera">📸 Kamera</button>
+                  <button type="button" class="btn btn-secondary btn-xs" data-action="exp-pick-gallery">🖼️ Galerie</button>
+                </div>
+              </div>
+              <div id="exp-receipt-preview" class="hidden"></div>
+            </div>
+          </div>
+
+          <!-- 2. Währungs-Leiste (wie im ReiseCockpit) -->
+          <div class="form-group">
+            <div class="currency-bar" id="exp-currency-bar">
+              <span class="muted-xs fw-bold">💱 Währung:</span>
+              <div class="pill-row" id="exp-currency-pills"></div>
+            </div>
+          </div>
+
+          <!-- 3. Betrag (+/- links) & Datum nebeneinander -->
+          <div class="grid-2 keep-2">
+            <div class="form-group">
+              <label class="form-label" for="exp-amount">Betrag (<span id="exp-amount-cur-label">€</span>) <span class="muted-xs">(+/-)</span></label>
+              <div style="display:flex; gap:6px;">
+                <button type="button" class="btn btn-secondary btn-sm" data-action="exp-toggle-sign" title="Vorzeichen wechseln (Erstattung/Pfand)">±</button>
+                <input type="text" inputmode="decimal" id="exp-amount" class="input-field" placeholder="45,80" required>
+              </div>
+              <div id="exp-live-preview" class="live-preview"></div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="exp-date">Datum</label>
+              <input type="date" id="exp-date" class="input-field" required>
+            </div>
+          </div>
+
+          <!-- 4. Bemerkung (optional) -->
+          <div class="form-group">
+            <label class="form-label" for="exp-note">Bemerkung (optional)</label>
+            <input type="text" id="exp-note" class="input-field" placeholder="z. B. Rema 1000, Bootsbenzin, Maut, Fähre…">
+          </div>
+
+          <!-- 5. Kategorie (kompakte Norwegen-Kategorien) -->
+          <div class="form-group">
+            <label class="form-label">Kategorie (Norwegen)</label>
+            <div class="pill-row" id="exp-category-pills"></div>
+          </div>
+
+          <!-- 6. Wer hat bezahlt / ausgelegt? (fest auf Teilnehmer) -->
+          <div class="form-group">
+            <label class="form-label">Wer hat bezahlt / ausgelegt?</label>
+            <div class="pill-row">
+              <span class="pill-btn is-locked" id="exp-payer-pill">👤 –</span>
+            </div>
+          </div>
+
+          <!-- 7. Für wen gilt die Ausgabe? (Aufteilung) -->
+          <div class="form-group">
+            <div class="flex-between mb-xs">
+              <label class="form-label" style="margin:0;">Für wen gilt die Ausgabe? (Aufteilung)</label>
+              <span id="exp-mode-hint" class="muted-xs fw-bold">Gemeinschaftlich geteilt</span>
+            </div>
             <div class="pill-row" id="exp-mode-pills">
               <button type="button" class="pill-btn active" data-action="exp-set-mode" data-mode="ALL">👥 Alle gemeinsam</button>
               <button type="button" class="pill-btn" data-action="exp-set-mode" data-mode="GROUP">🚗 Kleingruppe</button>
               <button type="button" class="pill-btn" data-action="exp-set-mode" data-mode="INDIVIDUAL">🎯 Auslage</button>
               <button type="button" class="pill-btn" data-action="exp-set-mode" data-mode="PERSONAL">🙋 Nur für mich</button>
             </div>
-          </div>
 
-          <div id="exp-direct-claim-wrap" class="form-group">
-            <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
-              <input type="checkbox" id="exp-direct-claim">
-              <span>📌 <strong>Direkte Forderung</strong> (separate Einzelforderung statt Pool-Verrechnung)</span>
-            </label>
-          </div>
+            <div id="exp-subconfig" class="split-subbox">
+              <div id="exp-direct-claim-wrap" class="mb-sm">
+                <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                  <input type="checkbox" id="exp-direct-claim">
+                  <span>📌 <strong>Direkte Forderung</strong> (separate Einzelforderung statt Pool-Verrechnung)</span>
+                </label>
+              </div>
 
-          <div id="exp-group-wrap" class="form-group hidden">
-            <label class="form-label">Kleingruppe wählen</label>
-            <div class="pill-row mb-xs" id="exp-subgroup-pills"></div>
-            <label class="form-label">Beteiligte Personen</label>
-            <div class="pill-row" id="exp-beneficiaries-pills"></div>
-          </div>
+              <div id="exp-group-wrap" class="mb-sm hidden">
+                <label class="form-label">Kleingruppe wählen</label>
+                <div class="pill-row mb-xs" id="exp-subgroup-pills"></div>
+                <label class="form-label">Beteiligte Personen</label>
+                <div class="pill-row" id="exp-beneficiaries-pills"></div>
+              </div>
 
-          <div id="exp-individual-wrap" class="form-group hidden">
-            <label class="form-label">Für wen hast du ausgelegt? (1 oder mehrere)</label>
-            <div class="pill-row" id="exp-individual-pills"></div>
-          </div>
+              <div id="exp-individual-wrap" class="mb-sm hidden">
+                <label class="form-label">Für wen hast du ausgelegt? (1 oder mehrere)</label>
+                <div class="pill-row" id="exp-individual-pills"></div>
+              </div>
 
-          <div class="grid-2 keep-2">
-            <div class="form-group">
-              <label class="form-label" for="exp-amount">Betrag</label>
-              <div style="display:flex; gap:6px;">
-                <input type="text" inputmode="decimal" id="exp-amount" class="input-field" placeholder="z. B. 45,80" required>
-                <button type="button" class="btn btn-secondary btn-sm" data-action="exp-toggle-sign" title="Vorzeichen wechseln (Erstattung/Pfand)">±</button>
+              <div id="exp-split-type-wrap">
+                <label class="form-label">Verteilungs-Schlüssel</label>
+                <div class="pill-row" id="exp-split-type-pills">
+                  <button type="button" class="pill-btn active" data-action="exp-set-split-type" data-split="EQUAL">⚖️ Gleichmäßig</button>
+                  <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="WEIGHTS">📊 Gewichte / Tage</button>
+                  <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="EXACT">💶 Exakte Beträge (€)</button>
+                </div>
+                <div id="exp-split-custom-box" class="hidden"></div>
               </div>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="exp-currency">Währung</label>
-              <select id="exp-currency" class="input-field" data-change="exp-currency-change"></select>
-            </div>
-          </div>
-          <div id="exp-live-preview" class="muted-xs mb-sm"></div>
-
-          <div id="exp-split-type-wrap" class="form-group">
-            <label class="form-label">Verteilungs-Schlüssel</label>
-            <div class="pill-row" id="exp-split-type-pills">
-              <button type="button" class="pill-btn active" data-action="exp-set-split-type" data-split="EQUAL">⚖️ Gleichmäßig</button>
-              <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="WEIGHTS">📊 Gewichte / Tage</button>
-              <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="EXACT">💶 Exakte Beträge (€)</button>
-            </div>
-            <div id="exp-split-custom-box" class="hidden"></div>
           </div>
 
-          <div class="form-group">
-            <label class="form-label">Kategorie</label>
-            <div class="pill-row" id="exp-category-pills"></div>
-          </div>
-
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="exp-date">Datum</label>
-              <input type="date" id="exp-date" class="input-field" required>
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="exp-note">Beschreibung / Notiz</label>
-              <input type="text" id="exp-note" class="input-field" placeholder="z. B. Supermarkt, Tanken, Bootsbenzin">
-            </div>
-          </div>
-
-          <div class="form-group">
-            <label class="form-label">📸 Belegfoto (optional)</label>
-            <div class="flex-row">
-              <button type="button" class="btn btn-secondary btn-sm" data-action="exp-pick-camera">📸 Kamera</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-action="exp-pick-gallery">🖼️ Galerie</button>
-              <input type="file" id="exp-camera-input" accept="image/*" capture="environment" class="hidden">
-              <input type="file" id="exp-gallery-input" accept="image/*" class="hidden">
-            </div>
-            <div id="exp-receipt-preview" class="hidden"></div>
-          </div>
-
-          <div class="flex-row mt-sm">
-            <button type="submit" class="btn btn-primary" style="flex:1;" id="exp-submit-btn">💾 Ausgabe speichern</button>
-            <button type="button" class="btn btn-secondary hidden" id="exp-cancel-edit-btn" data-action="exp-cancel-edit">Abbrechen</button>
-          </div>
+          <!-- 8. Speichern -->
+          <button type="submit" class="btn btn-primary btn-block mt-sm" id="exp-submit-btn">💾 Ausgabe speichern</button>
         </form>
       </div>
 
@@ -980,14 +1053,14 @@
   const IDB_VERSION = 1;
   const EPS_CENT = 0.005;
 
-  const DEFAULT_CATEGORIES = [
-    { id: 'Verpflegung & Einkauf', icon: '🛒', label: 'Verpflegung & Einkauf' },
-    { id: 'Restaurant & Ausgehen', icon: '🍽️', label: 'Restaurant & Ausgehen' },
-    { id: 'Unterkunft & Haus', icon: '🏡', label: 'Unterkunft & Haus' },
-    { id: 'Tanken & Fahrtkosten', icon: '⛽', label: 'Tanken & Fahrtkosten' },
-    { id: 'Flug, Bahn & Fähre', icon: '✈️', label: 'Flug, Bahn & Fähre' },
-    { id: 'Boot & Bootskraftstoff', icon: '🚤', label: 'Boot & Bootskraftstoff' },
-    { id: 'Angeln & Ausrüstung', icon: '🎣', label: 'Angeln & Ausrüstung' },
+  // Kompakte, für Norwegen-Reisen relevante Kategorien (1:1 kompatibel mit ReiseCockpit-IDs)
+  const NORWAY_CATEGORIES = [
+    { id: 'Einkauf & Supermarkt', icon: '🛒', label: 'Einkauf' },
+    { id: 'Boot & Bootskraftstoff', icon: '🚤', label: 'Boot & Sprit' },
+    { id: 'Tanken & Fahrt', icon: '⛽', label: 'Tanken & Maut' },
+    { id: 'Essen & Restaurant', icon: '🍽️', label: 'Essen' },
+    { id: 'Getränke & Bar', icon: '🍹', label: 'Getränke' },
+    { id: 'Angeln & Ausrüstung', icon: '🎣', label: 'Angeln' },
     { id: 'Sonstiges', icon: '📦', label: 'Sonstiges' }
   ];
 
@@ -1131,6 +1204,8 @@
       theme: 'light',
       cloudExportedAt: null,
       cloudState: null,
+      rejectedNotices: [],
+      processedRejectionIds: {},
       localDraft: {
         expenses: { upserts: {}, deletes: {} },
         profile: null,
@@ -1152,10 +1227,11 @@
     showAllShopping: false,
     showAllPacking: false,
     showAllMeals: false,
+    expCurrency: 'EUR',
     expMode: 'ALL',
     expSubgroupId: '',
     expBeneficiaries: [],
-    expCategory: DEFAULT_CATEGORIES[0].id,
+    expCategory: NORWAY_CATEGORIES[0].id,
     expSplitType: 'EQUAL',
     expSplitValues: {},
     expReceiptId: '',
@@ -1164,6 +1240,11 @@
     busy: false,
     pendingConfirmAction: null
   };
+
+  function isExpenseAcceptedByLeader(expId) {
+    if (!expId || !appData.cloudState || !Array.isArray(appData.cloudState.expenses)) return false;
+    return appData.cloudState.expenses.some(e => e && e.id === expId);
+  }
 
   function saveAppData() {
     try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
@@ -1310,6 +1391,11 @@
     const body = { message, content: utf8ToBase64(textContent), branch: ghCfg.branch };
     if (sha) body.sha = sha;
     return await ghApi(ep, { method: 'PUT', body: JSON.stringify(body) });
+  }
+
+  async function ghDeleteFile(repoPath, sha, message) {
+    const ep = `/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${encodeRepoPath(repoPath)}`;
+    return await ghApi(ep, { method: 'DELETE', body: JSON.stringify({ message, sha, branch: ghCfg.branch }) });
   }
 
   async function ghListFolder(folderPath) {
@@ -1905,9 +1991,64 @@
       appData.cloudState = remoteState;
       appData.cloudExportedAt = parsed.exportedAt || new Date().toISOString();
 
-      // Falls Identität bereits gewählt, eigene noch offene Submission aus der Cloud wiederherstellen (z. B. nach Neuinstallation)
+      // Falls Identität bereits gewählt:
+      // 1) Ablehnungs-Meldungen vom Reiseleiter (submissions/rejected_<slug>.json) verarbeiten & abgelehnte Buchungen löschen
+      // 2) Eigene noch offene Submission aus der Cloud abgleichen
+      let newlyRejectedCount = 0;
       if (appData.identity && remoteState.participants.includes(appData.identity)) {
-        const subPath = `${getSubmissionsDir()}/${submissionFileNameFor(appData.identity)}`;
+        const myFile = submissionFileNameFor(appData.identity);
+        const subPath = `${getSubmissionsDir()}/${myFile}`;
+        const rejPath = `${getSubmissionsDir()}/rejected_${myFile}`;
+        if (!Array.isArray(appData.rejectedNotices)) appData.rejectedNotices = [];
+        if (!appData.processedRejectionIds || typeof appData.processedRejectionIds !== 'object') appData.processedRejectionIds = {};
+
+        const rejFile = await ghGetTextFile(rejPath);
+        const rejectedIdsThisSync = new Set();
+        if (rejFile.exists) {
+          try {
+            const rejParsed = JSON.parse(rejFile.text);
+            const list = Array.isArray(rejParsed?.rejections) ? rejParsed.rejections : [];
+            list.forEach(rej => {
+              if (!rej || !rej.rejectionId) return;
+              if (appData.processedRejectionIds[rej.rejectionId]) return;
+              appData.processedRejectionIds[rej.rejectionId] = Date.now();
+              if (rej.expenseId) {
+                rejectedIdsThisSync.add(rej.expenseId);
+                delete appData.localDraft.expenses.upserts[rej.expenseId];
+                delete appData.localDraft.expenses.deletes[rej.expenseId];
+              } else if (rej.type === 'submission') {
+                // Gesamte Nicht-Ausgaben-Zuarbeit abgelehnt -> bereits gesendeten Draft zurücksetzen
+                if (appData.localDraft.profile?.submittedAt && appData.localDraft.profile.updatedAt <= appData.localDraft.profile.submittedAt) {
+                  appData.localDraft.profile = null;
+                }
+                Object.entries(appData.localDraft.shoppingChecks || {}).forEach(([k, v]) => {
+                  if (v.submittedAt && v.updatedAt <= v.submittedAt) delete appData.localDraft.shoppingChecks[k];
+                });
+                Object.entries(appData.localDraft.packingChecks || {}).forEach(([k, v]) => {
+                  if (v.submittedAt && v.updatedAt <= v.submittedAt) delete appData.localDraft.packingChecks[k];
+                });
+              }
+              appData.rejectedNotices.unshift({
+                id: rej.rejectionId,
+                type: rej.type || 'expense',
+                expenseId: rej.expenseId || '',
+                amount: Number(rej.amount || 0),
+                category: rej.category || 'Ausgabe',
+                note: rej.note || '',
+                date: rej.date || '',
+                reason: String(rej.reason || '').trim(),
+                rejectedAt: Number(rej.rejectedAt || Date.now())
+              });
+              newlyRejectedCount++;
+            });
+            appData.rejectedNotices = appData.rejectedNotices.slice(0, 30);
+            // Abgearbeitete Ablehnungs-Datei aus der Cloud entfernen
+            try {
+              await ghDeleteFile(rejPath, rejFile.sha, `ReiseClient: Ablehnungshinweis von ${appData.identity} empfangen`);
+            } catch (_) {}
+          } catch (_) {}
+        }
+
         const subFile = await ghGetTextFile(subPath);
         if (subFile.exists) {
           try {
@@ -1916,6 +2057,28 @@
               mergeRemoteOwnSubmissionIntoLocalDraft(sub);
             }
           } catch (_) {}
+        } else {
+          // Fallback: Falls eine bereits gesendete Ausgabe weder im Cockpit noch in submissions/<file> existiert, wurde sie abgelehnt
+          Object.entries(appData.localDraft.expenses.upserts || {}).forEach(([id, u]) => {
+            if (!u || !u.submittedAt || u.updatedAt > u.submittedAt) return;
+            const inCloud = (remoteState.expenses || []).some(e => e.id === id);
+            if (!inCloud && !rejectedIdsThisSync.has(id)) {
+              const e = u.expense || {};
+              delete appData.localDraft.expenses.upserts[id];
+              appData.rejectedNotices.unshift({
+                id: `rej_fb_${id}_${Date.now()}`,
+                type: 'expense',
+                expenseId: id,
+                amount: Number(e.amount || 0),
+                category: e.category || 'Ausgabe',
+                note: e.note || '',
+                date: e.date || '',
+                reason: 'Vom Reiseleiter nicht übernommen',
+                rejectedAt: Date.now()
+              });
+              newlyRejectedCount++;
+            }
+          });
         }
         reconcileDraftWithCloud();
       } else if (appData.identity && !remoteState.participants.includes(appData.identity)) {
@@ -1949,8 +2112,19 @@
       saveAppData();
       renderAll();
 
-      setSyncLog(`✅ Aktueller Stand „${remoteState.tripName || 'Reise'}“ aus der Cloud geladen.`, false);
-      if (!silent) showToast(`⬇️ „${remoteState.tripName || 'Reise'}“ aktualisiert ✓`);
+      setSyncLog(
+        newlyRejectedCount > 0
+          ? `⚠️ Aktualisiert – ${newlyRejectedCount} eingereichte Buchung(en) wurden vom Reiseleiter abgelehnt und entfernt.`
+          : `✅ Aktueller Stand „${remoteState.tripName || 'Reise'}“ aus der Cloud geladen.`,
+        newlyRejectedCount > 0
+      );
+      if (!silent) {
+        showToast(
+          newlyRejectedCount > 0
+            ? `❌ ${newlyRejectedCount} abgelehnte Buchung(en) entfernt – Details im Hinweis!`
+            : `⬇️ „${remoteState.tripName || 'Reise'}“ aktualisiert ✓`
+        );
+      }
 
       if (!appData.identity && remoteState.participants.length > 0) {
         openIdentityModal(false);
@@ -2198,10 +2372,37 @@
     const profUnsent = Boolean(appData.localDraft?.profile && (!appData.localDraft.profile.submittedAt || appData.localDraft.profile.updatedAt > appData.localDraft.profile.submittedAt));
     document.getElementById('nav-badge-profile').classList.toggle('hidden', !profUnsent && isGhConfigured());
 
+    renderRejectedNotices();
     renderHome(st, me);
     renderExpensesTab(st, me);
     renderTripTab(st, me);
     renderProfileAndSyncTab(st, me);
+  }
+
+  function renderRejectedNotices() {
+    const list = Array.isArray(appData.rejectedNotices) ? appData.rejectedNotices : [];
+    const html = list.length === 0 ? '' : `
+      <div class="rejected-card">
+        <div class="flex-between mb-xs">
+          <strong style="color:var(--danger);">❌ Abgelehnte Zuarbeit${list.length === 1 ? '' : 'en'} vom Reiseleiter (${list.length})</strong>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="dismiss-all-rejections">✓ Alle ausblenden</button>
+        </div>
+        <div class="muted-xs mb-xs">Diese Buchung${list.length === 1 ? ' wurde' : 'en wurden'} vom Reiseleiter nicht übernommen und aus deinen Ausgaben gelöscht:</div>
+        ${list.map(n => `
+          <div style="padding:7px 9px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border); margin-top:6px;">
+            <div class="flex-between">
+              <span><strong>${n.type === 'expense' ? formatCurrency(n.amount) + ' · ' : ''}${escapeHtml(n.category || 'Buchung')}</strong>${n.note ? ' – ' + escapeHtml(n.note) : ''}${n.date ? ' <span class="muted-xs">(' + formatDateDE(n.date) + ')</span>' : ''}</span>
+              <button type="button" class="btn btn-secondary btn-xs" data-action="dismiss-rejection" data-id="${escapeHtml(n.id)}" title="Hinweis entfernen">✓</button>
+            </div>
+            ${n.reason ? `<div class="muted-xs" style="margin-top:3px;">💬 <strong>Hinweis:</strong> ${escapeHtml(n.reason)}</div>` : ''}
+          </div>
+        `).join('')}
+      </div>
+    `;
+    const homeEl = document.getElementById('home-rejected-notices');
+    const expEl = document.getElementById('exp-rejected-notices');
+    if (homeEl) homeEl.innerHTML = html;
+    if (expEl) expEl.innerHTML = html;
   }
 
   function countMyOpenTasks(st, me) {
@@ -2356,28 +2557,53 @@
 
   // --- TAB 2: EIGENE AUSGABEN ---
   function renderExpensesTab(st, me) {
-    document.getElementById('exp-payer-badge').textContent = me ? `👤 Zahler: ${me}` : '👤 Zahler: –';
+    const payerPill = document.getElementById('exp-payer-pill');
+    if (payerPill) payerPill.textContent = me ? `👤 ${me} (fest)` : '👤 –';
     if (!st || !me) {
       document.getElementById('my-expenses-list').innerHTML = '<div class="muted-sm">Bitte zuerst verbinden und deinen Namen auswählen.</div>';
       return;
     }
 
-    // Währung-Dropdown
-    const curSel = document.getElementById('exp-currency');
-    const prevCur = curSel.value || 'EUR';
+    // 2. Währungs-Leiste (Pills wie im ReiseCockpit)
     const fc = st.currencySettings?.foreignCurrency || '';
     const rate = Number(st.currencySettings?.ratePerEur || 1);
-    const curOpts = [`<option value="EUR">EUR (€)</option>`];
-    if (fc && fc !== 'EUR' && rate > 0) {
-      curOpts.push(`<option value="${escapeHtml(fc)}">${escapeHtml(fc)} (1 € = ${rate} ${escapeHtml(fc)})</option>`);
+    const hasForeignCfg = Boolean(fc && fc !== 'EUR' && rate > 0);
+    if (!hasForeignCfg || (ui.expCurrency !== 'EUR' && ui.expCurrency !== fc)) {
+      ui.expCurrency = 'EUR';
     }
-    curSel.innerHTML = curOpts.join('');
-    curSel.value = (prevCur === fc && fc) ? fc : 'EUR';
+    const curPillsEl = document.getElementById('exp-currency-pills');
+    if (curPillsEl) {
+      const btns = [`<button type="button" class="pill-btn ${ui.expCurrency === 'EUR' ? 'active' : ''}" data-action="exp-set-currency" data-cur="EUR">🇪🇺 EUR (€)</button>`];
+      if (hasForeignCfg) {
+        btns.push(`<button type="button" class="pill-btn ${ui.expCurrency === fc ? 'active' : ''}" data-action="exp-set-currency" data-cur="${escapeHtml(fc)}">🇳🇴 ${escapeHtml(fc)} <span style="opacity:0.85; font-weight:600;">(1 € = ${rate})</span></button>`);
+      }
+      curPillsEl.innerHTML = btns.join('');
+    }
+    const amtCurLbl = document.getElementById('exp-amount-cur-label');
+    if (amtCurLbl) amtCurLbl.textContent = ui.expCurrency === 'EUR' ? '€' : ui.expCurrency;
 
-    // Mode Pills
+    // 5. Kompakte Norwegen-Kategorien (IDs 1:1 kompatibel mit ReiseCockpit)
+    const cats = [...NORWAY_CATEGORIES];
+    if (ui.expCategory && !cats.some(c => c.id === ui.expCategory)) {
+      const fromCloud = (st.categories || []).find(c => c.id === ui.expCategory);
+      cats.push(fromCloud || { id: ui.expCategory, icon: '📦', label: ui.expCategory });
+    }
+    if (!cats.some(c => c.id === ui.expCategory)) ui.expCategory = cats[0].id;
+    document.getElementById('exp-category-pills').innerHTML = cats.map(c =>
+      `<button type="button" class="pill-btn ${ui.expCategory === c.id ? 'active' : ''}" data-action="exp-select-cat" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.icon || '📦')} ${escapeHtml(c.label || c.id)}</button>`
+    ).join('');
+
+    // 7. Aufteilung & Sub-Box
     document.querySelectorAll('#exp-mode-pills .pill-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.mode === ui.expMode);
     });
+    const modeHintEl = document.getElementById('exp-mode-hint');
+    if (modeHintEl) {
+      modeHintEl.textContent = ui.expMode === 'ALL'
+        ? 'Gemeinschaftlich geteilt'
+        : (ui.expMode === 'GROUP' ? 'Nur ausgewählte Kleingruppe' : (ui.expMode === 'INDIVIDUAL' ? 'Direkte Einzelforderung' : 'Nur eigene Statistik'));
+    }
+    document.getElementById('exp-subconfig').classList.toggle('hidden', ui.expMode === 'PERSONAL');
     document.getElementById('exp-direct-claim-wrap').classList.toggle('hidden', ui.expMode !== 'ALL');
     document.getElementById('exp-group-wrap').classList.toggle('hidden', ui.expMode !== 'GROUP');
     document.getElementById('exp-individual-wrap').classList.toggle('hidden', ui.expMode !== 'INDIVIDUAL');
@@ -2412,13 +2638,6 @@
     });
     renderSplitCustomInputs(st);
 
-    // Kategorien
-    const cats = (st.categories && st.categories.length) ? st.categories : DEFAULT_CATEGORIES;
-    if (!cats.some(c => c.id === ui.expCategory)) ui.expCategory = cats[0].id;
-    document.getElementById('exp-category-pills').innerHTML = cats.map(c =>
-      `<button type="button" class="pill-btn ${ui.expCategory === c.id ? 'active' : ''}" data-action="exp-select-cat" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.icon || '📦')} ${escapeHtml(c.label || c.id)}</button>`
-    ).join('');
-
     const dateInp = document.getElementById('exp-date');
     if (dateInp && !dateInp.value) dateInp.value = todayISO();
 
@@ -2441,9 +2660,10 @@
     const upserts = appData.localDraft?.expenses?.upserts || {};
     listEl.innerHTML = myExps.map(e => {
       const info = getExpenseSplitInfo(e, st);
+      const isAccepted = isExpenseAcceptedByLeader(e.id);
       const u = upserts[e.id];
-      let statusBadge = '<span class="badge badge-ok">✅ Im Cockpit übernommen</span>';
-      if (u) {
+      let statusBadge = '<span class="badge badge-ok">🔒 Vom Reiseleiter übernommen</span>';
+      if (!isAccepted && u) {
         if (!u.submittedAt || u.updatedAt > u.submittedAt) {
           statusBadge = '<span class="badge badge-warn">⏳ Lokal (noch senden)</span>';
         } else {
@@ -2456,6 +2676,15 @@
       const foreignTag = e.originalCurrency && e.originalCurrency !== 'EUR'
         ? ` <span class="muted-xs">(${Number(e.originalAmount || 0).toLocaleString('de-DE')} ${escapeHtml(e.originalCurrency)})</span>` : '';
 
+      const actionBtns = [];
+      if (e.receiptId) {
+        actionBtns.push(`<button type="button" class="btn btn-secondary btn-xs" data-action="view-receipt" data-id="${escapeHtml(e.receiptId)}">📸 Beleg</button>`);
+      }
+      if (!isAccepted) {
+        actionBtns.push(`<button type="button" class="btn btn-secondary btn-xs" data-action="exp-edit" data-id="${escapeHtml(e.id)}">✏️ Bearbeiten</button>`);
+        actionBtns.push(`<button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="exp-delete" data-id="${escapeHtml(e.id)}">🗑️</button>`);
+      }
+
       return `
         <div class="item-card">
           <div class="flex-between mb-xs">
@@ -2466,11 +2695,7 @@
             <span class="muted-xs">📅 ${formatDateDE(e.date)} · ${escapeHtml(modeLbl)}</span>
             ${statusBadge}
           </div>
-          <div class="flex-row" style="justify-content:flex-end;">
-            ${e.receiptId ? `<button type="button" class="btn btn-secondary btn-xs" data-action="view-receipt" data-id="${escapeHtml(e.receiptId)}">📸 Beleg</button>` : ''}
-            <button type="button" class="btn btn-secondary btn-xs" data-action="exp-edit" data-id="${escapeHtml(e.id)}">✏️ Bearbeiten</button>
-            <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="exp-delete" data-id="${escapeHtml(e.id)}">🗑️</button>
-          </div>
+          ${actionBtns.length ? `<div class="flex-row" style="justify-content:flex-end;">${actionBtns.join('')}</div>` : ''}
         </div>
       `;
     }).join('');
@@ -2514,7 +2739,7 @@
     const el = document.getElementById('exp-live-preview');
     const raw = parseGermanAmount(document.getElementById('exp-amount')?.value || '');
     if (Number.isNaN(raw)) { el.textContent = ''; return; }
-    const cur = document.getElementById('exp-currency')?.value || 'EUR';
+    const cur = ui.expCurrency || 'EUR';
     const rate = Number(st?.currencySettings?.ratePerEur || 1);
     const eur = (cur !== 'EUR' && rate > 0) ? (raw / rate) : raw;
     const bens = getCurrentExpBeneficiaries(st);
@@ -2548,13 +2773,14 @@
 
   function resetExpenseForm() {
     document.getElementById('exp-edit-id').value = '';
-    document.getElementById('exp-form-title').textContent = '➕ Eigene Ausgabe erfassen';
+    document.getElementById('exp-form-title').textContent = '➕ Ausgabe erfassen';
     document.getElementById('exp-submit-btn').textContent = '💾 Ausgabe speichern';
     document.getElementById('exp-cancel-edit-btn').classList.add('hidden');
     document.getElementById('exp-amount').value = '';
     document.getElementById('exp-note').value = '';
     document.getElementById('exp-date').value = todayISO();
     document.getElementById('exp-direct-claim').checked = false;
+    ui.expCurrency = 'EUR';
     ui.expMode = 'ALL';
     ui.expSubgroupId = '';
     ui.expBeneficiaries = [];
@@ -2572,12 +2798,19 @@
     const me = appData.identity;
     if (!st || !me) { showToast('Bitte zuerst einrichten und Namen wählen.'); return; }
 
+    const editId = document.getElementById('exp-edit-id').value;
+    if (editId && isExpenseAcceptedByLeader(editId)) {
+      showToast('🔒 Diese Buchung wurde bereits vom Reiseleiter übernommen und kann nicht mehr geändert werden.');
+      resetExpenseForm();
+      return;
+    }
+
     const rawVal = parseGermanAmount(document.getElementById('exp-amount').value);
     if (Number.isNaN(rawVal) || Math.abs(rawVal) < 0.01) {
       showToast('Bitte einen gültigen Betrag ungleich 0 eingeben.');
       return;
     }
-    const cur = document.getElementById('exp-currency').value || 'EUR';
+    const cur = ui.expCurrency || 'EUR';
     const rate = Number(st.currencySettings?.ratePerEur || 1);
     const isForeign = cur !== 'EUR' && rate > 0;
     const roundedEur = Math.round((isForeign ? (rawVal / rate) : rawVal) * 100) / 100;
@@ -2613,7 +2846,6 @@
     }
 
     const sg = ui.expMode === 'GROUP' ? (st.subgroups || []).find(s => s.id === ui.expSubgroupId) : null;
-    const editId = document.getElementById('exp-edit-id').value;
     const id = editId || makeId('exp_cl');
     const now = Date.now();
     const expObj = {
@@ -2645,6 +2877,10 @@
   }
 
   async function startEditExpense(id) {
+    if (isExpenseAcceptedByLeader(id)) {
+      showToast('🔒 Vom Reiseleiter übernommene Buchungen können nicht mehr bearbeitet werden.');
+      return;
+    }
     const st = getEffectiveState();
     const e = (st?.expenses || []).find(x => x.id === id && x.payer === appData.identity);
     if (!e) return;
@@ -2654,12 +2890,14 @@
     document.getElementById('exp-submit-btn').textContent = '💾 Änderungen speichern';
     document.getElementById('exp-cancel-edit-btn').classList.remove('hidden');
 
+    const hasForeign = e.originalCurrency && e.originalCurrency === st.currencySettings?.foreignCurrency;
+    ui.expCurrency = hasForeign ? e.originalCurrency : 'EUR';
     ui.expMode = info.mode;
     ui.expSubgroupId = info.subgroupId || '';
     ui.expBeneficiaries = [...info.beneficiaries];
     ui.expSplitType = e.splitType || 'EQUAL';
     ui.expSplitValues = e.splitValues ? clone(e.splitValues) : {};
-    ui.expCategory = e.category || DEFAULT_CATEGORIES[0].id;
+    ui.expCategory = e.category || NORWAY_CATEGORIES[0].id;
     ui.expReceiptId = e.receiptId || '';
     ui.expReceiptName = e.receiptName || '';
     ui.expReceiptDataUrl = '';
@@ -2670,8 +2908,6 @@
 
     renderAll();
     document.getElementById('exp-direct-claim').checked = Boolean(info.directClaim);
-    const hasForeign = e.originalCurrency && e.originalCurrency === st.currencySettings?.foreignCurrency;
-    document.getElementById('exp-currency').value = hasForeign ? e.originalCurrency : 'EUR';
     document.getElementById('exp-amount').value = String(hasForeign ? e.originalAmount : e.amount).replace('.', ',');
     document.getElementById('exp-date').value = e.date || todayISO();
     document.getElementById('exp-note').value = e.note || '';
@@ -2680,23 +2916,23 @@
   }
 
   function confirmDeleteExpense(id) {
+    if (isExpenseAcceptedByLeader(id)) {
+      showToast('🔒 Vom Reiseleiter übernommene Buchungen können nicht mehr gelöscht werden.');
+      return;
+    }
     const st = getEffectiveState();
     const e = (st?.expenses || []).find(x => x.id === id && x.payer === appData.identity);
     if (!e) return;
     openConfirm(
       '🗑️ Ausgabe löschen?',
-      `<p style="margin:0;">Möchtest du deine Ausgabe <strong>${formatCurrency(e.amount)}</strong> (${escapeHtml(e.category || '')}${e.note ? ' – ' + escapeHtml(e.note) : ''}) wirklich löschen?</p>`,
+      `<p style="margin:0;">Möchtest du deine noch nicht übernommene Ausgabe <strong>${formatCurrency(e.amount)}</strong> (${escapeHtml(e.category || '')}${e.note ? ' – ' + escapeHtml(e.note) : ''}) wirklich löschen?</p>`,
       '🗑️ Löschen',
       'btn-danger',
       () => {
-        const existsInCloud = (appData.cloudState?.expenses || []).some(x => x.id === id);
         delete appData.localDraft.expenses.upserts[id];
-        if (existsInCloud) {
-          appData.localDraft.expenses.deletes[id] = { deletedAt: Date.now(), submittedAt: null };
-        }
         saveAppData();
         renderAll();
-        showToast('🗑️ Ausgabe gelöscht (zum Übermitteln „Änderungen senden“ tippen)');
+        showToast('🗑️ Ausgabe entfernt');
       }
     );
   }
@@ -3037,8 +3273,9 @@
   async function selectIdentity(name) {
     if (!name) return;
     if (appData.identity && appData.identity !== name) {
-      // Beim Personenwechsel lokalen Draft zurücksetzen, damit nichts vermischt wird
+      // Beim Personenwechsel lokalen Draft & Hinweise zurücksetzen, damit nichts vermischt wird
       appData.localDraft = { expenses: { upserts: {}, deletes: {} }, profile: null, shoppingChecks: {}, packingChecks: {} };
+      appData.rejectedNotices = [];
     }
     appData.identity = name;
     saveAppData();
@@ -3222,6 +3459,10 @@
         });
         break;
       // Ausgaben-Formular
+      case 'exp-set-currency':
+        ui.expCurrency = btn.dataset.cur || 'EUR';
+        renderExpensesTab(getEffectiveState(), appData.identity);
+        break;
       case 'exp-set-mode':
         ui.expMode = btn.dataset.mode;
         ui.expSubgroupId = '';
@@ -3279,6 +3520,16 @@
       case 'toggle-all-shopping': ui.showAllShopping = !ui.showAllShopping; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-all-packing': ui.showAllPacking = !ui.showAllPacking; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-all-meals': ui.showAllMeals = !ui.showAllMeals; renderTripTab(getEffectiveState(), appData.identity); break;
+      case 'dismiss-rejection':
+        appData.rejectedNotices = (appData.rejectedNotices || []).filter(n => n.id !== btn.dataset.id);
+        saveAppData();
+        renderRejectedNotices();
+        break;
+      case 'dismiss-all-rejections':
+        appData.rejectedNotices = [];
+        saveAppData();
+        renderRejectedNotices();
+        break;
     }
   });
 
@@ -3353,6 +3604,8 @@
     if (!appData.localDraft.expenses) appData.localDraft.expenses = { upserts: {}, deletes: {} };
     if (!appData.localDraft.shoppingChecks) appData.localDraft.shoppingChecks = {};
     if (!appData.localDraft.packingChecks) appData.localDraft.packingChecks = {};
+    if (!Array.isArray(appData.rejectedNotices)) appData.rejectedNotices = [];
+    if (!appData.processedRejectionIds || typeof appData.processedRejectionIds !== 'object') appData.processedRejectionIds = {};
 
     renderAll();
 
