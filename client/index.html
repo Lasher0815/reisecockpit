@@ -1,0 +1,3382 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
+  <title>ReiseClient – Mein Reise-Begleiter</title>
+  <meta name="theme-color" content="#0284c7">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="ReiseClient">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
+  <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <style>
+    :root {
+      --bg-main: #f1f5f9;
+      --bg-card: #ffffff;
+      --bg-soft: #f8fafc;
+      --text-main: #0f172a;
+      --text-muted: #475569;
+      --border: #cbd5e1;
+      --primary: #0284c7;
+      --primary-hover: #0369a1;
+      --primary-light: #e0f2fe;
+      --success: #059669;
+      --success-light: #d1fae5;
+      --danger: #dc2626;
+      --danger-light: #fee2e2;
+      --warn: #d97706;
+      --warn-light: #fef3c7;
+      --radius-sm: 8px;
+      --radius-md: 12px;
+      --radius-lg: 16px;
+      --shadow-sm: 0 1px 3px rgba(15, 23, 42, 0.08);
+      --shadow-md: 0 6px 20px rgba(15, 23, 42, 0.12);
+    }
+    [data-theme="dark"] {
+      --bg-main: #0f172a;
+      --bg-card: #1e293b;
+      --bg-soft: #0f172a;
+      --text-main: #f1f5f9;
+      --text-muted: #94a3b8;
+      --border: #334155;
+      --primary: #38bdf8;
+      --primary-hover: #0ea5e9;
+      --primary-light: rgba(56, 189, 248, 0.16);
+      --success: #34d399;
+      --success-light: rgba(52, 211, 153, 0.16);
+      --danger: #f87171;
+      --danger-light: rgba(248, 113, 113, 0.16);
+      --warn: #fbbf24;
+      --warn-light: rgba(251, 191, 36, 0.16);
+      --shadow-sm: 0 1px 3px rgba(0, 0, 0, 0.35);
+      --shadow-md: 0 8px 24px rgba(0, 0, 0, 0.45);
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-main);
+      color: var(--text-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+      font-size: 15px;
+      line-height: 1.45;
+      min-height: 100dvh;
+    }
+    .hidden { display: none !important; }
+    .app-shell {
+      max-width: 860px;
+      margin: 0 auto;
+      padding-bottom: calc(82px + env(safe-area-inset-bottom, 0px));
+    }
+    .app-header {
+      position: sticky;
+      top: 0;
+      z-index: 40;
+      background: linear-gradient(135deg, #0f4c81, #0284c7);
+      color: #fff;
+      padding: calc(12px + env(safe-area-inset-top, 0px)) 16px 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .header-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 10px;
+    }
+    .header-title {
+      font-size: 18px;
+      font-weight: 800;
+      margin: 0;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .header-sub {
+      font-size: 12.5px;
+      opacity: 0.92;
+      margin-top: 2px;
+    }
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+    }
+    .icon-btn {
+      background: rgba(255, 255, 255, 0.18);
+      color: #fff;
+      border: 1px solid rgba(255, 255, 255, 0.25);
+      border-radius: 10px;
+      padding: 6px 10px;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pending-bar {
+      background: #fef3c7;
+      color: #92400e;
+      border-bottom: 1px solid #f59e0b;
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    [data-theme="dark"] .pending-bar {
+      background: rgba(251, 191, 36, 0.18);
+      color: #fde68a;
+      border-bottom-color: rgba(251, 191, 36, 0.4);
+    }
+    .main-content {
+      padding: 14px 12px 20px;
+    }
+    .card {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-md);
+      padding: 14px;
+      margin-bottom: 12px;
+      box-shadow: var(--shadow-sm);
+    }
+    .card-title {
+      margin: 0 0 10px;
+      font-size: 16px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .section-label {
+      font-size: 13px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 0 0 8px;
+    }
+    .muted-sm { font-size: 13px; color: var(--text-muted); }
+    .muted-xs { font-size: 12px; color: var(--text-muted); }
+    .fw-bold { font-weight: 700; }
+    .mb-xs { margin-bottom: 6px; }
+    .mb-sm { margin-bottom: 10px; }
+    .mb-md { margin-bottom: 14px; }
+    .mt-sm { margin-top: 10px; }
+    .flex-between { display: flex; justify-content: space-between; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .flex-row { display: flex; align-items: center; gap: 8px; flex-wrap: wrap; }
+    .grid-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+    .grid-3 { display: grid; grid-template-columns: repeat(3, 1fr); gap: 8px; }
+    @media (max-width: 560px) {
+      .grid-2 { grid-template-columns: 1fr; }
+      .grid-2.keep-2 { grid-template-columns: 1fr 1fr; }
+      .grid-3 { grid-template-columns: 1fr 1fr; }
+    }
+    .btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 6px;
+      padding: 10px 14px;
+      border-radius: 10px;
+      border: 1px solid transparent;
+      font-size: 14px;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.08s ease, opacity 0.12s ease;
+      text-decoration: none;
+    }
+    .btn:active { transform: scale(0.98); }
+    .btn:disabled { opacity: 0.55; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #fff; }
+    .btn-primary:hover:not(:disabled) { background: var(--primary-hover); }
+    .btn-success { background: var(--success); color: #fff; }
+    .btn-secondary { background: var(--bg-soft); color: var(--text-main); border-color: var(--border); }
+    .btn-danger { background: var(--danger); color: #fff; }
+    .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
+    .btn-xs { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
+    .btn-block { width: 100%; }
+    .input-field, select.input-field, textarea.input-field {
+      width: 100%;
+      padding: 9px 11px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 15px;
+      font-family: inherit;
+    }
+    .input-field:focus {
+      outline: 2px solid var(--primary);
+      outline-offset: 1px;
+      border-color: var(--primary);
+    }
+    .form-group { margin-bottom: 10px; }
+    .form-label {
+      display: block;
+      font-size: 12.5px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .pill-btn {
+      padding: 7px 11px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 13px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .pill-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .kpi-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 8px;
+      margin-bottom: 10px;
+    }
+    .kpi-box {
+      padding: 10px 12px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+    }
+    .kpi-label { font-size: 11.5px; color: var(--text-muted); font-weight: 700; }
+    .kpi-value { font-size: 18px; font-weight: 800; margin-top: 2px; }
+    .kpi-box.pos { background: var(--success-light); border-color: rgba(5, 150, 105, 0.35); }
+    .kpi-box.pos .kpi-value { color: var(--success); }
+    .kpi-box.neg { background: var(--danger-light); border-color: rgba(220, 38, 38, 0.35); }
+    .kpi-box.neg .kpi-value { color: var(--danger); }
+    .banner {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      font-size: 13px;
+      margin-bottom: 10px;
+    }
+    .banner.ok { background: var(--success-light); border-color: rgba(5, 150, 105, 0.4); }
+    .banner.warn { background: var(--warn-light); border-color: rgba(217, 119, 6, 0.45); }
+    .banner.err { background: var(--danger-light); border-color: rgba(220, 38, 38, 0.45); color: var(--danger); }
+    .badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 2px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 800;
+    }
+    .badge-ok { background: var(--success-light); color: var(--success); }
+    .badge-info { background: var(--primary-light); color: var(--primary); }
+    .badge-warn { background: var(--warn-light); color: var(--warn); }
+    .badge-danger { background: var(--danger-light); color: var(--danger); }
+    .item-card {
+      padding: 11px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      margin-bottom: 8px;
+    }
+    .check-row {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      margin-bottom: 7px;
+      cursor: pointer;
+    }
+    .check-row input[type="checkbox"] {
+      width: 20px;
+      height: 20px;
+      margin-top: 2px;
+      accent-color: var(--success);
+      flex-shrink: 0;
+    }
+    .check-row.done { opacity: 0.68; }
+    .check-row.done .check-title { text-decoration: line-through; }
+    .receipt-preview-box {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 8px;
+      border-radius: 9px;
+      border: 1px dashed var(--border);
+      background: var(--bg-soft);
+      margin-top: 6px;
+    }
+    .receipt-thumb {
+      width: 56px;
+      height: 56px;
+      object-fit: cover;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+    }
+    .bottom-nav {
+      position: fixed;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      z-index: 50;
+      background: var(--bg-card);
+      border-top: 1px solid var(--border);
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+      box-shadow: 0 -2px 12px rgba(15, 23, 42, 0.08);
+    }
+    .nav-btn {
+      background: none;
+      border: none;
+      color: var(--text-muted);
+      padding: 8px 4px 7px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 2px;
+      font-size: 11px;
+      font-weight: 700;
+      cursor: pointer;
+      position: relative;
+    }
+    .nav-btn .nav-ico { font-size: 20px; line-height: 1.1; }
+    .nav-btn.active { color: var(--primary); }
+    .nav-badge {
+      position: absolute;
+      top: 4px;
+      right: calc(50% - 22px);
+      background: var(--danger);
+      color: #fff;
+      font-size: 10px;
+      font-weight: 800;
+      padding: 1px 5px;
+      border-radius: 999px;
+      min-width: 17px;
+      text-align: center;
+    }
+    /* Modals */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      z-index: 100;
+      background: rgba(15, 23, 42, 0.62);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 14px;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: 100%;
+      max-width: 500px;
+      max-height: 90dvh;
+      overflow-y: auto;
+      -webkit-overflow-scrolling: touch;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: var(--radius-lg);
+      padding: 18px;
+      box-shadow: var(--shadow-md);
+    }
+    .identity-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(130px, 1fr));
+      gap: 10px;
+      margin: 12px 0;
+    }
+    .identity-tile {
+      padding: 14px 10px;
+      border-radius: 12px;
+      border: 2px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      font-size: 15px;
+      font-weight: 800;
+      cursor: pointer;
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+    }
+    .identity-tile:hover, .identity-tile.selected {
+      border-color: var(--primary);
+      background: var(--primary-light);
+      color: var(--primary);
+    }
+    .toast {
+      position: fixed;
+      left: 50%;
+      bottom: calc(80px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(20px);
+      background: #0f172a;
+      color: #fff;
+      padding: 10px 16px;
+      border-radius: 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      box-shadow: var(--shadow-md);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.2s ease, transform 0.2s ease;
+      z-index: 200;
+      max-width: 92vw;
+      text-align: center;
+    }
+    .toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+    details.acc {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-soft);
+      padding: 9px 11px;
+      margin-bottom: 8px;
+    }
+    details.acc summary {
+      cursor: pointer;
+      font-weight: 800;
+      font-size: 14px;
+    }
+    .split-inputs-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    @media (max-width: 480px) { .split-inputs-grid { grid-template-columns: 1fr; } }
+    .split-input-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 6px 8px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .split-input-row input {
+      width: 90px;
+      padding: 5px 7px;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+      color: var(--text-main);
+      text-align: right;
+      font-size: 14px;
+      font-weight: 700;
+    }
+    .doc-img-preview {
+      max-width: 100%;
+      max-height: 70dvh;
+      border-radius: 8px;
+      display: block;
+      margin: 0 auto;
+    }
+    .help-ol {
+      margin: 6px 0 0;
+      padding-left: 20px;
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+      font-size: 13px;
+    }
+    .help-ol code {
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-size: 12px;
+      font-weight: 700;
+    }
+  </style>
+</head>
+<body>
+<div class="app-shell">
+  <header class="app-header">
+    <div class="header-row">
+      <div>
+        <h1 class="header-title">👤 ReiseClient</h1>
+        <div class="header-sub" id="header-sub">Nicht eingerichtet – bitte Einrichtungslink übernehmen</div>
+      </div>
+      <div class="header-actions">
+        <button type="button" class="icon-btn" id="btn-header-sync" data-action="quick-pull" title="Aus Cloud abrufen">⬇️</button>
+        <button type="button" class="icon-btn" id="btn-theme" data-action="toggle-theme" title="Hell/Dunkel">🌙</button>
+      </div>
+    </div>
+  </header>
+
+  <div id="pending-sync-bar" class="pending-bar hidden">
+    <span id="pending-sync-text">📤 Du hast ungesendete Änderungen</span>
+    <button type="button" class="btn btn-primary btn-xs" data-action="push-submission">📤 Jetzt an Reiseleiter senden</button>
+  </div>
+
+  <main class="main-content">
+    <!-- TAB 1: START / MEIN ÜBERBLICK -->
+    <section id="view-home">
+      <div id="home-setup-notice" class="banner warn hidden">
+        <strong>👋 Willkommen bei ReiseClient!</strong><br>
+        Füge zuerst den <strong>Einrichtungslink</strong> vom Reiseleiter ein und wähle danach aus, wer du bist.
+        <div class="mt-sm">
+          <button type="button" class="btn btn-primary btn-sm" data-action="open-welcome">🔗 Jetzt einrichten</button>
+        </div>
+      </div>
+
+      <div id="home-warnings"></div>
+
+      <div class="card" id="home-trip-card">
+        <div class="flex-between mb-xs">
+          <div>
+            <div style="font-size:18px; font-weight:800;" id="home-trip-name">Meine Reise</div>
+            <div class="muted-sm" id="home-trip-meta">–</div>
+          </div>
+          <span class="badge badge-info" id="home-identity-badge">👤 –</span>
+        </div>
+        <div class="grid-2 keep-2 mt-sm">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-home-pull" data-action="pull-cloud">⬇️ Aus Cloud abrufen</button>
+          <button type="button" class="btn btn-success btn-sm" id="btn-home-push" data-action="push-submission">📤 Änderungen senden</button>
+        </div>
+        <div class="muted-xs mt-sm" id="home-sync-status">Noch nicht synchronisiert.</div>
+      </div>
+
+      <!-- MEIN ABRECHNUNGSSTAND -->
+      <div class="card" id="home-settlement-card">
+        <div class="card-title">
+          <span>💶 Mein Abrechnungsstand</span>
+          <span id="home-balance-badge" class="badge badge-info">0,00 €</span>
+        </div>
+        <div class="kpi-grid" id="home-settlement-kpis"></div>
+        <div id="home-settlement-details"></div>
+      </div>
+
+      <!-- MEINE OFFENEN AUFGABEN -->
+      <div class="card" id="home-tasks-card">
+        <div class="card-title">
+          <span>📌 Meine offenen Aufgaben</span>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="switch-tab" data-tab="trip">Alle ansehen →</button>
+        </div>
+        <div id="home-tasks-summary" class="muted-sm">Keine offenen Aufgaben.</div>
+      </div>
+    </section>
+
+    <!-- TAB 2: MEINE AUSGABEN -->
+    <section id="view-expenses" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span id="exp-form-title">➕ Eigene Ausgabe erfassen</span>
+          <span class="badge badge-info" id="exp-payer-badge">👤 Zahler: –</span>
+        </div>
+
+        <form id="expense-form">
+          <input type="hidden" id="exp-edit-id" value="">
+
+          <div class="form-group">
+            <label class="form-label">Für wen ist diese Ausgabe? (Aufteilung)</label>
+            <div class="pill-row" id="exp-mode-pills">
+              <button type="button" class="pill-btn active" data-action="exp-set-mode" data-mode="ALL">👥 Alle gemeinsam</button>
+              <button type="button" class="pill-btn" data-action="exp-set-mode" data-mode="GROUP">🚗 Kleingruppe</button>
+              <button type="button" class="pill-btn" data-action="exp-set-mode" data-mode="INDIVIDUAL">🎯 Auslage</button>
+              <button type="button" class="pill-btn" data-action="exp-set-mode" data-mode="PERSONAL">🙋 Nur für mich</button>
+            </div>
+          </div>
+
+          <div id="exp-direct-claim-wrap" class="form-group">
+            <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+              <input type="checkbox" id="exp-direct-claim">
+              <span>📌 <strong>Direkte Forderung</strong> (separate Einzelforderung statt Pool-Verrechnung)</span>
+            </label>
+          </div>
+
+          <div id="exp-group-wrap" class="form-group hidden">
+            <label class="form-label">Kleingruppe wählen</label>
+            <div class="pill-row mb-xs" id="exp-subgroup-pills"></div>
+            <label class="form-label">Beteiligte Personen</label>
+            <div class="pill-row" id="exp-beneficiaries-pills"></div>
+          </div>
+
+          <div id="exp-individual-wrap" class="form-group hidden">
+            <label class="form-label">Für wen hast du ausgelegt? (1 oder mehrere)</label>
+            <div class="pill-row" id="exp-individual-pills"></div>
+          </div>
+
+          <div class="grid-2 keep-2">
+            <div class="form-group">
+              <label class="form-label" for="exp-amount">Betrag</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" inputmode="decimal" id="exp-amount" class="input-field" placeholder="z. B. 45,80" required>
+                <button type="button" class="btn btn-secondary btn-sm" data-action="exp-toggle-sign" title="Vorzeichen wechseln (Erstattung/Pfand)">±</button>
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="exp-currency">Währung</label>
+              <select id="exp-currency" class="input-field" data-change="exp-currency-change"></select>
+            </div>
+          </div>
+          <div id="exp-live-preview" class="muted-xs mb-sm"></div>
+
+          <div id="exp-split-type-wrap" class="form-group">
+            <label class="form-label">Verteilungs-Schlüssel</label>
+            <div class="pill-row" id="exp-split-type-pills">
+              <button type="button" class="pill-btn active" data-action="exp-set-split-type" data-split="EQUAL">⚖️ Gleichmäßig</button>
+              <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="WEIGHTS">📊 Gewichte / Tage</button>
+              <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="EXACT">💶 Exakte Beträge (€)</button>
+            </div>
+            <div id="exp-split-custom-box" class="hidden"></div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">Kategorie</label>
+            <div class="pill-row" id="exp-category-pills"></div>
+          </div>
+
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="exp-date">Datum</label>
+              <input type="date" id="exp-date" class="input-field" required>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="exp-note">Beschreibung / Notiz</label>
+              <input type="text" id="exp-note" class="input-field" placeholder="z. B. Supermarkt, Tanken, Bootsbenzin">
+            </div>
+          </div>
+
+          <div class="form-group">
+            <label class="form-label">📸 Belegfoto (optional)</label>
+            <div class="flex-row">
+              <button type="button" class="btn btn-secondary btn-sm" data-action="exp-pick-camera">📸 Kamera</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="exp-pick-gallery">🖼️ Galerie</button>
+              <input type="file" id="exp-camera-input" accept="image/*" capture="environment" class="hidden">
+              <input type="file" id="exp-gallery-input" accept="image/*" class="hidden">
+            </div>
+            <div id="exp-receipt-preview" class="hidden"></div>
+          </div>
+
+          <div class="flex-row mt-sm">
+            <button type="submit" class="btn btn-primary" style="flex:1;" id="exp-submit-btn">💾 Ausgabe speichern</button>
+            <button type="button" class="btn btn-secondary hidden" id="exp-cancel-edit-btn" data-action="exp-cancel-edit">Abbrechen</button>
+          </div>
+        </form>
+      </div>
+
+      <div class="card">
+        <div class="card-title">
+          <span>🧾 Meine Ausgaben (<span id="my-expenses-count">0</span>)</span>
+          <span class="muted-sm fw-bold" id="my-expenses-sum">0,00 €</span>
+        </div>
+        <div id="my-expenses-list"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: MEINE REISE & AUFGABEN -->
+    <section id="view-trip" class="hidden">
+      <div class="pill-row mb-sm" id="trip-subtab-pills">
+        <button type="button" class="pill-btn active" data-action="switch-trip-sub" data-sub="plan">🧭 Anreise &amp; Haus</button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="shopping">🛒 Einkauf</button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="packing">🎒 Packliste</button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="meals">🍳 Küche</button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="docs">📄 Unterlagen</button>
+      </div>
+
+      <div id="trip-sub-plan"></div>
+      <div id="trip-sub-shopping" class="hidden"></div>
+      <div id="trip-sub-packing" class="hidden"></div>
+      <div id="trip-sub-meals" class="hidden"></div>
+      <div id="trip-sub-docs" class="hidden"></div>
+    </section>
+
+    <!-- TAB 4: MEINE DATEN & SYNC -->
+    <section id="view-profile" class="hidden">
+      <div class="card">
+        <div class="card-title">
+          <span>🪪 Meine Kontakt- &amp; Reisedaten</span>
+          <span id="profile-sync-badge" class="badge badge-ok">✅ Synchron</span>
+        </div>
+        <p class="muted-xs" style="margin-top:0;">
+          Hier siehst und pflegst du ausschließlich deine eigenen Daten. Nach dem Speichern einfach über <strong>📤 Änderungen senden</strong> an den Reiseleiter übermitteln.
+        </p>
+
+        <form id="profile-form">
+          <div class="section-label">Kontaktdaten</div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="prof-firstName">Vorname</label>
+              <input type="text" id="prof-firstName" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-lastName">Nachname</label>
+              <input type="text" id="prof-lastName" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-phone">Telefon / Mobil</label>
+              <input type="tel" id="prof-phone" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-email">E-Mail</label>
+              <input type="email" id="prof-email" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-street">Straße &amp; Hausnummer</label>
+              <input type="text" id="prof-street" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-zipCity">PLZ &amp; Ort</label>
+              <input type="text" id="prof-zipCity" class="input-field">
+            </div>
+          </div>
+
+          <div class="section-label mt-sm">Ausweis-, Flug- &amp; Notfalldaten</div>
+          <div id="prof-id-expiry-warn" class="banner err hidden"></div>
+          <div class="grid-2">
+            <div class="form-group">
+              <label class="form-label" for="prof-idType">Ausweistyp</label>
+              <select id="prof-idType" class="input-field">
+                <option value="Reisepass">Reisepass</option>
+                <option value="Personalausweis">Personalausweis</option>
+                <option value="Sonstiges">Sonstiges</option>
+              </select>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-idNumber">Ausweis-/Passnummer</label>
+              <input type="text" id="prof-idNumber" class="input-field" autocomplete="off">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-idValidUntil">Gültig bis</label>
+              <input type="date" id="prof-idValidUntil" class="input-field" data-change="prof-expiry-check">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-birthDate">Geburtsdatum</label>
+              <input type="date" id="prof-birthDate" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-bookingCode">Persönlicher Buchungscode / PNR</label>
+              <input type="text" id="prof-bookingCode" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-boardingGroup">Boarding-Gruppe / Tarif</label>
+              <input type="text" id="prof-boardingGroup" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-seatOutbound">Sitzplatz Hinflug</label>
+              <input type="text" id="prof-seatOutbound" class="input-field">
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="prof-seatReturn">Sitzplatz Rückflug</label>
+              <input type="text" id="prof-seatReturn" class="input-field">
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prof-baggageNote">Gepäck-Notiz (z. B. Koffer / Rutenrohr)</label>
+            <input type="text" id="prof-baggageNote" class="input-field">
+          </div>
+          <div class="form-group">
+            <label class="form-label" for="prof-emergencyContact">Notfallkontakt (Name &amp; Telefon)</label>
+            <input type="text" id="prof-emergencyContact" class="input-field" placeholder="z. B. Maria Mustermann · +49 170 ...">
+          </div>
+
+          <button type="submit" class="btn btn-primary btn-block">💾 Meine Daten speichern</button>
+        </form>
+      </div>
+
+      <!-- CLOUD-SYNC & EINRICHTUNG -->
+      <div class="card">
+        <div class="card-title">
+          <span>☁️ Cloud-Sync &amp; Einrichtung</span>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="open-identity-modal">🔄 Person wechseln</button>
+        </div>
+
+        <div id="sync-status-banner" class="banner"></div>
+        <div id="sync-ios-hint" class="banner warn hidden"></div>
+
+        <div class="flex-row mb-sm" style="font-size:13px;">
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="cfg-sync-receipts" checked data-change="cfg-opt-change">
+            <span>🧾 Eigene Belegfotos mitsenden</span>
+          </label>
+          <label style="display:flex; align-items:center; gap:6px; cursor:pointer;">
+            <input type="checkbox" id="cfg-sync-docs" checked data-change="cfg-opt-change">
+            <span>📎 PDF-Unterlagen laden</span>
+          </label>
+        </div>
+
+        <div class="grid-2 keep-2 mb-xs">
+          <button type="button" class="btn btn-primary btn-sm" id="btn-sync-pull" data-action="pull-cloud">⬇️ Aus Cloud abrufen</button>
+          <button type="button" class="btn btn-success btn-sm" id="btn-sync-push" data-action="push-submission">📤 Änderungen senden</button>
+        </div>
+        <div id="sync-log" class="banner hidden" style="margin-top:8px; margin-bottom:0;"></div>
+
+        <details class="acc mt-sm" id="cfg-details">
+          <summary>⚙️ Cloud-Zugang &amp; Einrichtungslink</summary>
+          <div class="mt-sm">
+            <div class="form-group">
+              <label class="form-label" for="setup-link-input">🔗 Einrichtungslink direkt hier einfügen (ideal für iPhone / iPad)</label>
+              <div style="display:flex; gap:6px;">
+                <input type="text" id="setup-link-input" class="input-field" placeholder="https://...#ghsync=... hier einfügen" autocomplete="off" autocapitalize="none" spellcheck="false">
+                <button type="button" class="btn btn-primary btn-sm" data-action="apply-pasted-link">✅ Übernehmen</button>
+              </div>
+            </div>
+
+            <div class="grid-2">
+              <div class="form-group">
+                <label class="form-label" for="cfg-owner">Benutzer / Org</label>
+                <input type="text" id="cfg-owner" class="input-field" autocomplete="off" autocapitalize="none">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-repo">Privates Daten-Repo</label>
+                <input type="text" id="cfg-repo" class="input-field" autocomplete="off" autocapitalize="none">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-branch">Branch</label>
+                <input type="text" id="cfg-branch" class="input-field" value="main" autocomplete="off" autocapitalize="none">
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="cfg-path">Dateipfad</label>
+                <input type="text" id="cfg-path" class="input-field" value="reisecockpit_data.json" autocomplete="off" autocapitalize="none">
+              </div>
+            </div>
+            <div class="form-group">
+              <label class="form-label" for="cfg-token">Zugangs-Token</label>
+              <input type="password" id="cfg-token" class="input-field" autocomplete="off" autocapitalize="none" spellcheck="false">
+            </div>
+            <div class="flex-row">
+              <button type="button" class="btn btn-primary btn-sm" data-action="save-cfg">💾 Speichern</button>
+              <button type="button" class="btn btn-secondary btn-sm" data-action="clear-cfg" style="color:var(--danger);">🗑️ Zugang löschen</button>
+            </div>
+          </div>
+        </details>
+
+        <details class="acc">
+          <summary>❓ Kurzanleitung (Android, iPhone, iPad &amp; Datenabgleich)</summary>
+          <div class="mt-sm" style="font-size:13px;">
+            <strong>🤖 Android (Chrome):</strong>
+            <ol class="help-ol mb-sm">
+              <li>Erhaltenen Einrichtungslink direkt antippen → mit <code>✅ Verbinden &amp; Laden</code> bestätigen → eigenen Namen antippen.</li>
+              <li>Über das Chrome-Menü <code>⋮</code> → <em>„App installieren“</em> / <em>„Zum Startbildschirm hinzufügen“</em> ablegen.</li>
+            </ol>
+            <strong>🍎 iPhone &amp; iPad (Safari + Home-Bildschirm):</strong>
+            <ol class="help-ol mb-sm">
+              <li>App-Adresse im <strong>normalen Safari-Tab</strong> (nicht Privater Modus) öffnen → <strong>Teilen (<code>□↑</code>) → „Zum Home-Bildschirm“</strong>.</li>
+              <li>Den erhaltenen Einrichtungslink kopieren, die App über das neue <strong>Home-Bildschirm-Icon</strong> starten, Link einfügen und <code>✅ Übernehmen</code> tippen → eigenen Namen wählen.</li>
+            </ol>
+            <strong>🔄 Alltag (100 % offline-fähig):</strong>
+            <ol class="help-ol">
+              <li><code>⬇️ Aus Cloud abrufen</code> holt aktuelle Reiseplanung, Zuteilungen, Unterlagen &amp; deinen Abrechnungsstand vom Reiseleiter.</li>
+              <li>Deine eigenen Ausgaben, Belegfotos, Kontaktdaten &amp; abgehakten Einkaufs-/Packpunkte sendest du bei Empfang per <code>📤 Änderungen senden</code> ins Zuarbeits-Postfach des Reiseleiters.</li>
+            </ol>
+          </div>
+        </details>
+      </div>
+    </section>
+  </main>
+
+  <nav class="bottom-nav" aria-label="Hauptnavigation">
+    <button type="button" class="nav-btn active" data-action="switch-tab" data-tab="home">
+      <span class="nav-ico">🏠</span>
+      <span>Start</span>
+    </button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-tab="expenses">
+      <span class="nav-ico">💶</span>
+      <span>Ausgaben</span>
+      <span class="nav-badge hidden" id="nav-badge-expenses">0</span>
+    </button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-tab="trip">
+      <span class="nav-ico">🗺️</span>
+      <span>Meine Reise</span>
+      <span class="nav-badge hidden" id="nav-badge-trip">0</span>
+    </button>
+    <button type="button" class="nav-btn" data-action="switch-tab" data-tab="profile">
+      <span class="nav-ico">👤</span>
+      <span>Ich &amp; Sync</span>
+      <span class="nav-badge hidden" id="nav-badge-profile">!</span>
+    </button>
+  </nav>
+</div>
+
+<!-- MODAL: Willkommen & Einrichtungslink -->
+<div class="modal-overlay" id="welcome-modal">
+  <div class="modal-card">
+    <h2 style="margin:0 0 8px;">👋 Willkommen bei ReiseClient</h2>
+    <p class="muted-sm" style="margin:0 0 12px;">
+      Verbinde die App einmalig mit dem <strong>vertraulichen Einrichtungslink</strong> deines Reiseleiters. Danach wählst du aus, wer du bist – alle Daten werden dann auf dich zugeschnitten.
+    </p>
+    <div class="form-group">
+      <label class="form-label" for="welcome-link-input">🔗 Einrichtungslink hier einfügen</label>
+      <input type="text" id="welcome-link-input" class="input-field" placeholder="https://...#ghsync=..." autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div id="welcome-error" class="banner err hidden"></div>
+    <div class="flex-row mt-sm">
+      <button type="button" class="btn btn-primary" style="flex:1;" id="welcome-connect-btn" data-action="welcome-apply-link">✅ Verbinden &amp; Daten laden</button>
+      <button type="button" class="btn btn-secondary" data-action="close-modal" data-modal="welcome-modal">Später</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Wer bist du? (Teilnehmer-Auswahl) -->
+<div class="modal-overlay" id="identity-modal">
+  <div class="modal-card">
+    <h2 style="margin:0 0 6px;">👤 Wer bist du?</h2>
+    <p class="muted-sm" style="margin:0 0 8px;">
+      Wähle deinen Namen aus der Reisegruppe aus. Du siehst danach alle dir zugeordneten Reiseinfos, deinen Abrechnungsstand und kannst deine eigenen Ausgaben &amp; Daten pflegen.
+    </p>
+    <div id="identity-grid" class="identity-grid"></div>
+    <div class="flex-row mt-sm" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary btn-sm hidden" id="identity-cancel-btn" data-action="close-modal" data-modal="identity-modal">Abbrechen</button>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Belegfoto / Dokument ansehen -->
+<div class="modal-overlay" id="preview-modal" data-backdrop="preview-modal">
+  <div class="modal-card">
+    <div class="flex-between mb-sm">
+      <strong id="preview-title">Vorschau</strong>
+      <button type="button" class="btn btn-secondary btn-xs" data-action="close-modal" data-modal="preview-modal">✕</button>
+    </div>
+    <div id="preview-body"></div>
+  </div>
+</div>
+
+<!-- MODAL: Generische Bestätigung -->
+<div class="modal-overlay" id="confirm-modal">
+  <div class="modal-card">
+    <h3 id="confirm-title" style="margin:0 0 8px;">Bestätigen</h3>
+    <div id="confirm-body" class="muted-sm mb-md"></div>
+    <div class="flex-row" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal" data-modal="confirm-modal">Abbrechen</button>
+      <button type="button" class="btn btn-primary btn-sm" id="confirm-ok-btn" data-action="confirm-ok">Bestätigen</button>
+    </div>
+  </div>
+</div>
+
+<div id="toast" class="toast"></div>
+
+<script>
+(() => {
+  'use strict';
+
+  const STORAGE_KEY = 'reiseclient_state_v1';
+  const GH_CFG_KEY = 'reiseclient_gh_cfg_v1';
+  const DEFAULT_BRANCH = 'main';
+  const DEFAULT_PATH = 'reisecockpit_data.json';
+  const IDB_NAME = 'ReiseClientDB';
+  const IDB_VERSION = 1;
+  const EPS_CENT = 0.005;
+
+  const DEFAULT_CATEGORIES = [
+    { id: 'Verpflegung & Einkauf', icon: '🛒', label: 'Verpflegung & Einkauf' },
+    { id: 'Restaurant & Ausgehen', icon: '🍽️', label: 'Restaurant & Ausgehen' },
+    { id: 'Unterkunft & Haus', icon: '🏡', label: 'Unterkunft & Haus' },
+    { id: 'Tanken & Fahrtkosten', icon: '⛽', label: 'Tanken & Fahrtkosten' },
+    { id: 'Flug, Bahn & Fähre', icon: '✈️', label: 'Flug, Bahn & Fähre' },
+    { id: 'Boot & Bootskraftstoff', icon: '🚤', label: 'Boot & Bootskraftstoff' },
+    { id: 'Angeln & Ausrüstung', icon: '🎣', label: 'Angeln & Ausrüstung' },
+    { id: 'Sonstiges', icon: '📦', label: 'Sonstiges' }
+  ];
+
+  function clone(o) { return JSON.parse(JSON.stringify(o)); }
+  function makeId(prefix) { return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`; }
+  function todayISO() { return new Date().toISOString().slice(0, 10); }
+
+  function escapeHtml(s) {
+    return String(s ?? '')
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
+  function formatCurrency(val) {
+    const num = Number(val || 0);
+    return (Number.isFinite(num) ? num : 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
+  }
+
+  function formatDateDE(iso) {
+    if (!iso || typeof iso !== 'string') return '';
+    const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
+    return m ? `${m[3]}.${m[2]}.${m[1]}` : iso;
+  }
+
+  function parseGermanAmount(val) {
+    const raw = String(val ?? '').trim().replace(/\s+/g, '').replace(/€/g, '');
+    if (!raw) return NaN;
+    let normalized = raw;
+    if (normalized.includes(',') && normalized.includes('.')) {
+      normalized = normalized.replace(/\./g, '').replace(',', '.');
+    } else if (normalized.includes(',')) {
+      normalized = normalized.replace(',', '.');
+    }
+    const n = Number(normalized);
+    return Number.isFinite(n) ? n : NaN;
+  }
+
+  function roundCentsExact(x) {
+    return x >= 0 ? Math.floor(x + 0.5 + 1e-9) : Math.ceil(x - 0.5 - 1e-9);
+  }
+
+  function getTransferKey(from, to) {
+    return `${from}___${to}`;
+  }
+
+  function submissionFileNameFor(name) {
+    const raw = String(name || 'teilnehmer').trim();
+    const slug = raw.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase().replace(/[^a-z0-9]+/g, '_').replace(/^_|_$/g, '') || 'teilnehmer';
+    let h = 2166136261;
+    const low = raw.toLowerCase();
+    for (let i = 0; i < low.length; i++) {
+      h ^= low.charCodeAt(i);
+      h = Math.imul(h, 16777619);
+    }
+    const hex = (h >>> 0).toString(16).padStart(8, '0').slice(0, 6);
+    return `${slug}_${hex}.json`;
+  }
+
+  function safeAttachmentFileName(id) {
+    return `${String(id || 'att').replace(/[^a-zA-Z0-9._-]/g, '_')}.json`;
+  }
+
+  // --- IndexedDB (Doppelte Speicherung für iOS/iPadOS + Belegfotos + PDFs) ---
+  let idbPromise = null;
+  function openIdb() {
+    if (idbPromise) return idbPromise;
+    idbPromise = new Promise(resolve => {
+      if (!('indexedDB' in window)) return resolve(null);
+      try {
+        const req = indexedDB.open(IDB_NAME, IDB_VERSION);
+        req.onupgradeneeded = (e) => {
+          const db = e.target.result;
+          if (!db.objectStoreNames.contains('kv')) db.createObjectStore('kv');
+          if (!db.objectStoreNames.contains('receipts')) db.createObjectStore('receipts', { keyPath: 'id' });
+          if (!db.objectStoreNames.contains('docs')) db.createObjectStore('docs', { keyPath: 'id' });
+        };
+        req.onsuccess = () => resolve(req.result);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+    return idbPromise;
+  }
+
+  async function idbKvGet(key) {
+    const db = await openIdb();
+    if (!db) return null;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction('kv', 'readonly');
+        const req = tx.objectStore('kv').get(key);
+        req.onsuccess = () => resolve(req.result ?? null);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  async function idbKvSet(key, val) {
+    const db = await openIdb();
+    if (!db) return;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction('kv', 'readwrite');
+        tx.objectStore('kv').put(val, key);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) { resolve(); }
+    });
+  }
+
+  async function idbStorePut(storeName, record) {
+    const db = await openIdb();
+    if (!db || !record || !record.id) return;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(storeName, 'readwrite');
+        tx.objectStore(storeName).put(record);
+        tx.oncomplete = () => resolve();
+        tx.onerror = () => resolve();
+      } catch (_) { resolve(); }
+    });
+  }
+
+  async function idbStoreGet(storeName, id) {
+    const db = await openIdb();
+    if (!db || !id) return null;
+    return new Promise(resolve => {
+      try {
+        const tx = db.transaction(storeName, 'readonly');
+        const req = tx.objectStore(storeName).get(id);
+        req.onsuccess = () => resolve(req.result || null);
+        req.onerror = () => resolve(null);
+      } catch (_) { resolve(null); }
+    });
+  }
+
+  // --- App-State ---
+  function createEmptyClientData() {
+    return {
+      identity: '',
+      theme: 'light',
+      cloudExportedAt: null,
+      cloudState: null,
+      localDraft: {
+        expenses: { upserts: {}, deletes: {} },
+        profile: null,
+        shoppingChecks: {},
+        packingChecks: {}
+      }
+    };
+  }
+
+  let appData = createEmptyClientData();
+  let ghCfg = {
+    owner: '', repo: '', branch: DEFAULT_BRANCH, path: DEFAULT_PATH, token: '',
+    syncReceipts: true, syncDocs: true, lastSyncAt: null, lastSyncAction: ''
+  };
+
+  const ui = {
+    activeTab: 'home',
+    tripSubTab: 'plan',
+    showAllShopping: false,
+    showAllPacking: false,
+    showAllMeals: false,
+    expMode: 'ALL',
+    expSubgroupId: '',
+    expBeneficiaries: [],
+    expCategory: DEFAULT_CATEGORIES[0].id,
+    expSplitType: 'EQUAL',
+    expSplitValues: {},
+    expReceiptId: '',
+    expReceiptName: '',
+    expReceiptDataUrl: '',
+    busy: false,
+    pendingConfirmAction: null
+  };
+
+  function saveAppData() {
+    try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
+    idbKvSet('client_state', appData).catch(() => {});
+  }
+
+  function saveGhCfg() {
+    try { localStorage.setItem(GH_CFG_KEY, JSON.stringify(ghCfg)); } catch (_) {}
+    idbKvSet('gh_cfg', ghCfg).catch(() => {});
+  }
+
+  function isGhConfigured() {
+    return Boolean(ghCfg.owner && ghCfg.repo && ghCfg.token);
+  }
+
+  function isIosOrIpadOs() {
+    const ua = navigator.userAgent || '';
+    return /iPad|iPhone|iPod/.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+  }
+
+  function isStandalonePwa() {
+    return Boolean(window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true);
+  }
+
+  // --- Toast & Modals ---
+  let toastTimer = null;
+  function showToast(msg) {
+    const el = document.getElementById('toast');
+    if (!el) return;
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 3200);
+  }
+
+  function openModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.add('open');
+  }
+  function closeModal(id) {
+    const el = document.getElementById(id);
+    if (el) el.classList.remove('open');
+  }
+
+  function openConfirm(title, bodyHtml, okLabel, okClass, fn) {
+    document.getElementById('confirm-title').textContent = title;
+    document.getElementById('confirm-body').innerHTML = bodyHtml;
+    const btn = document.getElementById('confirm-ok-btn');
+    btn.textContent = okLabel || 'Bestätigen';
+    btn.className = `btn btn-sm ${okClass || 'btn-primary'}`;
+    ui.pendingConfirmAction = fn;
+    openModal('confirm-modal');
+  }
+
+  // --- Base64 / UTF-8 & GitHub API ---
+  function utf8ToBase64(str) {
+    const bytes = new TextEncoder().encode(str);
+    let bin = '';
+    for (let i = 0; i < bytes.length; i += 0x8000) {
+      bin += String.fromCharCode.apply(null, bytes.subarray(i, i + 0x8000));
+    }
+    return btoa(bin);
+  }
+
+  function base64ToUtf8(b64) {
+    const bin = atob(String(b64 || '').replace(/\s+/g, ''));
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+    return new TextDecoder().decode(bytes);
+  }
+
+  function base64UrlToUtf8(b64u) {
+    let b64 = String(b64u || '').replace(/-/g, '+').replace(/_/g, '/');
+    while (b64.length % 4) b64 += '=';
+    return base64ToUtf8(b64);
+  }
+
+  function encodeRepoPath(p) {
+    return String(p || '').split('/').filter(Boolean).map(encodeURIComponent).join('/');
+  }
+
+  function getBaseDir() {
+    const p = String(ghCfg.path || DEFAULT_PATH).replace(/^\/+/, '');
+    const idx = p.lastIndexOf('/');
+    return idx === -1 ? '' : p.slice(0, idx);
+  }
+
+  function getAttachmentsDir() {
+    const d = getBaseDir();
+    return d ? `${d}/attachments` : 'attachments';
+  }
+
+  function getSubmissionsDir() {
+    const d = getBaseDir();
+    return d ? `${d}/submissions` : 'submissions';
+  }
+
+  async function ghApi(endpoint, options = {}) {
+    const url = endpoint.startsWith('http') ? endpoint : `https://api.github.com${endpoint}`;
+    const headers = {
+      Accept: 'application/vnd.github+json',
+      Authorization: `Bearer ${ghCfg.token}`,
+      'X-GitHub-Api-Version': '2022-11-28',
+      ...(options.headers || {})
+    };
+    if (options.body && !headers['Content-Type']) headers['Content-Type'] = 'application/json';
+    const res = await fetch(url, { ...options, headers, cache: 'no-store' });
+    const text = await res.text();
+    let json = null;
+    try { json = text ? JSON.parse(text) : null; } catch (_) {}
+    if (!res.ok) {
+      const msg = (json && json.message) ? json.message : `HTTP ${res.status}`;
+      const err = new Error(msg);
+      err.status = res.status;
+      throw err;
+    }
+    return json;
+  }
+
+  async function ghDownloadBlobText(sha) {
+    const blob = await ghApi(`/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/git/blobs/${encodeURIComponent(sha)}`);
+    return base64ToUtf8(blob.content || '');
+  }
+
+  async function ghGetTextFile(repoPath) {
+    const ep = `/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${encodeRepoPath(repoPath)}?ref=${encodeURIComponent(ghCfg.branch)}`;
+    try {
+      const fileObj = await ghApi(ep);
+      let text = '';
+      if (fileObj.content && String(fileObj.content).trim().length > 0) {
+        text = base64ToUtf8(fileObj.content);
+      } else if (fileObj.sha) {
+        text = await ghDownloadBlobText(fileObj.sha);
+      }
+      return { exists: true, sha: fileObj.sha, text };
+    } catch (err) {
+      if (err && err.status === 404) return { exists: false, sha: null, text: '' };
+      throw err;
+    }
+  }
+
+  async function ghPutTextFile(repoPath, textContent, sha, message) {
+    const ep = `/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${encodeRepoPath(repoPath)}`;
+    const body = { message, content: utf8ToBase64(textContent), branch: ghCfg.branch };
+    if (sha) body.sha = sha;
+    return await ghApi(ep, { method: 'PUT', body: JSON.stringify(body) });
+  }
+
+  async function ghListFolder(folderPath) {
+    const ep = `/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${encodeRepoPath(folderPath)}?ref=${encodeURIComponent(ghCfg.branch)}`;
+    try {
+      const items = await ghApi(ep);
+      const map = new Map();
+      if (Array.isArray(items)) {
+        items.forEach(it => {
+          if (it && it.type === 'file' && it.name) map.set(it.name, { sha: it.sha, size: it.size, path: it.path });
+        });
+      }
+      return map;
+    } catch (err) {
+      if (err && err.status === 404) return new Map();
+      throw err;
+    }
+  }
+
+  function parseSetupLinkText(rawInput) {
+    const text = String(rawInput || '').trim();
+    if (!text) throw new Error('Bitte zuerst einen Einrichtungslink einfügen.');
+    const idx = text.indexOf('#ghsync=');
+    const encoded = idx !== -1
+      ? text.slice(idx + '#ghsync='.length).trim().split(/\s+/)[0]
+      : text.replace(/^ghsync=/, '').trim();
+    if (!encoded) throw new Error('Kein gültiger #ghsync=-Code gefunden.');
+    const parsed = JSON.parse(base64UrlToUtf8(encoded));
+    const owner = String(parsed.o || parsed.owner || '').trim();
+    const repo = String(parsed.r || parsed.repo || '').trim();
+    const branch = String(parsed.b || parsed.branch || DEFAULT_BRANCH).trim() || DEFAULT_BRANCH;
+    const path = String(parsed.p || parsed.path || DEFAULT_PATH).trim().replace(/^\/+/, '') || DEFAULT_PATH;
+    const token = String(parsed.t || parsed.token || '').trim();
+    if (!owner || !repo || !token) throw new Error('Einrichtungslink unvollständig (Benutzer, Repo oder Token fehlt).');
+    return { owner, repo, branch, path, token, syncReceipts: parsed.sr !== 0, syncDocs: parsed.sd !== 0 };
+  }
+
+  // --- Effective State (Cloud-Stand + eigene lokale Änderungen überlagert) ---
+  function getEffectiveState() {
+    if (!appData.cloudState) return null;
+    const st = clone(appData.cloudState);
+    const me = appData.identity;
+    if (!me) return st;
+
+    const draft = appData.localDraft || { expenses: { upserts: {}, deletes: {} }, profile: null, shoppingChecks: {}, packingChecks: {} };
+
+    // 1. Eigene Ausgaben-Löschungen
+    const deletes = draft.expenses?.deletes || {};
+    st.expenses = (st.expenses || []).filter(e => !(e.payer === me && deletes[e.id]));
+
+    // 2. Eigene Ausgaben-Upserts
+    const upserts = draft.expenses?.upserts || {};
+    Object.values(upserts).forEach(u => {
+      if (!u || !u.expense) return;
+      const exp = { ...clone(u.expense), id: u.id, payer: me };
+      const idx = st.expenses.findIndex(e => e.id === u.id);
+      if (idx === -1) st.expenses.push(exp);
+      else st.expenses[idx] = { ...st.expenses[idx], ...exp };
+    });
+
+    // 3. Eigenes Profil
+    if (draft.profile) {
+      if (!st.participantDetails) st.participantDetails = {};
+      if (!st.travelPlan) st.travelPlan = {};
+      if (!st.travelPlan.participantTravel) st.travelPlan.participantTravel = {};
+      if (draft.profile.details) st.participantDetails[me] = clone(draft.profile.details);
+      if (draft.profile.travel) st.travelPlan.participantTravel[me] = clone(draft.profile.travel);
+    }
+
+    // 4. Eigene Einkaufs- & Packlisten-Haken
+    Object.entries(draft.shoppingChecks || {}).forEach(([id, chk]) => {
+      const it = (st.shoppingList || []).find(x => x.id === id);
+      if (it && chk) it.done = Boolean(chk.done);
+    });
+    Object.entries(draft.packingChecks || {}).forEach(([id, chk]) => {
+      const it = (st.packingList || []).find(x => x.id === id);
+      if (it && chk) it.done = Boolean(chk.done);
+    });
+
+    return st;
+  }
+
+  function countUnsentChanges() {
+    const d = appData.localDraft;
+    if (!d) return { unsent: 0, submittedWaiting: 0 };
+    let unsent = 0;
+    let submittedWaiting = 0;
+    Object.values(d.expenses?.upserts || {}).forEach(u => {
+      if (!u.submittedAt || u.updatedAt > u.submittedAt) unsent++;
+      else submittedWaiting++;
+    });
+    Object.values(d.expenses?.deletes || {}).forEach(del => {
+      if (!del.submittedAt || del.deletedAt > del.submittedAt) unsent++;
+      else submittedWaiting++;
+    });
+    if (d.profile) {
+      if (!d.profile.submittedAt || d.profile.updatedAt > d.profile.submittedAt) unsent++;
+      else submittedWaiting++;
+    }
+    Object.values(d.shoppingChecks || {}).forEach(c => {
+      if (!c.submittedAt || c.updatedAt > c.submittedAt) unsent++;
+      else submittedWaiting++;
+    });
+    Object.values(d.packingChecks || {}).forEach(c => {
+      if (!c.submittedAt || c.updatedAt > c.submittedAt) unsent++;
+      else submittedWaiting++;
+    });
+    return { unsent, submittedWaiting };
+  }
+
+  function reconcileDraftWithCloud() {
+    const st = appData.cloudState;
+    const me = appData.identity;
+    if (!st || !me || !appData.localDraft) return;
+    const d = appData.localDraft;
+    const expMeta = (st.itemMeta && st.itemMeta.expenses) || {};
+    const delExp = (st.deletedItems && st.deletedItems.expenses) || {};
+    const shopMeta = (st.itemMeta && st.itemMeta.shoppingList) || {};
+    const packMeta = (st.itemMeta && st.itemMeta.packingList) || {};
+    const detMeta = st.participantDetailsMeta || {};
+
+    // Upserts aufräumen, die im Cloud-Stand bereits übernommen sind
+    Object.entries(d.expenses.upserts || {}).forEach(([id, u]) => {
+      const remoteExp = (st.expenses || []).find(e => e.id === id);
+      if (remoteExp) {
+        const rTs = Number(expMeta[id] || remoteExp.createdAt || 0);
+        const sameAmt = Math.round(Number(remoteExp.amount || 0) * 100) === Math.round(Number(u.expense?.amount || 0) * 100);
+        const sameNote = String(remoteExp.note || '') === String(u.expense?.note || '');
+        const sameCat = String(remoteExp.category || '') === String(u.expense?.category || '');
+        if (rTs >= Number(u.updatedAt || 0) || (u.submittedAt && sameAmt && sameNote && sameCat)) {
+          delete d.expenses.upserts[id];
+        }
+      } else if (delExp[id] && Number(delExp[id]) >= Number(u.updatedAt || 0)) {
+        delete d.expenses.upserts[id];
+      }
+    });
+
+    // Deletes aufräumen, die im Cloud-Stand schon weg sind
+    Object.entries(d.expenses.deletes || {}).forEach(([id]) => {
+      const stillThere = (st.expenses || []).some(e => e.id === id);
+      if (!stillThere) delete d.expenses.deletes[id];
+    });
+
+    // Profil aufräumen, wenn im Cloud-Stand übernommen
+    if (d.profile) {
+      const rDetTs = Number(detMeta[me.toLowerCase()] || 0);
+      const rDet = (st.participantDetails && st.participantDetails[me]) || {};
+      const rTrv = (st.travelPlan?.participantTravel && st.travelPlan.participantTravel[me]) || {};
+      const sameDet = !d.profile.details || Object.keys(d.profile.details).every(k => String(d.profile.details[k] || '').trim() === String(rDet[k] || '').trim());
+      const sameTrv = !d.profile.travel || Object.keys(d.profile.travel).every(k => String(d.profile.travel[k] || '').trim() === String(rTrv[k] || '').trim());
+      if (rDetTs >= Number(d.profile.updatedAt || 0) || (sameDet && sameTrv)) {
+        d.profile = null;
+      }
+    }
+
+    // Listen-Haken aufräumen
+    Object.entries(d.shoppingChecks || {}).forEach(([id, chk]) => {
+      const it = (st.shoppingList || []).find(x => x.id === id);
+      if (!it || Boolean(it.done) === Boolean(chk.done) || Number(shopMeta[id] || 0) >= Number(chk.updatedAt || 0)) {
+        delete d.shoppingChecks[id];
+      }
+    });
+    Object.entries(d.packingChecks || {}).forEach(([id, chk]) => {
+      const it = (st.packingList || []).find(x => x.id === id);
+      if (!it || Boolean(it.done) === Boolean(chk.done) || Number(packMeta[id] || 0) >= Number(chk.updatedAt || 0)) {
+        delete d.packingChecks[id];
+      }
+    });
+  }
+
+  // =========================================================
+  // ABRECHNUNGS-ENGINE (Exakt identisch zum ReiseCockpit 3-Säulen-Modell)
+  // =========================================================
+  function getExpenseSplitInfo(exp, currentState) {
+    const participants = currentState.participants || [];
+    const rawMode = exp.splitMode || (exp.target && exp.target !== 'ALL' ? 'INDIVIDUAL' : 'ALL');
+    if (rawMode === 'PERSONAL') {
+      return { mode: 'PERSONAL', directClaim: false, subgroupId: '', subgroupName: '', subgroupIcon: '🙋', beneficiaries: exp.payer ? [exp.payer] : [] };
+    }
+    if (rawMode === 'GROUP') {
+      const sg = (currentState.subgroups || []).find(s => s.id === exp.subgroupId);
+      const rawBen = Array.isArray(exp.beneficiaries) && exp.beneficiaries.length > 0 ? exp.beneficiaries : (sg ? sg.members : []);
+      const beneficiaries = Array.from(new Set(rawBen.filter(m => participants.includes(m))));
+      return {
+        mode: 'GROUP',
+        directClaim: false,
+        subgroupId: exp.subgroupId || (sg ? sg.id : ''),
+        subgroupName: exp.subgroupName || (sg ? sg.name : 'Kleingruppe'),
+        subgroupIcon: exp.subgroupIcon || (sg ? sg.icon : '🚗'),
+        beneficiaries: beneficiaries.length > 0 ? beneficiaries : participants
+      };
+    }
+    if (rawMode === 'INDIVIDUAL') {
+      const rawBen = Array.isArray(exp.beneficiaries) && exp.beneficiaries.length > 0
+        ? exp.beneficiaries
+        : (exp.target && exp.target !== 'ALL' ? [exp.target] : []);
+      const beneficiaries = Array.from(new Set(rawBen.filter(m => participants.includes(m))));
+      return { mode: 'INDIVIDUAL', directClaim: true, subgroupId: '', subgroupName: '', subgroupIcon: '🎯', beneficiaries };
+    }
+    return { mode: 'ALL', directClaim: Boolean(exp.directClaim), subgroupId: '', subgroupName: '', subgroupIcon: '👥', beneficiaries: [...participants] };
+  }
+
+  function computeExpenseSharesMap(exp, info, currentState) {
+    const members = (info.beneficiaries || []).filter(m => (currentState.participants || []).includes(m));
+    const totalCents = Math.round(Number(exp.amount || 0) * 100);
+    const exactCentsByMember = {};
+    const roundedCentsByMember = {};
+    const mCount = members.length;
+    if (mCount === 0) return { splitType: 'EQUAL', isCustom: false, exactCentsByMember, roundedCentsByMember };
+
+    const splitType = (exp.splitType === 'WEIGHTS' || exp.splitType === 'EXACT') ? exp.splitType : 'EQUAL';
+    if (splitType === 'WEIGHTS' && exp.splitValues && typeof exp.splitValues === 'object') {
+      let totalW = 0;
+      const weights = {};
+      members.forEach(m => {
+        const w = Number(exp.splitValues[m]);
+        const cleanW = (Number.isFinite(w) && w >= 0) ? w : 0;
+        weights[m] = cleanW;
+        totalW += cleanW;
+      });
+      if (totalW > 1e-6) {
+        let alloc = 0;
+        members.forEach((m, idx) => {
+          const ex = totalCents * (weights[m] / totalW);
+          exactCentsByMember[m] = ex;
+          const r = idx === mCount - 1 ? (totalCents - alloc) : roundCentsExact(ex);
+          roundedCentsByMember[m] = r;
+          alloc += r;
+        });
+        return { splitType: 'WEIGHTS', isCustom: true, exactCentsByMember, roundedCentsByMember, weights, totalWeight: totalW };
+      }
+    } else if (splitType === 'EXACT' && exp.splitValues && typeof exp.splitValues === 'object') {
+      let sumC = 0;
+      const rawC = {};
+      members.forEach(m => {
+        const v = Number(exp.splitValues[m]);
+        const c = Number.isFinite(v) ? Math.round(v * 100) : 0;
+        rawC[m] = c;
+        sumC += c;
+      });
+      if (Math.abs(sumC) >= 1) {
+        const factor = Math.abs(sumC - totalCents) > 2 ? (totalCents / sumC) : 1;
+        let alloc = 0;
+        members.forEach((m, idx) => {
+          const ex = rawC[m] * factor;
+          exactCentsByMember[m] = ex;
+          const r = idx === mCount - 1 ? (totalCents - alloc) : roundCentsExact(ex);
+          roundedCentsByMember[m] = r;
+          alloc += r;
+        });
+        return { splitType: 'EXACT', isCustom: true, exactCentsByMember, roundedCentsByMember };
+      }
+    }
+
+    const eqExact = totalCents / mCount;
+    let alloc = 0;
+    members.forEach((m, idx) => {
+      exactCentsByMember[m] = eqExact;
+      const r = idx === mCount - 1 ? (totalCents - alloc) : roundCentsExact(eqExact);
+      roundedCentsByMember[m] = r;
+      alloc += r;
+    });
+    return { splitType: 'EQUAL', isCustom: false, exactCentsByMember, roundedCentsByMember };
+  }
+
+  function matchNetBalances(participants, getNetExact, preferCreditor = '') {
+    const debtors = participants
+      .filter(n => getNetExact(n) <= -EPS_CENT)
+      .map(n => ({ name: n, exactCents: -getNetExact(n), targetCents: roundCentsExact(-getNetExact(n)), allocatedCents: 0 }))
+      .sort((a, b) => b.exactCents - a.exactCents);
+    const creditors = participants
+      .filter(n => getNetExact(n) >= EPS_CENT)
+      .map(n => ({ name: n, exactCents: getNetExact(n) }))
+      .sort((a, b) => (b.exactCents - a.exactCents) || (a.name === preferCreditor ? -1 : (b.name === preferCreditor ? 1 : 0)));
+
+    const rawPairs = new Map();
+    let i = 0, j = 0;
+    while (i < debtors.length && j < creditors.length) {
+      const d = debtors[i], c = creditors[j];
+      const matchExact = Math.min(d.exactCents, c.exactCents);
+      if (matchExact >= 1e-6) {
+        d.exactCents -= matchExact;
+        c.exactCents -= matchExact;
+        const rc = d.exactCents < EPS_CENT ? Math.max(0, d.targetCents - d.allocatedCents) : roundCentsExact(matchExact);
+        d.allocatedCents += rc;
+        if (rc >= 1) {
+          const key = getTransferKey(d.name, c.name);
+          if (rawPairs.has(key)) {
+            rawPairs.get(key).exactCents += matchExact;
+            rawPairs.get(key).roundedCents += rc;
+          } else {
+            rawPairs.set(key, { key, from: d.name, to: c.name, exactCents: matchExact, roundedCents: rc });
+          }
+        }
+      }
+      if (d.exactCents < EPS_CENT) i++;
+      if (c.exactCents < EPS_CENT) j++;
+    }
+    return Array.from(rawPairs.values());
+  }
+
+  function calculateSettlement(currentState) {
+    const participants = currentState.participants || [];
+    const leader = participants.includes(currentState.tourLeader) ? currentState.tourLeader : (participants[0] || '');
+    const pStats = {};
+    participants.forEach(n => {
+      pStats[n] = {
+        paidAllCents: 0, paidPoolCents: 0, paidGroupCents: 0, paidIndividualCents: 0, personalCents: 0,
+        sharedShareExactCents: 0, poolShareExactCents: 0, groupShareExactCents: 0, individualShareExactCents: 0,
+        depositPaidCents: 0, depositReceivedCents: 0, depositAppliedCents: 0, depositReceivedAppliedCents: 0,
+        settledPaidCents: 0, settledReceivedCents: 0, poolNetExactCents: 0
+      };
+    });
+
+    const groupBuckets = new Map();
+    (currentState.expenses || []).forEach(exp => {
+      const cents = Math.round(Number(exp.amount || 0) * 100);
+      if (!Number.isFinite(cents) || Math.abs(cents) < 1) return;
+      const info = getExpenseSplitInfo(exp, currentState);
+      if (info.mode === 'PERSONAL') {
+        if (pStats[exp.payer]) pStats[exp.payer].personalCents += cents;
+        return;
+      }
+      const shares = computeExpenseSharesMap(exp, info, currentState);
+      if (info.mode === 'ALL') {
+        if (pStats[exp.payer]) {
+          pStats[exp.payer].paidAllCents += cents;
+          if (!info.directClaim) pStats[exp.payer].paidPoolCents += cents;
+        }
+        info.beneficiaries.filter(m => pStats[m]).forEach(m => {
+          const s = info.directClaim ? (shares.roundedCentsByMember[m] || 0) : (shares.exactCentsByMember[m] || 0);
+          pStats[m].sharedShareExactCents += s;
+          if (!info.directClaim) pStats[m].poolShareExactCents += s;
+        });
+      } else if (info.mode === 'GROUP') {
+        if (pStats[exp.payer]) pStats[exp.payer].paidGroupCents += cents;
+        const members = info.beneficiaries.filter(m => pStats[m]);
+        if (!members.length) return;
+        const grpLabel = `${info.subgroupIcon || '🚗'} ${info.subgroupName || 'Kleingruppe'}`;
+        const bucketKey = `${info.subgroupId || 'custom'}::${[...members].sort().join('|')}`;
+        if (!groupBuckets.has(bucketKey)) {
+          groupBuckets.set(bucketKey, { key: bucketKey, label: grpLabel, members, memberNetExact: new Map(members.map(m => [m, 0])), hadSettledPayments: false });
+        }
+        const b = groupBuckets.get(bucketKey);
+        if (b.memberNetExact.has(exp.payer)) b.memberNetExact.set(exp.payer, b.memberNetExact.get(exp.payer) + cents);
+        members.forEach(m => {
+          const s = shares.exactCentsByMember[m] || 0;
+          pStats[m].groupShareExactCents += s;
+          b.memberNetExact.set(m, b.memberNetExact.get(m) - s);
+        });
+      } else if (info.mode === 'INDIVIDUAL') {
+        if (pStats[exp.payer]) pStats[exp.payer].paidIndividualCents += cents;
+        info.beneficiaries.filter(m => pStats[m]).forEach(m => {
+          pStats[m].individualShareExactCents += (shares.roundedCentsByMember[m] || 0);
+        });
+      }
+    });
+
+    participants.forEach(n => { pStats[n].poolNetExactCents = pStats[n].paidPoolCents - pStats[n].poolShareExactCents; });
+
+    // Anzahlungen
+    const remDep = {};
+    (currentState.deposits || []).forEach(dep => {
+      const c = Math.round(Number(dep.amount || 0) * 100);
+      if (c <= 0) return;
+      const rec = (dep.recipient && pStats[dep.recipient]) ? dep.recipient : leader;
+      if (!pStats[dep.participant] || !pStats[rec] || dep.participant === rec) return;
+      pStats[dep.participant].depositPaidCents += c;
+      pStats[rec].depositReceivedCents += c;
+      if (!remDep[rec]) remDep[rec] = {};
+      remDep[rec][dep.participant] = (remDep[rec][dep.participant] || 0) + c;
+    });
+
+    const getRemDep = (rec, p) => (remDep[rec]?.[p] || 0);
+    const consumeDep = (rec, p, c) => {
+      if (!remDep[rec]) remDep[rec] = {};
+      remDep[rec][p] = Math.max(0, (remDep[rec][p] || 0) - c);
+      pStats[p].depositAppliedCents += c;
+      pStats[rec].depositReceivedAppliedCents += c;
+    };
+
+    // Direkte Forderungen
+    const settledTransfers = [];
+    const directTransfers = [];
+    const openDirectRaw = [];
+
+    (currentState.expenses || []).forEach(exp => {
+      const info = getExpenseSplitInfo(exp, currentState);
+      const isAllDirect = info.mode === 'ALL' && info.directClaim;
+      if (info.mode !== 'INDIVIDUAL' && !isAllDirect) return;
+      const totalCents = Math.round(Number(exp.amount || 0) * 100);
+      if (Math.abs(totalCents) < 1) return;
+      const members = info.beneficiaries.filter(m => pStats[m]);
+      const shares = computeExpenseSharesMap(exp, info, currentState);
+      const label = exp.note ? `${exp.category || 'Ausgabe'} (${exp.note})` : `${exp.category || 'Ausgabe'} (${formatDateDE(exp.date)})`;
+
+      members.forEach(member => {
+        if (member === exp.payer) return;
+        const shareCents = shares.roundedCentsByMember[member] || 0;
+        if (Math.abs(shareCents) < 1) return;
+        const from = shareCents > 0 ? member : exp.payer;
+        const to = shareCents > 0 ? exp.payer : member;
+        const grossCents = Math.abs(shareCents);
+        const shareEntry = (exp.paidShares && exp.paidShares[member]) || null;
+        const isPaid = shareEntry ? Boolean(shareEntry.paid) : (members.length === 1 && Boolean(exp.paid));
+        if (isPaid) {
+          const paidCents = shareEntry && Number.isFinite(Number(shareEntry.paidAmount))
+            ? Math.round(Number(shareEntry.paidAmount) * 100)
+            : grossCents;
+          const usedDep = Math.min(Math.max(0, grossCents - paidCents), getRemDep(to, from));
+          if (usedDep >= 1) consumeDep(to, from, usedDep);
+          if (paidCents >= 1) {
+            pStats[from].settledPaidCents += paidCents;
+            pStats[to].settledReceivedCents += paidCents;
+            settledTransfers.push({ from, to, amount: paidCents / 100, label, paidAt: shareEntry?.paidAt || exp.paidAt || '' });
+          }
+          const rest = Math.max(0, grossCents - paidCents - usedDep);
+          if (rest >= 1) directTransfers.push({ from, to, amount: rest / 100, label: `${label} (Rest)`, demandMode: isAllDirect ? 'ALL_DIRECT' : 'INDIVIDUAL' });
+        } else {
+          openDirectRaw.push({ from, to, grossCents, label, demandMode: isAllDirect ? 'ALL_DIRECT' : 'INDIVIDUAL' });
+        }
+      });
+    });
+
+    openDirectRaw.forEach(raw => {
+      const ded = Math.min(raw.grossCents, getRemDep(raw.to, raw.from));
+      if (ded >= 1) consumeDep(raw.to, raw.from, ded);
+      const net = raw.grossCents - ded;
+      if (net >= 1) {
+        directTransfers.push({ from: raw.from, to: raw.to, amount: net / 100, label: raw.label, demandMode: raw.demandMode });
+      }
+    });
+
+    // Rest-Anzahlungen in Pool
+    Object.entries(remDep).forEach(([rec, map]) => {
+      if (!pStats[rec]) return;
+      Object.entries(map).forEach(([p, rem]) => {
+        if (p === rec || !pStats[p] || rem < 1) return;
+        pStats[p].poolNetExactCents += rem;
+        pStats[rec].poolNetExactCents -= rem;
+        pStats[p].depositAppliedCents += rem;
+        pStats[rec].depositReceivedAppliedCents += rem;
+        map[p] = 0;
+      });
+    });
+
+    // Ausgehakte Pool- & Gruppen-Zahlungen
+    const groupSettledPayments = [];
+    (currentState.settledPayments || []).forEach(sp => {
+      if (!pStats[sp.from] || !pStats[sp.to] || sp.from === sp.to) return;
+      const c = Math.round(Number(sp.amount || 0) * 100);
+      if (c < 1) return;
+      pStats[sp.from].settledPaidCents += c;
+      pStats[sp.to].settledReceivedCents += c;
+      settledTransfers.push({ from: sp.from, to: sp.to, amount: c / 100, label: sp.label || 'Ausgleichszahlung', paidAt: sp.paidAt || '' });
+      if (sp.demandMode === 'GROUP') {
+        groupSettledPayments.push({ from: sp.from, to: sp.to, cents: c, label: sp.label || '', groupBucketKey: sp.groupBucketKey || '' });
+      } else {
+        const fn = pStats[sp.from].poolNetExactCents;
+        const tn = pStats[sp.to].poolNetExactCents;
+        let ex = c;
+        if (fn < 0 && Math.abs(fn + c) <= 0.500001) ex = -fn;
+        else if (tn > 0 && Math.abs(tn - c) <= 0.500001) ex = tn;
+        pStats[sp.from].poolNetExactCents += ex;
+        pStats[sp.to].poolNetExactCents -= ex;
+      }
+    });
+
+    const poolTransfers = matchNetBalances(participants, n => pStats[n].poolNetExactCents, leader).map(r => ({
+      from: r.from, to: r.to, amount: r.roundedCents / 100, demandMode: 'ALL', label: 'Gemeinschafts-Ausgleich (Alle)'
+    }));
+
+    // Kleingruppen
+    const bucketList = Array.from(groupBuckets.values());
+    const remPairwiseGroupSettled = [];
+    groupSettledPayments.forEach(sp => {
+      let tb = (sp.groupBucketKey && groupBuckets.has(sp.groupBucketKey)) ? groupBuckets.get(sp.groupBucketKey) : null;
+      if (!tb) {
+        const cands = bucketList.filter(b => b.memberNetExact.has(sp.from) && b.memberNetExact.has(sp.to));
+        tb = cands.length === 1 ? cands[0] : (cands.find(b => (sp.label || '').includes(b.label)) || null);
+      }
+      if (tb) {
+        tb.memberNetExact.set(sp.from, (tb.memberNetExact.get(sp.from) || 0) + sp.cents);
+        tb.memberNetExact.set(sp.to, (tb.memberNetExact.get(sp.to) || 0) - sp.cents);
+      } else {
+        remPairwiseGroupSettled.push(sp);
+      }
+    });
+
+    const groupPairs = new Map();
+    const getPair = (a, b) => {
+      const ia = participants.indexOf(a), ib = participants.indexOf(b);
+      const p1 = ia <= ib ? a : b, p2 = ia <= ib ? b : a;
+      const k = `${p1}___${p2}`;
+      if (!groupPairs.has(k)) groupPairs.set(k, { p1, p2, p1ToP2: 0, p2ToP1: 0, s12: 0, s21: 0, groups: new Set() });
+      return groupPairs.get(k);
+    };
+    groupBuckets.forEach(b => {
+      matchNetBalances(b.members, m => b.memberNetExact.get(m) || 0).forEach(m => {
+        const pair = getPair(m.from, m.to);
+        pair.groups.add(b.label);
+        if (m.from === pair.p1) pair.p1ToP2 += m.exactCents;
+        else pair.p2ToP1 += m.exactCents;
+      });
+    });
+    remPairwiseGroupSettled.forEach(sp => {
+      const pair = getPair(sp.from, sp.to);
+      if (sp.from === pair.p1) pair.s12 += sp.cents;
+      else pair.s21 += sp.cents;
+    });
+
+    const groupTransfers = [];
+    groupPairs.forEach(pair => {
+      const open = roundCentsExact((pair.p1ToP2 - pair.p2ToP1) - (pair.s12 - pair.s21));
+      if (Math.abs(open) >= 1) {
+        const from = open >= 1 ? pair.p1 : pair.p2;
+        const to = open >= 1 ? pair.p2 : pair.p1;
+        groupTransfers.push({
+          from, to, amount: Math.abs(open) / 100, demandMode: 'GROUP',
+          label: pair.groups.size ? Array.from(pair.groups).join(', ') : '🚗 Kleingruppe'
+        });
+      }
+    });
+
+    const transfers = [...poolTransfers, ...groupTransfers, ...directTransfers];
+    const balances = {};
+    participants.forEach(n => {
+      const s = pStats[n];
+      const sharedShare = roundCentsExact(s.sharedShareExactCents) / 100;
+      const groupShare = roundCentsExact(s.groupShareExactCents) / 100;
+      const individualShare = roundCentsExact(s.individualShareExactCents) / 100;
+      const openCents = transfers.reduce((sum, t) => {
+        const tc = Math.round(t.amount * 100);
+        if (t.to === n) return sum + tc;
+        if (t.from === n) return sum - tc;
+        return sum;
+      }, 0);
+      balances[n] = {
+        sharedShare, groupShare, individualShare,
+        personalCost: s.personalCents / 100,
+        tripShare: sharedShare + groupShare + individualShare,
+        paidTotal: (s.paidAllCents + s.paidGroupCents + s.paidIndividualCents) / 100,
+        depositPaid: s.depositPaidCents / 100,
+        depositReceived: s.depositReceivedCents / 100,
+        settledPaid: s.settledPaidCents / 100,
+        settledReceived: s.settledReceivedCents / 100,
+        openBalance: openCents / 100
+      };
+    });
+
+    return { leader, balances, transfers, settledTransfers };
+  }
+
+  // --- Cloud-Sync: Abrufen & Zuarbeit senden (Option B) ---
+  function setSyncLog(msg, isErr = false) {
+    const el = document.getElementById('sync-log');
+    if (!el) return;
+    el.textContent = msg;
+    el.className = `banner ${isErr ? 'err' : 'ok'}`;
+    el.classList.remove('hidden');
+  }
+
+  function setBusy(busy, msg = '') {
+    ui.busy = busy;
+    ['btn-home-pull', 'btn-home-push', 'btn-sync-pull', 'btn-sync-push', 'btn-header-sync'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.disabled = busy;
+    });
+    if (msg) setSyncLog(msg, false);
+  }
+
+  async function pullFromCloud({ silent = false } = {}) {
+    if (!isGhConfigured()) {
+      if (!silent) openModal('welcome-modal');
+      return false;
+    }
+    if (!navigator.onLine) {
+      if (!silent) showToast('Offline – Abruf nur mit Internetverbindung möglich.');
+      return false;
+    }
+    setBusy(true, '⬇️ Rufe aktuellen Stand aus der Cloud ab ...');
+    try {
+      const mainRes = await ghGetTextFile(ghCfg.path);
+      if (!mainRes.exists) {
+        setSyncLog('ℹ️ In der Cloud liegt noch kein Reise-Stand vor. Bitte den Reiseleiter zuerst hochzuladen.', true);
+        return false;
+      }
+      const parsed = JSON.parse(mainRes.text);
+      const remoteState = (parsed.state && Array.isArray(parsed.state.participants)) ? parsed.state : parsed;
+      if (!remoteState || !Array.isArray(remoteState.participants)) {
+        throw new Error('Ungültige Reisedaten in der Cloud.');
+      }
+      appData.cloudState = remoteState;
+      appData.cloudExportedAt = parsed.exportedAt || new Date().toISOString();
+
+      // Falls Identität bereits gewählt, eigene noch offene Submission aus der Cloud wiederherstellen (z. B. nach Neuinstallation)
+      if (appData.identity && remoteState.participants.includes(appData.identity)) {
+        const subPath = `${getSubmissionsDir()}/${submissionFileNameFor(appData.identity)}`;
+        const subFile = await ghGetTextFile(subPath);
+        if (subFile.exists) {
+          try {
+            const sub = JSON.parse(subFile.text);
+            if (sub && sub.app === 'ReiseClient' && sub.participant === appData.identity) {
+              mergeRemoteOwnSubmissionIntoLocalDraft(sub);
+            }
+          } catch (_) {}
+        }
+        reconcileDraftWithCloud();
+      } else if (appData.identity && !remoteState.participants.includes(appData.identity)) {
+        // Teilnehmer wurde umbenannt oder neue Reise gestartet -> neu wählen lassen
+        appData.identity = '';
+      }
+
+      // Fehlende eigene Belegfotos nachladen
+      if (appData.identity && ghCfg.syncReceipts) {
+        const eff = getEffectiveState();
+        const myRcptIds = Array.from(new Set((eff.expenses || []).filter(e => e.payer === appData.identity && e.receiptId).map(e => e.receiptId)));
+        if (myRcptIds.length > 0) {
+          const folder = await ghListFolder(`${getAttachmentsDir()}/receipts`);
+          for (const rid of myRcptIds) {
+            const localRec = await idbStoreGet('receipts', rid);
+            if (localRec && localRec.dataUrl) continue;
+            const meta = folder.get(safeAttachmentFileName(rid));
+            if (!meta) continue;
+            try {
+              const txt = await ghDownloadBlobText(meta.sha);
+              const rec = JSON.parse(txt);
+              if (rec && rec.id && rec.dataUrl) await idbStorePut('receipts', rec);
+            } catch (_) {}
+          }
+        }
+      }
+
+      ghCfg.lastSyncAt = new Date().toISOString();
+      ghCfg.lastSyncAction = 'Aus Cloud abgerufen';
+      saveGhCfg();
+      saveAppData();
+      renderAll();
+
+      setSyncLog(`✅ Aktueller Stand „${remoteState.tripName || 'Reise'}“ aus der Cloud geladen.`, false);
+      if (!silent) showToast(`⬇️ „${remoteState.tripName || 'Reise'}“ aktualisiert ✓`);
+
+      if (!appData.identity && remoteState.participants.length > 0) {
+        openIdentityModal(false);
+      }
+      return true;
+    } catch (err) {
+      setSyncLog(`❌ Abruf fehlgeschlagen: ${err.message}`, true);
+      if (!silent) showToast(`❌ ${err.message}`);
+      return false;
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  function mergeRemoteOwnSubmissionIntoLocalDraft(sub) {
+    const d = appData.localDraft;
+    const subTs = Date.parse(sub.updatedAt || '') || Date.now();
+    (sub.expenses?.upserts || []).forEach(u => {
+      if (!u || !u.id || !u.expense) return;
+      const cur = d.expenses.upserts[u.id];
+      if (!cur || Number(u.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+        d.expenses.upserts[u.id] = { id: u.id, updatedAt: Number(u.updatedAt || subTs), expense: u.expense, submittedAt: subTs };
+      }
+    });
+    Object.entries(sub.expenses?.deletes || {}).forEach(([id, ts]) => {
+      const cur = d.expenses.deletes[id];
+      if (!cur || Number(ts || 0) > Number(cur.deletedAt || 0)) {
+        d.expenses.deletes[id] = { deletedAt: Number(ts || subTs), submittedAt: subTs };
+      }
+    });
+    if (sub.profile && (!d.profile || Number(sub.profile.updatedAt || 0) > Number(d.profile.updatedAt || 0))) {
+      d.profile = { ...clone(sub.profile), submittedAt: subTs };
+    }
+    Object.entries(sub.shoppingChecks || {}).forEach(([id, c]) => {
+      const cur = d.shoppingChecks[id];
+      if (!cur || Number(c.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+        d.shoppingChecks[id] = { done: Boolean(c.done), updatedAt: Number(c.updatedAt || subTs), submittedAt: subTs };
+      }
+    });
+    Object.entries(sub.packingChecks || {}).forEach(([id, c]) => {
+      const cur = d.packingChecks[id];
+      if (!cur || Number(c.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+        d.packingChecks[id] = { done: Boolean(c.done), updatedAt: Number(c.updatedAt || subTs), submittedAt: subTs };
+      }
+    });
+  }
+
+  async function pushSubmissionToCloud() {
+    if (!isGhConfigured()) { openModal('welcome-modal'); return; }
+    if (!appData.identity) { openIdentityModal(false); return; }
+    if (!navigator.onLine) { showToast('Offline – deine Änderungen sind lokal sicher gespeichert und können bei Empfang gesendet werden.'); return; }
+
+    const counts = countUnsentChanges();
+    if (counts.unsent === 0 && counts.submittedWaiting === 0) {
+      showToast('✅ Keine offenen Änderungen zum Senden vorhanden.');
+      return;
+    }
+
+    setBusy(true, '📤 Sende deine Änderungen ans Zuarbeits-Postfach des Reiseleiters ...');
+    try {
+      const d = appData.localDraft;
+      const me = appData.identity;
+      const now = Date.now();
+
+      // 1. Neue Belegfotos in attachments/receipts/ hochladen (wie ReiseCockpit)
+      if (ghCfg.syncReceipts) {
+        const rcptIds = Array.from(new Set(
+          Object.values(d.expenses.upserts || {}).map(u => u.expense?.receiptId).filter(Boolean)
+        ));
+        if (rcptIds.length > 0) {
+          const remoteMap = await ghListFolder(`${getAttachmentsDir()}/receipts`);
+          for (const rid of rcptIds) {
+            const fname = safeAttachmentFileName(rid);
+            if (remoteMap.has(fname)) continue;
+            const rec = await idbStoreGet('receipts', rid);
+            if (rec && rec.dataUrl) {
+              setSyncLog(`⬆️ Lade Belegfoto (${rec.fileName || fname}) hoch ...`, false);
+              await ghPutTextFile(
+                `${getAttachmentsDir()}/receipts/${fname}`,
+                JSON.stringify(rec),
+                null,
+                `ReiseClient Belegfoto (${me}): ${rec.fileName || fname}`
+              );
+            }
+          }
+        }
+      }
+
+      // 2. Zuarbeits-Datei submissions/<slug>.json schreiben (mit SHA falls schon vorhanden)
+      const subPath = `${getSubmissionsDir()}/${submissionFileNameFor(me)}`;
+      const existingFile = await ghGetTextFile(subPath);
+      const submissionPayload = {
+        app: 'ReiseClient',
+        submissionFormat: 1,
+        participant: me,
+        tripName: appData.cloudState?.tripName || 'Reise',
+        updatedAt: new Date(now).toISOString(),
+        expenses: {
+          upserts: Object.values(d.expenses.upserts || {}).map(u => ({
+            id: u.id,
+            updatedAt: u.updatedAt,
+            expense: { ...u.expense, id: u.id, payer: me }
+          })),
+          deletes: Object.fromEntries(
+            Object.entries(d.expenses.deletes || {}).map(([id, obj]) => [id, obj.deletedAt])
+          )
+        },
+        profile: d.profile ? {
+          updatedAt: d.profile.updatedAt,
+          details: d.profile.details,
+          travel: d.profile.travel
+        } : null,
+        shoppingChecks: Object.fromEntries(
+          Object.entries(d.shoppingChecks || {}).map(([id, c]) => [id, { done: Boolean(c.done), updatedAt: c.updatedAt }])
+        ),
+        packingChecks: Object.fromEntries(
+          Object.entries(d.packingChecks || {}).map(([id, c]) => [id, { done: Boolean(c.done), updatedAt: c.updatedAt }])
+        )
+      };
+
+      await ghPutTextFile(
+        subPath,
+        JSON.stringify(submissionPayload, null, 2),
+        existingFile.exists ? existingFile.sha : null,
+        `ReiseClient Zuarbeit von ${me} (${submissionPayload.expenses.upserts.length} Ausg.)`
+      );
+
+      // Als gesendet markieren
+      Object.values(d.expenses.upserts || {}).forEach(u => { u.submittedAt = now; });
+      Object.values(d.expenses.deletes || {}).forEach(del => { del.submittedAt = now; });
+      if (d.profile) d.profile.submittedAt = now;
+      Object.values(d.shoppingChecks || {}).forEach(c => { c.submittedAt = now; });
+      Object.values(d.packingChecks || {}).forEach(c => { c.submittedAt = now; });
+
+      ghCfg.lastSyncAt = new Date(now).toISOString();
+      ghCfg.lastSyncAction = 'Zuarbeit an Reiseleiter gesendet';
+      saveGhCfg();
+      saveAppData();
+      renderAll();
+
+      setSyncLog('✅ Deine Änderungen wurden sicher ins Zuarbeits-Postfach gesendet! Der Reiseleiter kann sie jetzt im ReiseCockpit übernehmen.', false);
+      showToast('📤 Änderungen an Reiseleiter gesendet ✓');
+    } catch (err) {
+      setSyncLog(`❌ Senden fehlgeschlagen: ${err.message}`, true);
+      showToast(`❌ ${err.message}`);
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  // --- Belegfoto komprimieren (max 1280px JPEG wie ReiseCockpit) ---
+  function compressImageFile(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onerror = () => reject(new Error('Foto konnte nicht gelesen werden.'));
+      reader.onload = () => {
+        const img = new Image();
+        img.onerror = () => reject(new Error('Ungültiges Bildformat.'));
+        img.onload = () => {
+          const maxDim = 1280;
+          let w = img.width, h = img.height;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          resolve({ dataUrl, fileName: (file.name || 'Beleg.jpg').replace(/\.[^.]+$/, '') + '.jpg', sizeBytes: dataUrl.length });
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    });
+  }
+
+  async function handleReceiptFileInput(file) {
+    if (!file) return;
+    try {
+      const res = await compressImageFile(file);
+      const id = makeId('rcpt_cl');
+      const rec = { id, dataUrl: res.dataUrl, fileName: res.fileName, ocrText: '', sizeBytes: res.sizeBytes, createdAt: Date.now() };
+      await idbStorePut('receipts', rec);
+      ui.expReceiptId = id;
+      ui.expReceiptName = rec.fileName;
+      ui.expReceiptDataUrl = rec.dataUrl;
+      renderExpenseReceiptPreview();
+      showToast('📸 Belegfoto angehängt ✓');
+    } catch (err) {
+      showToast(`❌ ${err.message}`);
+    }
+  }
+
+  // --- Rendering ---
+  function applyTheme() {
+    const dark = appData.theme === 'dark';
+    document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
+    const btn = document.getElementById('btn-theme');
+    if (btn) btn.textContent = dark ? '☀️' : '🌙';
+  }
+
+  function renderAll() {
+    applyTheme();
+    const st = getEffectiveState();
+    const me = appData.identity;
+    const counts = countUnsentChanges();
+
+    // Header
+    const sub = document.getElementById('header-sub');
+    if (st && me) {
+      sub.textContent = `${st.tripName || 'Meine Reise'} · 👤 ${me}`;
+    } else if (isGhConfigured()) {
+      sub.textContent = 'Verbunden – bitte Teilnehmer wählen';
+    } else {
+      sub.textContent = 'Nicht eingerichtet – bitte Einrichtungslink übernehmen';
+    }
+
+    // Pending bar
+    const pBar = document.getElementById('pending-sync-bar');
+    const pTxt = document.getElementById('pending-sync-text');
+    if (counts.unsent > 0 && me) {
+      pBar.classList.remove('hidden');
+      pTxt.textContent = `📤 ${counts.unsent} ungesendete Änderung${counts.unsent === 1 ? '' : 'en'} bereit zum Senden`;
+    } else {
+      pBar.classList.add('hidden');
+    }
+
+    // Nav Badges
+    const bExp = document.getElementById('nav-badge-expenses');
+    const unsentExp = Object.values(appData.localDraft?.expenses?.upserts || {}).filter(u => !u.submittedAt || u.updatedAt > u.submittedAt).length
+      + Object.values(appData.localDraft?.expenses?.deletes || {}).filter(x => !x.submittedAt || x.deletedAt > x.submittedAt).length;
+    bExp.textContent = String(unsentExp);
+    bExp.classList.toggle('hidden', unsentExp === 0);
+
+    const openTasksCount = st && me ? countMyOpenTasks(st, me) : 0;
+    const bTrip = document.getElementById('nav-badge-trip');
+    bTrip.textContent = String(openTasksCount);
+    bTrip.classList.toggle('hidden', openTasksCount === 0);
+
+    const profUnsent = Boolean(appData.localDraft?.profile && (!appData.localDraft.profile.submittedAt || appData.localDraft.profile.updatedAt > appData.localDraft.profile.submittedAt));
+    document.getElementById('nav-badge-profile').classList.toggle('hidden', !profUnsent && isGhConfigured());
+
+    renderHome(st, me);
+    renderExpensesTab(st, me);
+    renderTripTab(st, me);
+    renderProfileAndSyncTab(st, me);
+  }
+
+  function countMyOpenTasks(st, me) {
+    const openShop = (st.shoppingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__')).length;
+    const openPack = (st.packingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__')).length;
+    return openShop + openPack;
+  }
+
+  function checkMyIdExpiryWarning(st, me) {
+    const trv = st?.travelPlan?.participantTravel?.[me];
+    const validUntil = trv?.idValidUntil || '';
+    if (!validUntil) return '';
+    const refEnd = st?.tripMeta?.endDate || st?.tripMeta?.startDate || todayISO();
+    if (validUntil < todayISO()) {
+      return `⚠️ Dein hinterlegter Ausweis (${trv.idType || 'Ausweis'}) ist bereits seit ${formatDateDE(validUntil)} abgelaufen!`;
+    }
+    if (refEnd && validUntil < refEnd) {
+      return `⚠️ Dein Ausweis (${trv.idType || 'Ausweis'}) läuft am ${formatDateDE(validUntil)} ab – noch vor Reiseende (${formatDateDE(refEnd)})!`;
+    }
+    return '';
+  }
+
+  function renderHome(st, me) {
+    const setupNotice = document.getElementById('home-setup-notice');
+    const tripCard = document.getElementById('home-trip-card');
+    const setCard = document.getElementById('home-settlement-card');
+    const taskCard = document.getElementById('home-tasks-card');
+    const warnBox = document.getElementById('home-warnings');
+
+    const ready = Boolean(st && me);
+    setupNotice.classList.toggle('hidden', ready);
+    tripCard.classList.toggle('hidden', !ready);
+    setCard.classList.toggle('hidden', !ready);
+    taskCard.classList.toggle('hidden', !ready);
+    warnBox.innerHTML = '';
+    if (!ready) return;
+
+    // Warnung Ausweis
+    const expiryMsg = checkMyIdExpiryWarning(st, me);
+    if (expiryMsg) {
+      warnBox.innerHTML = `<div class="banner err">${escapeHtml(expiryMsg)} <button type="button" class="btn btn-secondary btn-xs" style="margin-left:6px;" data-action="switch-tab" data-tab="profile">Daten prüfen</button></div>`;
+    }
+
+    // Trip Card
+    document.getElementById('home-trip-name').textContent = st.tripName || 'Meine Reise';
+    const metaParts = [];
+    if (st.travelPlan?.destination) metaParts.push(`📍 ${st.travelPlan.destination}`);
+    if (st.tripMeta?.startDate) {
+      metaParts.push(`📅 ${formatDateDE(st.tripMeta.startDate)}${st.tripMeta.endDate ? ' – ' + formatDateDE(st.tripMeta.endDate) : ''}`);
+    }
+    if (st.tourLeader) metaParts.push(`👑 Reiseleiter: ${st.tourLeader}`);
+    document.getElementById('home-trip-meta').textContent = metaParts.join(' · ') || `${(st.participants || []).length} Teilnehmer`;
+    document.getElementById('home-identity-badge').textContent = `👤 ${me}`;
+
+    const counts = countUnsentChanges();
+    const syncParts = [];
+    if (ghCfg.lastSyncAt) {
+      syncParts.push(`Letzter Sync: ${new Date(ghCfg.lastSyncAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' })} (${ghCfg.lastSyncAction || 'OK'})`);
+    }
+    if (counts.unsent > 0) syncParts.push(`⏳ ${counts.unsent} ungesendet`);
+    if (counts.submittedWaiting > 0) syncParts.push(`📤 ${counts.submittedWaiting} wartet auf Übernahme im Cockpit`);
+    document.getElementById('home-sync-status').textContent = syncParts.join(' · ') || 'Verbunden mit Cloud';
+
+    // Settlement Card
+    const settlement = calculateSettlement(st);
+    const bal = settlement.balances[me] || { tripShare: 0, sharedShare: 0, groupShare: 0, individualShare: 0, personalCost: 0, paidTotal: 0, depositPaid: 0, settledPaid: 0, settledReceived: 0, openBalance: 0 };
+    const openBal = bal.openBalance;
+    const badgeEl = document.getElementById('home-balance-badge');
+    if (openBal > 0.005) {
+      badgeEl.className = 'badge badge-ok';
+      badgeEl.textContent = `+${formatCurrency(openBal)} Guthaben`;
+    } else if (openBal < -0.005) {
+      badgeEl.className = 'badge badge-danger';
+      badgeEl.textContent = `${formatCurrency(openBal)} offen`;
+    } else {
+      badgeEl.className = 'badge badge-ok';
+      badgeEl.textContent = '0,00 € ausgeglichen ✓';
+    }
+
+    const balClass = openBal > 0.005 ? 'pos' : (openBal < -0.005 ? 'neg' : '');
+    document.getElementById('home-settlement-kpis').innerHTML = `
+      <div class="kpi-box">
+        <div class="kpi-label">Mein Kostenanteil</div>
+        <div class="kpi-value">${formatCurrency(bal.tripShare)}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Selbst ausgelegt</div>
+        <div class="kpi-value">${formatCurrency(bal.paidTotal)}</div>
+      </div>
+      <div class="kpi-box">
+        <div class="kpi-label">Meine Anzahlungen</div>
+        <div class="kpi-value">${formatCurrency(bal.depositPaid)}</div>
+      </div>
+      <div class="kpi-box ${balClass}">
+        <div class="kpi-label">${openBal > 0.005 ? 'Du bekommst zurück' : (openBal < -0.005 ? 'Du zahlst noch' : 'Offener Saldo')}</div>
+        <div class="kpi-value">${openBal > 0.005 ? '+' : ''}${formatCurrency(openBal)}</div>
+      </div>
+    `;
+
+    const myOpenTransfers = settlement.transfers.filter(t => t.from === me || t.to === me);
+    const mySettled = settlement.settledTransfers.filter(t => t.from === me || t.to === me);
+    const myDeposits = (st.deposits || []).filter(d => d.participant === me);
+    const myCautions = (st.cautions || []).filter(c => c.payer === me || c.liabilityMode === 'ALL' || (Array.isArray(c.beneficiaries) && c.beneficiaries.includes(me)));
+
+    let detHtml = '';
+    if (myOpenTransfers.length > 0) {
+      detHtml += `<div class="section-label">Offene Ausgleichszahlungen</div>`;
+      myOpenTransfers.forEach(t => {
+        const isPay = t.from === me;
+        detHtml += `
+          <div class="item-card" style="padding:8px 10px;">
+            <div class="flex-between">
+              <span>${isPay ? `➡️ Du zahlst an <strong>${escapeHtml(t.to)}</strong>` : `⬅️ <strong>${escapeHtml(t.from)}</strong> zahlt an dich`}</span>
+              <strong style="color:${isPay ? 'var(--danger)' : 'var(--success)'};">${formatCurrency(t.amount)}</strong>
+            </div>
+            <div class="muted-xs">${escapeHtml(t.label)}</div>
+          </div>
+        `;
+      });
+    } else {
+      detHtml += `<div class="banner ok" style="margin-bottom:8px;">✅ Aktuell keine offenen Ausgleichszahlungen für dich!</div>`;
+    }
+
+    detHtml += `
+      <details class="acc">
+        <summary>📊 Kosten-Aufschlüsselung, Anzahlungen &amp; Kautionen</summary>
+        <div class="mt-sm" style="font-size:13px;">
+          <div>👥 Gemeinschaftsanteil: <strong>${formatCurrency(bal.sharedShare)}</strong></div>
+          <div>🚗 Kleingruppen-Anteil: <strong>${formatCurrency(bal.groupShare)}</strong></div>
+          <div>🎯 Direkte Auslagen für mich: <strong>${formatCurrency(bal.individualShare)}</strong></div>
+          ${bal.personalCost > 0.005 ? `<div>🙋 Nur für mich (Eigenausgaben): <strong>${formatCurrency(bal.personalCost)}</strong></div>` : ''}
+          ${myDeposits.length > 0 ? `<div class="mt-sm"><strong>💵 Meine verbuchten Anzahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myDeposits.map(d => `<li>${formatDateDE(d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
+          ${mySettled.length > 0 ? `<div class="mt-sm"><strong>✅ Bereits beglichene Ausgleichszahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${mySettled.map(s => `<li>${escapeHtml(s.from)} → ${escapeHtml(s.to)}: ${formatCurrency(s.amount)}${s.paidAt ? ' (' + formatDateDE(s.paidAt) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
+          ${myCautions.length > 0 ? `<div class="mt-sm"><strong>🛡️ Mich betreffende Kautionen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myCautions.map(c => `<li>${escapeHtml(c.title || c.category || 'Kaution')}: ${formatCurrency(c.amount)} (hinterlegt von ${escapeHtml(c.payer)}, Status: ${c.status === 'returned' ? 'Zurückerhalten' : (c.status === 'retained' ? 'Einbehalten' : 'Hinterlegt')})</li>`).join('')}</ul></div>` : ''}
+        </div>
+      </details>
+    `;
+    document.getElementById('home-settlement-details').innerHTML = detHtml;
+
+    // Tasks Summary
+    const openShop = (st.shoppingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__'));
+    const openPack = (st.packingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__'));
+    const myMeals = (st.mealPlan || []).filter(m => (!m.skipBreakfast && (m.breakfastCooks || []).includes(me)) || (!m.skipDinner && (m.dinnerCooks || []).includes(me)));
+    const lines = [];
+    if (openShop.length) lines.push(`🛒 <strong>${openShop.length}</strong> offene Einkaufspunkt${openShop.length === 1 ? '' : 'e'}`);
+    if (openPack.length) lines.push(`🎒 <strong>${openPack.length}</strong> offene Packpunkt${openPack.length === 1 ? '' : 'e'}`);
+    if (myMeals.length) lines.push(`🍳 <strong>${myMeals.length}</strong> eingeteilte Küchendienst-Tag${myMeals.length === 1 ? '' : 'e'}`);
+    document.getElementById('home-tasks-summary').innerHTML = lines.length
+      ? lines.join('<br>')
+      : '✅ Alles erledigt – aktuell keine offenen Punkte!';
+  }
+
+  // --- TAB 2: EIGENE AUSGABEN ---
+  function renderExpensesTab(st, me) {
+    document.getElementById('exp-payer-badge').textContent = me ? `👤 Zahler: ${me}` : '👤 Zahler: –';
+    if (!st || !me) {
+      document.getElementById('my-expenses-list').innerHTML = '<div class="muted-sm">Bitte zuerst verbinden und deinen Namen auswählen.</div>';
+      return;
+    }
+
+    // Währung-Dropdown
+    const curSel = document.getElementById('exp-currency');
+    const prevCur = curSel.value || 'EUR';
+    const fc = st.currencySettings?.foreignCurrency || '';
+    const rate = Number(st.currencySettings?.ratePerEur || 1);
+    const curOpts = [`<option value="EUR">EUR (€)</option>`];
+    if (fc && fc !== 'EUR' && rate > 0) {
+      curOpts.push(`<option value="${escapeHtml(fc)}">${escapeHtml(fc)} (1 € = ${rate} ${escapeHtml(fc)})</option>`);
+    }
+    curSel.innerHTML = curOpts.join('');
+    curSel.value = (prevCur === fc && fc) ? fc : 'EUR';
+
+    // Mode Pills
+    document.querySelectorAll('#exp-mode-pills .pill-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.mode === ui.expMode);
+    });
+    document.getElementById('exp-direct-claim-wrap').classList.toggle('hidden', ui.expMode !== 'ALL');
+    document.getElementById('exp-group-wrap').classList.toggle('hidden', ui.expMode !== 'GROUP');
+    document.getElementById('exp-individual-wrap').classList.toggle('hidden', ui.expMode !== 'INDIVIDUAL');
+    document.getElementById('exp-split-type-wrap').classList.toggle('hidden', ui.expMode === 'PERSONAL');
+
+    // Kleingruppen & Beteiligte
+    const participants = st.participants || [];
+    if (ui.expMode === 'GROUP') {
+      const sgs = st.subgroups || [];
+      const sgBtns = sgs.map(sg =>
+        `<button type="button" class="pill-btn ${ui.expSubgroupId === sg.id ? 'active' : ''}" data-action="exp-select-subgroup" data-id="${escapeHtml(sg.id)}">${escapeHtml(sg.icon || '🚗')} ${escapeHtml(sg.name)}</button>`
+      );
+      sgBtns.push(`<button type="button" class="pill-btn ${ui.expSubgroupId === '' ? 'active' : ''}" data-action="exp-select-subgroup" data-id="">✏️ Eigene Auswahl</button>`);
+      document.getElementById('exp-subgroup-pills').innerHTML = sgBtns.join('');
+      if (!ui.expBeneficiaries.includes(me)) ui.expBeneficiaries = Array.from(new Set([me, ...ui.expBeneficiaries]));
+      document.getElementById('exp-beneficiaries-pills').innerHTML = participants.map(p => {
+        const active = ui.expBeneficiaries.includes(p);
+        const locked = p === me;
+        return `<button type="button" class="pill-btn ${active ? 'active' : ''}" data-action="exp-toggle-ben" data-name="${escapeHtml(p)}" ${locked ? 'disabled title="Du bist als Zahler immer Mitglied der Kleingruppe"' : ''}>${escapeHtml(p)}${locked ? ' (Du)' : ''}</button>`;
+      }).join('');
+    } else if (ui.expMode === 'INDIVIDUAL') {
+      const others = participants.filter(p => p !== me);
+      document.getElementById('exp-individual-pills').innerHTML = others.map(p => {
+        const active = ui.expBeneficiaries.includes(p);
+        return `<button type="button" class="pill-btn ${active ? 'active' : ''}" data-action="exp-toggle-ben" data-name="${escapeHtml(p)}">${escapeHtml(p)}</button>`;
+      }).join('') || '<span class="muted-xs">Keine weiteren Teilnehmer vorhanden.</span>';
+    }
+
+    // Split Type
+    document.querySelectorAll('#exp-split-type-pills .pill-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.split === ui.expSplitType);
+    });
+    renderSplitCustomInputs(st);
+
+    // Kategorien
+    const cats = (st.categories && st.categories.length) ? st.categories : DEFAULT_CATEGORIES;
+    if (!cats.some(c => c.id === ui.expCategory)) ui.expCategory = cats[0].id;
+    document.getElementById('exp-category-pills').innerHTML = cats.map(c =>
+      `<button type="button" class="pill-btn ${ui.expCategory === c.id ? 'active' : ''}" data-action="exp-select-cat" data-cat="${escapeHtml(c.id)}">${escapeHtml(c.icon || '📦')} ${escapeHtml(c.label || c.id)}</button>`
+    ).join('');
+
+    const dateInp = document.getElementById('exp-date');
+    if (dateInp && !dateInp.value) dateInp.value = todayISO();
+
+    renderExpenseLivePreview(st);
+    renderExpenseReceiptPreview();
+
+    // Meine Ausgabenliste
+    const myExps = (st.expenses || []).filter(e => e.payer === me)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    const sum = myExps.reduce((s, e) => s + Number(e.amount || 0), 0);
+    document.getElementById('my-expenses-count').textContent = String(myExps.length);
+    document.getElementById('my-expenses-sum').textContent = formatCurrency(sum);
+
+    const listEl = document.getElementById('my-expenses-list');
+    if (myExps.length === 0) {
+      listEl.innerHTML = '<div class="muted-sm">Du hast bisher noch keine eigenen Ausgaben erfasst.</div>';
+      return;
+    }
+
+    const upserts = appData.localDraft?.expenses?.upserts || {};
+    listEl.innerHTML = myExps.map(e => {
+      const info = getExpenseSplitInfo(e, st);
+      const u = upserts[e.id];
+      let statusBadge = '<span class="badge badge-ok">✅ Im Cockpit übernommen</span>';
+      if (u) {
+        if (!u.submittedAt || u.updatedAt > u.submittedAt) {
+          statusBadge = '<span class="badge badge-warn">⏳ Lokal (noch senden)</span>';
+        } else {
+          statusBadge = '<span class="badge badge-info">📤 An Reiseleiter gesendet</span>';
+        }
+      }
+      const modeLbl = info.mode === 'ALL'
+        ? (info.directClaim ? '📌 Alle (direkt)' : '👥 Alle gemeinsam')
+        : (info.mode === 'GROUP' ? `${info.subgroupIcon} ${info.subgroupName} (${info.beneficiaries.length})` : (info.mode === 'INDIVIDUAL' ? `🎯 Für: ${info.beneficiaries.join(', ')}` : '🙋 Nur für mich'));
+      const foreignTag = e.originalCurrency && e.originalCurrency !== 'EUR'
+        ? ` <span class="muted-xs">(${Number(e.originalAmount || 0).toLocaleString('de-DE')} ${escapeHtml(e.originalCurrency)})</span>` : '';
+
+      return `
+        <div class="item-card">
+          <div class="flex-between mb-xs">
+            <strong>${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' · ' + escapeHtml(e.note) : ''}</strong>
+            <strong>${formatCurrency(e.amount)}${foreignTag}</strong>
+          </div>
+          <div class="flex-between mb-xs">
+            <span class="muted-xs">📅 ${formatDateDE(e.date)} · ${escapeHtml(modeLbl)}</span>
+            ${statusBadge}
+          </div>
+          <div class="flex-row" style="justify-content:flex-end;">
+            ${e.receiptId ? `<button type="button" class="btn btn-secondary btn-xs" data-action="view-receipt" data-id="${escapeHtml(e.receiptId)}">📸 Beleg</button>` : ''}
+            <button type="button" class="btn btn-secondary btn-xs" data-action="exp-edit" data-id="${escapeHtml(e.id)}">✏️ Bearbeiten</button>
+            <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="exp-delete" data-id="${escapeHtml(e.id)}">🗑️</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function getCurrentExpBeneficiaries(st) {
+    if (!st) return [];
+    if (ui.expMode === 'ALL') return [...(st.participants || [])];
+    if (ui.expMode === 'PERSONAL') return appData.identity ? [appData.identity] : [];
+    return [...ui.expBeneficiaries];
+  }
+
+  function renderSplitCustomInputs(st) {
+    const box = document.getElementById('exp-split-custom-box');
+    if (ui.expMode === 'PERSONAL' || ui.expSplitType === 'EQUAL') {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    const members = getCurrentExpBeneficiaries(st);
+    box.classList.remove('hidden');
+    if (members.length === 0) {
+      box.innerHTML = '<div class="muted-xs mt-sm">Bitte zuerst Beteiligte wählen.</div>';
+      return;
+    }
+    const isW = ui.expSplitType === 'WEIGHTS';
+    const rows = members.map(m => {
+      const def = isW ? (st.participantWeights?.[m] ?? 1) : '';
+      const val = ui.expSplitValues[m] !== undefined ? ui.expSplitValues[m] : def;
+      return `
+        <div class="split-input-row">
+          <span>${escapeHtml(m)}</span>
+          <input type="text" inputmode="decimal" data-split-member="${escapeHtml(m)}" value="${escapeHtml(String(val))}" placeholder="${isW ? '1' : '0,00'}">
+        </div>
+      `;
+    }).join('');
+    box.innerHTML = `<div class="split-inputs-grid">${rows}</div>`;
+  }
+
+  function renderExpenseLivePreview(st) {
+    const el = document.getElementById('exp-live-preview');
+    const raw = parseGermanAmount(document.getElementById('exp-amount')?.value || '');
+    if (Number.isNaN(raw)) { el.textContent = ''; return; }
+    const cur = document.getElementById('exp-currency')?.value || 'EUR';
+    const rate = Number(st?.currencySettings?.ratePerEur || 1);
+    const eur = (cur !== 'EUR' && rate > 0) ? (raw / rate) : raw;
+    const bens = getCurrentExpBeneficiaries(st);
+    const parts = [];
+    if (cur !== 'EUR' && rate > 0) parts.push(`≈ ${formatCurrency(eur)}`);
+    if (ui.expMode !== 'PERSONAL' && ui.expSplitType === 'EQUAL' && bens.length > 0) {
+      parts.push(`${formatCurrency(eur / bens.length)} pro Person (${bens.length})`);
+    }
+    el.textContent = parts.join(' · ');
+  }
+
+  function renderExpenseReceiptPreview() {
+    const box = document.getElementById('exp-receipt-preview');
+    if (!ui.expReceiptId) {
+      box.classList.add('hidden');
+      box.innerHTML = '';
+      return;
+    }
+    box.classList.remove('hidden');
+    box.innerHTML = `
+      <div class="receipt-preview-box">
+        ${ui.expReceiptDataUrl ? `<img class="receipt-thumb" src="${ui.expReceiptDataUrl}" alt="Beleg">` : '<span>📸</span>'}
+        <div style="flex:1; min-width:0;">
+          <div class="fw-bold" style="font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ui.expReceiptName || 'Beleg.jpg')}</div>
+          <div class="muted-xs">Belegfoto angehängt</div>
+        </div>
+        <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="exp-remove-receipt">✕ Entfernen</button>
+      </div>
+    `;
+  }
+
+  function resetExpenseForm() {
+    document.getElementById('exp-edit-id').value = '';
+    document.getElementById('exp-form-title').textContent = '➕ Eigene Ausgabe erfassen';
+    document.getElementById('exp-submit-btn').textContent = '💾 Ausgabe speichern';
+    document.getElementById('exp-cancel-edit-btn').classList.add('hidden');
+    document.getElementById('exp-amount').value = '';
+    document.getElementById('exp-note').value = '';
+    document.getElementById('exp-date').value = todayISO();
+    document.getElementById('exp-direct-claim').checked = false;
+    ui.expMode = 'ALL';
+    ui.expSubgroupId = '';
+    ui.expBeneficiaries = [];
+    ui.expSplitType = 'EQUAL';
+    ui.expSplitValues = {};
+    ui.expReceiptId = '';
+    ui.expReceiptName = '';
+    ui.expReceiptDataUrl = '';
+    renderAll();
+  }
+
+  function handleExpenseSubmit(e) {
+    e.preventDefault();
+    const st = getEffectiveState();
+    const me = appData.identity;
+    if (!st || !me) { showToast('Bitte zuerst einrichten und Namen wählen.'); return; }
+
+    const rawVal = parseGermanAmount(document.getElementById('exp-amount').value);
+    if (Number.isNaN(rawVal) || Math.abs(rawVal) < 0.01) {
+      showToast('Bitte einen gültigen Betrag ungleich 0 eingeben.');
+      return;
+    }
+    const cur = document.getElementById('exp-currency').value || 'EUR';
+    const rate = Number(st.currencySettings?.ratePerEur || 1);
+    const isForeign = cur !== 'EUR' && rate > 0;
+    const roundedEur = Math.round((isForeign ? (rawVal / rate) : rawVal) * 100) / 100;
+
+    let beneficiaries = getCurrentExpBeneficiaries(st);
+    if (ui.expMode === 'GROUP') {
+      if (!beneficiaries.includes(me)) beneficiaries.unshift(me);
+      if (beneficiaries.length < 2) { showToast('Bitte mindestens 2 Mitglieder für die Kleingruppe wählen.'); return; }
+    } else if (ui.expMode === 'INDIVIDUAL') {
+      beneficiaries = beneficiaries.filter(b => b !== me);
+      if (beneficiaries.length < 1) { showToast('Bitte mindestens eine Person für die Auslage wählen.'); return; }
+    }
+
+    let splitValues = null;
+    if (ui.expMode !== 'PERSONAL' && ui.expSplitType !== 'EQUAL') {
+      splitValues = {};
+      document.querySelectorAll('#exp-split-custom-box input[data-split-member]').forEach(inp => {
+        const m = inp.dataset.splitMember;
+        const v = parseGermanAmount(inp.value);
+        splitValues[m] = Number.isNaN(v) ? 0 : Math.round(v * 100) / 100;
+      });
+      if (ui.expSplitType === 'WEIGHTS') {
+        const tw = Object.values(splitValues).reduce((a, b) => a + b, 0);
+        if (tw <= 1e-6) { showToast('Bitte mindestens ein Gewicht > 0 angeben.'); return; }
+      } else if (ui.expSplitType === 'EXACT') {
+        const se = Object.values(splitValues).reduce((a, b) => a + b, 0);
+        const diff = Math.round((roundedEur - se) * 100) / 100;
+        if (Math.abs(diff) > 0.02) {
+          showToast(`Exakte Beträge ergeben ${formatCurrency(se)} statt ${formatCurrency(roundedEur)}.`);
+          return;
+        }
+      }
+    }
+
+    const sg = ui.expMode === 'GROUP' ? (st.subgroups || []).find(s => s.id === ui.expSubgroupId) : null;
+    const editId = document.getElementById('exp-edit-id').value;
+    const id = editId || makeId('exp_cl');
+    const now = Date.now();
+    const expObj = {
+      id,
+      payer: me,
+      splitMode: ui.expMode,
+      splitType: ui.expMode === 'PERSONAL' ? 'EQUAL' : ui.expSplitType,
+      ...(splitValues ? { splitValues } : {}),
+      directClaim: ui.expMode === 'ALL' ? Boolean(document.getElementById('exp-direct-claim').checked) : false,
+      subgroupId: sg ? sg.id : '',
+      subgroupName: sg ? sg.name : (ui.expMode === 'GROUP' ? 'Kleingruppe' : ''),
+      subgroupIcon: sg ? (sg.icon || '🚗') : (ui.expMode === 'GROUP' ? '🚗' : ''),
+      beneficiaries,
+      target: ui.expMode === 'INDIVIDUAL' && beneficiaries.length === 1 ? beneficiaries[0] : 'ALL',
+      amount: roundedEur,
+      date: document.getElementById('exp-date').value || todayISO(),
+      category: ui.expCategory,
+      note: (document.getElementById('exp-note').value || '').trim(),
+      ...(isForeign ? { originalCurrency: cur, originalAmount: Math.round(rawVal * 100) / 100, exchangeRate: rate } : {}),
+      ...(ui.expReceiptId ? { receiptId: ui.expReceiptId, receiptName: ui.expReceiptName || 'Beleg.jpg' } : {}),
+      createdAt: editId ? (st.expenses.find(x => x.id === editId)?.createdAt || now) : now
+    };
+
+    appData.localDraft.expenses.upserts[id] = { id, updatedAt: now, expense: expObj, submittedAt: null };
+    if (appData.localDraft.expenses.deletes[id]) delete appData.localDraft.expenses.deletes[id];
+    saveAppData();
+    resetExpenseForm();
+    showToast(editId ? '✏️ Ausgabe aktualisiert – zum Übermitteln „Änderungen senden“ tippen' : '💾 Ausgabe lokal gespeichert – bereit zum Senden ✓');
+  }
+
+  async function startEditExpense(id) {
+    const st = getEffectiveState();
+    const e = (st?.expenses || []).find(x => x.id === id && x.payer === appData.identity);
+    if (!e) return;
+    const info = getExpenseSplitInfo(e, st);
+    document.getElementById('exp-edit-id').value = e.id;
+    document.getElementById('exp-form-title').textContent = '✏️ Eigene Ausgabe bearbeiten';
+    document.getElementById('exp-submit-btn').textContent = '💾 Änderungen speichern';
+    document.getElementById('exp-cancel-edit-btn').classList.remove('hidden');
+
+    ui.expMode = info.mode;
+    ui.expSubgroupId = info.subgroupId || '';
+    ui.expBeneficiaries = [...info.beneficiaries];
+    ui.expSplitType = e.splitType || 'EQUAL';
+    ui.expSplitValues = e.splitValues ? clone(e.splitValues) : {};
+    ui.expCategory = e.category || DEFAULT_CATEGORIES[0].id;
+    ui.expReceiptId = e.receiptId || '';
+    ui.expReceiptName = e.receiptName || '';
+    ui.expReceiptDataUrl = '';
+    if (e.receiptId) {
+      const rec = await idbStoreGet('receipts', e.receiptId);
+      if (rec && rec.dataUrl) ui.expReceiptDataUrl = rec.dataUrl;
+    }
+
+    renderAll();
+    document.getElementById('exp-direct-claim').checked = Boolean(info.directClaim);
+    const hasForeign = e.originalCurrency && e.originalCurrency === st.currencySettings?.foreignCurrency;
+    document.getElementById('exp-currency').value = hasForeign ? e.originalCurrency : 'EUR';
+    document.getElementById('exp-amount').value = String(hasForeign ? e.originalAmount : e.amount).replace('.', ',');
+    document.getElementById('exp-date').value = e.date || todayISO();
+    document.getElementById('exp-note').value = e.note || '';
+    renderExpenseLivePreview(st);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+  }
+
+  function confirmDeleteExpense(id) {
+    const st = getEffectiveState();
+    const e = (st?.expenses || []).find(x => x.id === id && x.payer === appData.identity);
+    if (!e) return;
+    openConfirm(
+      '🗑️ Ausgabe löschen?',
+      `<p style="margin:0;">Möchtest du deine Ausgabe <strong>${formatCurrency(e.amount)}</strong> (${escapeHtml(e.category || '')}${e.note ? ' – ' + escapeHtml(e.note) : ''}) wirklich löschen?</p>`,
+      '🗑️ Löschen',
+      'btn-danger',
+      () => {
+        const existsInCloud = (appData.cloudState?.expenses || []).some(x => x.id === id);
+        delete appData.localDraft.expenses.upserts[id];
+        if (existsInCloud) {
+          appData.localDraft.expenses.deletes[id] = { deletedAt: Date.now(), submittedAt: null };
+        }
+        saveAppData();
+        renderAll();
+        showToast('🗑️ Ausgabe gelöscht (zum Übermitteln „Änderungen senden“ tippen)');
+      }
+    );
+  }
+
+  // --- TAB 3: MEINE REISE & AUFGABEN ---
+  function renderTripTab(st, me) {
+    document.querySelectorAll('#trip-subtab-pills .pill-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.sub === ui.tripSubTab);
+    });
+    ['plan', 'shopping', 'packing', 'meals', 'docs'].forEach(s => {
+      document.getElementById(`trip-sub-${s}`).classList.toggle('hidden', ui.tripSubTab !== s);
+    });
+    if (!st || !me) {
+      document.getElementById('trip-sub-plan').innerHTML = '<div class="card muted-sm">Bitte zuerst verbinden und deinen Namen auswählen.</div>';
+      return;
+    }
+
+    // 1. Anreise & Haus
+    const tp = st.travelPlan || {};
+    const acc = tp.accommodation || {};
+    const myFlights = (tp.flights || []).filter(f => !f.participants?.length || f.participants.includes(me));
+    const myCars = (tp.cars || []).filter(c => c.driver === me || (c.passengers || []).includes(me));
+    const myFerries = (tp.ferries || []).filter(f => !f.participants?.length || f.participants.includes(me));
+    const myStops = (tp.stopovers || []).filter(s => !s.participants?.length || s.participants.includes(me));
+    const dirLabel = d => d === 'return' ? '🔙 Rückreise' : (d === 'transfer' ? '🔀 Transfer' : '➡️ Hinreise');
+
+    let planHtml = '';
+    if (acc.name || acc.street || tp.destination || tp.meetingPoint || tp.generalNotes) {
+      const addr = [acc.street, acc.zipCity, acc.country].filter(Boolean).join(', ');
+      const mapsQ = acc.mapsQuery || addr || acc.name;
+      planHtml += `
+        <div class="card">
+          <div class="card-title">🏡 Unterkunft &amp; Ziel</div>
+          ${acc.name ? `<div class="fw-bold mb-xs">${escapeHtml(acc.name)}</div>` : ''}
+          ${addr ? `<div class="muted-sm mb-xs">📍 ${escapeHtml(addr)} ${mapsQ ? `<a href="https://maps.google.com/?q=${encodeURIComponent(mapsQ)}" target="_blank" rel="noopener" style="color:var(--primary); font-weight:700;">(Karte ↗)</a>` : ''}</div>` : ''}
+          ${(acc.checkIn || acc.checkOut) ? `<div class="muted-sm mb-xs">🔑 Check-in: <strong>${escapeHtml(acc.checkIn || '–')}</strong> · Check-out: <strong>${escapeHtml(acc.checkOut || '–')}</strong></div>` : ''}
+          ${acc.bookingRef ? `<div class="muted-sm mb-xs">🔖 Buchungsnr.: <strong>${escapeHtml(acc.bookingRef)}</strong></div>` : ''}
+          ${(acc.contactName || acc.contactPhone) ? `<div class="muted-sm mb-xs">📞 Vor Ort: ${escapeHtml([acc.contactName, acc.contactPhone].filter(Boolean).join(' · '))}</div>` : ''}
+          ${acc.boatInfo ? `<div class="muted-sm mb-xs">🚤 Boot: ${escapeHtml(acc.boatInfo)}</div>` : ''}
+          ${acc.accessInfo ? `<div class="muted-sm mb-xs">🚪 Zugang: ${escapeHtml(acc.accessInfo)}</div>` : ''}
+          ${tp.meetingPoint ? `<div class="muted-sm mb-xs">🤝 Treffpunkt: <strong>${escapeHtml(tp.meetingPoint)}</strong></div>` : ''}
+          ${(acc.notes || tp.generalNotes) ? `<div class="banner" style="margin:8px 0 0;">${escapeHtml([acc.notes, tp.generalNotes].filter(Boolean).join('\n'))}</div>` : ''}
+        </div>
+      `;
+    }
+
+    if (myFlights.length) {
+      planHtml += `<div class="card"><div class="card-title">✈️ Meine Flüge (${myFlights.length})</div>` + myFlights.map(f => `
+        <div class="item-card">
+          <div class="flex-between">
+            <strong>${dirLabel(f.direction)} · ${escapeHtml(f.airline || '')} ${escapeHtml(f.flightNumber || '')}</strong>
+            ${f.bookingRef ? `<span class="badge badge-info">${escapeHtml(f.bookingRef)}</span>` : ''}
+          </div>
+          <div class="mt-sm" style="font-size:13.5px;">
+            🛫 <strong>${escapeHtml(f.departureAirport || '?')}</strong> ${formatDateDE(f.departureDate)} ${escapeHtml(f.departureTime || '')}
+            → 🛬 <strong>${escapeHtml(f.arrivalAirport || '?')}</strong> ${formatDateDE(f.arrivalDate)} ${escapeHtml(f.arrivalTime || '')}
+          </div>
+          ${(f.boardingTime || f.gate || f.baggageInfo) ? `<div class="muted-xs mt-sm">${[f.boardingTime ? 'Boarding: ' + f.boardingTime : '', f.gate ? 'Gate: ' + f.gate : '', f.baggageInfo ? 'Gepäck: ' + f.baggageInfo : ''].filter(Boolean).join(' · ')}</div>` : ''}
+          ${f.note ? `<div class="muted-xs mt-sm">ℹ️ ${escapeHtml(f.note)}</div>` : ''}
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    if (myCars.length) {
+      planHtml += `<div class="card"><div class="card-title">🚗 Mein Auto / Fahrgemeinschaft</div>` + myCars.map(c => `
+        <div class="item-card">
+          <div class="flex-between">
+            <strong>${escapeHtml(c.label || 'Fahrzeug')} ${c.licensePlate ? '(' + escapeHtml(c.licensePlate) + ')' : ''}</strong>
+            <span class="badge ${c.driver === me ? 'badge-ok' : 'badge-info'}">${c.driver === me ? '🚘 Du bist Fahrer' : '💺 Mitfahrer'}</span>
+          </div>
+          <div class="muted-sm mt-sm">Fahrer: <strong>${escapeHtml(c.driver || '–')}</strong> · Mitfahrer: ${escapeHtml((c.passengers || []).join(', ') || '–')}</div>
+          ${c.roofBox ? `<div class="muted-xs">📦 Dachbox/Anhänger: ${escapeHtml(c.roofBox)}</div>` : ''}
+          ${c.note ? `<div class="muted-xs">ℹ️ ${escapeHtml(c.note)}</div>` : ''}
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    if (myFerries.length) {
+      planHtml += `<div class="card"><div class="card-title">⛴️ Meine Fähren (${myFerries.length})</div>` + myFerries.map(f => `
+        <div class="item-card">
+          <div class="flex-between">
+            <strong>${dirLabel(f.direction)} · ${escapeHtml(f.company || 'Fähre')}</strong>
+            ${f.bookingRef ? `<span class="badge badge-info">${escapeHtml(f.bookingRef)}</span>` : ''}
+          </div>
+          <div class="mt-sm" style="font-size:13.5px;">${escapeHtml(f.routeFrom || '?')} → ${escapeHtml(f.routeTo || '?')}</div>
+          <div class="muted-xs">${formatDateDE(f.departureDate)} · Check-in: ${escapeHtml(f.checkinTime || '–')} · Abfahrt: ${escapeHtml(f.departureTime || '–')} · Ankunft: ${escapeHtml(f.arrivalTime || '–')}</div>
+          ${(f.cabinInfo || f.vehicleInfo) ? `<div class="muted-xs">${[f.cabinInfo ? '🛏️ ' + f.cabinInfo : '', f.vehicleInfo ? '🚗 ' + f.vehicleInfo : ''].filter(Boolean).join(' · ')}</div>` : ''}
+          ${f.note ? `<div class="muted-xs">ℹ️ ${escapeHtml(f.note)}</div>` : ''}
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    if (myStops.length) {
+      planHtml += `<div class="card"><div class="card-title">🏨 Meine Zwischenstopps</div>` + myStops.map(s => `
+        <div class="item-card">
+          <strong>${dirLabel(s.direction)} · ${escapeHtml(s.name || 'Zwischenstopp')}</strong>
+          ${s.address ? `<div class="muted-xs">📍 ${escapeHtml(s.address)}</div>` : ''}
+          <div class="muted-xs">Check-in: ${formatDateDE(s.checkInDate)} ${escapeHtml(s.checkInTime || '')} · Check-out: ${formatDateDE(s.checkOutDate)} ${escapeHtml(s.checkOutTime || '')}</div>
+          ${s.bookingRef ? `<div class="muted-xs">🔖 ${escapeHtml(s.bookingRef)}</div>` : ''}
+        </div>
+      `).join('') + `</div>`;
+    }
+
+    if (!planHtml) planHtml = '<div class="card muted-sm">Der Reiseleiter hat dir bisher noch keine Reise-/Anreisedaten zugeordnet.</div>';
+    document.getElementById('trip-sub-plan').innerHTML = planHtml;
+
+    // 2. Einkaufsliste
+    const allShop = st.shoppingList || [];
+    const myShop = allShop.filter(i => i.assignee === me || i.assignee === '__ALL__');
+    const visibleShop = ui.showAllShopping ? allShop : myShop;
+    document.getElementById('trip-sub-shopping').innerHTML = `
+      <div class="card">
+        <div class="card-title">
+          <span>🛒 ${ui.showAllShopping ? 'Gesamte Einkaufsliste' : 'Meine Einkaufsliste'} (${visibleShop.filter(i => !i.done).length} offen)</span>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-shopping">${ui.showAllShopping ? 'Nur meine' : 'Alle anzeigen'}</button>
+        </div>
+        <p class="muted-xs" style="margin-top:0;">Hake deine erledigten Punkte einfach ab – beim nächsten <strong>📤 Änderungen senden</strong> übernimmt der Reiseleiter deinen Status.</p>
+        ${visibleShop.length === 0 ? '<div class="muted-sm">Keine Einkäufe zugeordnet.</div>' : visibleShop.map(item => {
+          const canCheck = item.assignee === me || item.assignee === '__ALL__';
+          const who = item.assignee === '__ALL__' ? '👥 Alle' : (item.assignee || 'Offen');
+          return `
+            <label class="check-row ${item.done ? 'done' : ''}">
+              <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-shop-done" data-id="${escapeHtml(item.id)}">
+              <div style="flex:1;">
+                <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''}</div>
+                <div class="muted-xs">${escapeHtml(who)}${item.purchaseWhere === 'norway' ? ' · 🛍️ Vor Ort kaufen' : ' · 🎒 Mitbringen'}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+              </div>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    // 3. Packliste
+    const allPack = st.packingList || [];
+    const myPack = allPack.filter(i => i.assignee === me || i.assignee === '__ALL__');
+    const visiblePack = ui.showAllPacking ? allPack : myPack;
+    const myWeight = myPack.reduce((s, i) => s + Number(i.weightKg || 0), 0);
+    document.getElementById('trip-sub-packing').innerHTML = `
+      <div class="card">
+        <div class="card-title">
+          <span>🎒 ${ui.showAllPacking ? 'Gesamte Packliste' : 'Meine Packliste'} (${visiblePack.filter(i => !i.done).length} offen)</span>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-packing">${ui.showAllPacking ? 'Nur meine' : 'Alle anzeigen'}</button>
+        </div>
+        ${myWeight > 0 ? `<div class="muted-xs mb-sm">⚖️ Mein zugeordnetes Gesamtgewicht: <strong>${myWeight.toFixed(1).replace('.', ',')} kg</strong></div>` : ''}
+        ${visiblePack.length === 0 ? '<div class="muted-sm">Keine Packpunkte zugeordnet.</div>' : visiblePack.map(item => {
+          const canCheck = item.assignee === me || item.assignee === '__ALL__';
+          const who = item.assignee === '__ALL__' ? '👥 Alle' : (item.assignee || 'Offen');
+          return `
+            <label class="check-row ${item.done ? 'done' : ''}">
+              <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-pack-done" data-id="${escapeHtml(item.id)}">
+              <div style="flex:1;">
+                <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''}</div>
+                <div class="muted-xs">${escapeHtml(who)}${item.weightKg ? ` · ⚖️ ${Number(item.weightKg).toFixed(1).replace('.', ',')} kg` : ''}${item.category ? ' · ' + escapeHtml(item.category) : ''}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+              </div>
+            </label>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    // 4. Speiseplan / Küchendienst
+    const allMeals = [...(st.mealPlan || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const myMeals = allMeals.filter(m => (!m.skipBreakfast && (m.breakfastCooks || []).includes(me)) || (!m.skipDinner && (m.dinnerCooks || []).includes(me)));
+    const visibleMeals = ui.showAllMeals ? allMeals : myMeals;
+    document.getElementById('trip-sub-meals').innerHTML = `
+      <div class="card">
+        <div class="card-title">
+          <span>🍳 ${ui.showAllMeals ? 'Gesamter Speiseplan' : 'Meine Küchendienste'} (${visibleMeals.length})</span>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-meals">${ui.showAllMeals ? 'Nur meine' : 'Alle Tage'}</button>
+        </div>
+        ${visibleMeals.length === 0 ? '<div class="muted-sm">Du bist aktuell an keinem Tag für den Küchendienst eingeteilt.</div>' : visibleMeals.map(m => {
+          const isB = !m.skipBreakfast && (m.breakfastCooks || []).includes(me);
+          const isD = !m.skipDinner && (m.dinnerCooks || []).includes(me);
+          return `
+            <div class="item-card">
+              <div class="flex-between mb-xs">
+                <strong>📅 ${formatDateDE(m.date) || escapeHtml(m.label || 'Reisetag')} ${m.label && m.date ? '· ' + escapeHtml(m.label) : ''}</strong>
+                ${(isB || isD) ? '<span class="badge badge-warn">👨‍🍳 Dein Dienst</span>' : ''}
+              </div>
+              ${!m.skipBreakfast ? `<div class="muted-sm">☀️ <strong>Frühstück:</strong> ${escapeHtml(m.breakfastMenu || '–')} <span class="muted-xs">(Team: ${escapeHtml((m.breakfastCooks || []).join(', ') || '–')})</span></div>` : ''}
+              ${!m.skipDinner ? `<div class="muted-sm">🌙 <strong>Abendessen:</strong> ${escapeHtml(m.dinnerMenu || '–')} <span class="muted-xs">(Team: ${escapeHtml((m.dinnerCooks || []).join(', ') || '–')})</span></div>` : ''}
+              ${m.note ? `<div class="muted-xs mt-sm">ℹ️ ${escapeHtml(m.note)}</div>` : ''}
+            </div>
+          `;
+        }).join('')}
+      </div>
+    `;
+
+    // 5. Dokumente / PDFs
+    const docs = tp.documents || [];
+    document.getElementById('trip-sub-docs').innerHTML = `
+      <div class="card">
+        <div class="card-title">📄 Reiseunterlagen (${docs.length})</div>
+        ${docs.length === 0 ? '<div class="muted-sm">Der Reiseleiter hat noch keine Reiseunterlagen hinterlegt.</div>' : docs.map(doc => `
+          <div class="item-card flex-between">
+            <div>
+              <div class="fw-bold">${escapeHtml(doc.title || doc.fileName)}</div>
+              <div class="muted-xs">${escapeHtml(doc.fileName)}${doc.sizeBytes ? ' · ' + Math.round(doc.sizeBytes / 1024) + ' KB' : ''}${doc.note ? ' · ' + escapeHtml(doc.note) : ''}</div>
+            </div>
+            <button type="button" class="btn btn-primary btn-xs" data-action="open-doc" data-blob="${escapeHtml(doc.docBlobId)}" data-name="${escapeHtml(doc.fileName || 'Dokument.pdf')}">📂 Öffnen</button>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  }
+
+  // --- TAB 4: MEINE DATEN & SYNC ---
+  function renderProfileAndSyncTab(st, me) {
+    const det = (st && me && st.participantDetails?.[me]) || {};
+    const trv = (st && me && st.travelPlan?.participantTravel?.[me]) || {};
+    const setV = (id, v) => { const el = document.getElementById(id); if (el) el.value = v || ''; };
+    setV('prof-firstName', det.firstName);
+    setV('prof-lastName', det.lastName);
+    setV('prof-phone', det.phone);
+    setV('prof-email', det.email);
+    setV('prof-street', det.street);
+    setV('prof-zipCity', det.zipCity);
+    setV('prof-idType', trv.idType || 'Reisepass');
+    setV('prof-idNumber', trv.idNumber);
+    setV('prof-idValidUntil', trv.idValidUntil);
+    setV('prof-birthDate', trv.birthDate);
+    setV('prof-bookingCode', trv.bookingCode);
+    setV('prof-boardingGroup', trv.boardingGroup);
+    setV('prof-seatOutbound', trv.seatOutbound);
+    setV('prof-seatReturn', trv.seatReturn);
+    setV('prof-baggageNote', trv.baggageNote);
+    setV('prof-emergencyContact', trv.emergencyContact);
+    updateProfileExpiryLiveWarning();
+
+    const pBadge = document.getElementById('profile-sync-badge');
+    const dp = appData.localDraft?.profile;
+    if (dp && (!dp.submittedAt || dp.updatedAt > dp.submittedAt)) {
+      pBadge.className = 'badge badge-warn';
+      pBadge.textContent = '⏳ Geändert (noch senden)';
+    } else if (dp && dp.submittedAt) {
+      pBadge.className = 'badge badge-info';
+      pBadge.textContent = '📤 Gesendet';
+    } else {
+      pBadge.className = 'badge badge-ok';
+      pBadge.textContent = '✅ Synchron';
+    }
+
+    // Sync Config Form
+    setV('cfg-owner', ghCfg.owner);
+    setV('cfg-repo', ghCfg.repo);
+    setV('cfg-branch', ghCfg.branch || DEFAULT_BRANCH);
+    setV('cfg-path', ghCfg.path || DEFAULT_PATH);
+    setV('cfg-token', ghCfg.token);
+    document.getElementById('cfg-sync-receipts').checked = ghCfg.syncReceipts !== false;
+    document.getElementById('cfg-sync-docs').checked = ghCfg.syncDocs !== false;
+
+    const banner = document.getElementById('sync-status-banner');
+    if (isGhConfigured()) {
+      banner.className = 'banner ok';
+      banner.innerHTML = `✅ <strong>Mit Cloud verbunden</strong> (${escapeHtml(ghCfg.owner)}/${escapeHtml(ghCfg.repo)}) · Person: <strong>${escapeHtml(me || 'noch nicht gewählt')}</strong>${ghCfg.lastSyncAt ? '<br><span class="muted-xs">Letzter Sync: ' + escapeHtml(new Date(ghCfg.lastSyncAt).toLocaleString('de-DE')) + '</span>' : ''}`;
+    } else {
+      banner.className = 'banner warn';
+      banner.innerHTML = 'ℹ️ <strong>Noch nicht verbunden.</strong> Klappe unten <em>Cloud-Zugang &amp; Einrichtungslink</em> auf und füge den Link vom Reiseleiter ein.';
+    }
+
+    const iosHint = document.getElementById('sync-ios-hint');
+    if (isIosOrIpadOs() && !isStandalonePwa()) {
+      iosHint.classList.remove('hidden');
+      iosHint.innerHTML = '📱 <strong>iPhone / iPad Hinweis:</strong> Für die Nutzung als Home-Bildschirm-App bitte zuerst in Safari über <em>Teilen → Zum Home-Bildschirm</em> hinzufügen und danach den Einrichtungslink direkt in der Home-App einfügen.';
+    } else {
+      iosHint.classList.add('hidden');
+    }
+  }
+
+  function updateProfileExpiryLiveWarning() {
+    const el = document.getElementById('prof-id-expiry-warn');
+    const v = document.getElementById('prof-idValidUntil')?.value || '';
+    const refEnd = appData.cloudState?.tripMeta?.endDate || appData.cloudState?.tripMeta?.startDate || todayISO();
+    if (v && v < todayISO()) {
+      el.textContent = `⚠️ Ausweis ist seit ${formatDateDE(v)} abgelaufen!`;
+      el.classList.remove('hidden');
+    } else if (v && refEnd && v < refEnd) {
+      el.textContent = `⚠️ Ausweis läuft vor Reiseende (${formatDateDE(refEnd)}) ab!`;
+      el.classList.remove('hidden');
+    } else {
+      el.classList.add('hidden');
+    }
+  }
+
+  function handleProfileSubmit(e) {
+    e.preventDefault();
+    if (!appData.identity) { openIdentityModal(false); return; }
+    const g = id => (document.getElementById(id)?.value || '').trim();
+    const details = {
+      firstName: g('prof-firstName'),
+      lastName: g('prof-lastName'),
+      phone: g('prof-phone'),
+      email: g('prof-email'),
+      street: g('prof-street'),
+      zipCity: g('prof-zipCity')
+    };
+    const travel = {
+      idType: g('prof-idType'),
+      idNumber: g('prof-idNumber'),
+      idValidUntil: g('prof-idValidUntil'),
+      birthDate: g('prof-birthDate'),
+      bookingCode: g('prof-bookingCode'),
+      boardingGroup: g('prof-boardingGroup'),
+      seatOutbound: g('prof-seatOutbound'),
+      seatReturn: g('prof-seatReturn'),
+      baggageNote: g('prof-baggageNote'),
+      emergencyContact: g('prof-emergencyContact')
+    };
+    appData.localDraft.profile = { updatedAt: Date.now(), submittedAt: null, details, travel };
+    saveAppData();
+    renderAll();
+    showToast('💾 Deine Daten wurden lokal gespeichert – tippe auf „Änderungen senden“ ✓');
+  }
+
+  // --- Identitäts-Auswahl ("Wer bin ich?") ---
+  function openIdentityModal(allowCancel = true) {
+    const participants = appData.cloudState?.participants || [];
+    const grid = document.getElementById('identity-grid');
+    document.getElementById('identity-cancel-btn').classList.toggle('hidden', !allowCancel || !appData.identity);
+    if (participants.length === 0) {
+      grid.innerHTML = '<div class="muted-sm">Noch keine Teilnehmer geladen. Bitte zuerst „Aus Cloud abrufen“.</div>';
+    } else {
+      grid.innerHTML = participants.map(p => {
+        const isLeader = p === appData.cloudState?.tourLeader;
+        const selected = p === appData.identity;
+        return `
+          <button type="button" class="identity-tile ${selected ? 'selected' : ''}" data-action="choose-identity" data-name="${escapeHtml(p)}">
+            <span style="font-size:24px;">${isLeader ? '👑' : '👤'}</span>
+            <span>${escapeHtml(p)}</span>
+          </button>
+        `;
+      }).join('');
+    }
+    openModal('identity-modal');
+  }
+
+  async function selectIdentity(name) {
+    if (!name) return;
+    if (appData.identity && appData.identity !== name) {
+      // Beim Personenwechsel lokalen Draft zurücksetzen, damit nichts vermischt wird
+      appData.localDraft = { expenses: { upserts: {}, deletes: {} }, profile: null, shoppingChecks: {}, packingChecks: {} };
+    }
+    appData.identity = name;
+    saveAppData();
+    closeModal('identity-modal');
+    showToast(`👋 Hallo ${name}!`);
+    renderAll();
+    // Eigene ggf. bereits hochgeladene Submission & Belegfotos nachladen
+    if (navigator.onLine && isGhConfigured()) {
+      await pullFromCloud({ silent: true });
+    }
+  }
+
+  // --- Belegfoto / Dokument öffnen ---
+  async function openReceiptPreview(receiptId) {
+    let rec = await idbStoreGet('receipts', receiptId);
+    if ((!rec || !rec.dataUrl) && navigator.onLine && isGhConfigured()) {
+      showToast('⬇️ Lade Belegfoto aus Cloud ...');
+      const res = await ghGetTextFile(`${getAttachmentsDir()}/receipts/${safeAttachmentFileName(receiptId)}`);
+      if (res.exists) {
+        try {
+          rec = JSON.parse(res.text);
+          if (rec && rec.id && rec.dataUrl) await idbStorePut('receipts', rec);
+        } catch (_) {}
+      }
+    }
+    if (!rec || !rec.dataUrl) {
+      showToast('Belegfoto nicht lokal vorhanden (bitte online aus Cloud abrufen).');
+      return;
+    }
+    document.getElementById('preview-title').textContent = `📸 ${rec.fileName || 'Belegfoto'}`;
+    document.getElementById('preview-body').innerHTML = `<img class="doc-img-preview" src="${rec.dataUrl}" alt="Belegfoto">`;
+    openModal('preview-modal');
+  }
+
+  async function openTravelDocument(docBlobId, fileName) {
+    let rec = await idbStoreGet('docs', docBlobId);
+    if ((!rec || !rec.dataUrl) && navigator.onLine && isGhConfigured()) {
+      showToast('⬇️ Lade Dokument aus Cloud ...');
+      try {
+        const folder = await ghListFolder(`${getAttachmentsDir()}/docs`);
+        const meta = folder.get(safeAttachmentFileName(docBlobId));
+        if (meta) {
+          const text = await ghDownloadBlobText(meta.sha);
+          rec = JSON.parse(text);
+          if (rec && rec.id && rec.dataUrl) await idbStorePut('docs', rec);
+        }
+      } catch (err) {
+        showToast(`❌ Dokument konnte nicht geladen werden: ${err.message}`);
+        return;
+      }
+    }
+    if (!rec || !rec.dataUrl) {
+      showToast('Dokument nicht verfügbar (bitte online abrufen).');
+      return;
+    }
+    if ((rec.mimeType || '').startsWith('image/')) {
+      document.getElementById('preview-title').textContent = `🖼️ ${fileName}`;
+      document.getElementById('preview-body').innerHTML = `<img class="doc-img-preview" src="${rec.dataUrl}" alt="${escapeHtml(fileName)}">`;
+      openModal('preview-modal');
+    } else {
+      const a = document.createElement('a');
+      a.href = rec.dataUrl;
+      a.download = fileName || rec.fileName || 'Reiseunterlage.pdf';
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      showToast(`📄 ${fileName} wird geöffnet/gespeichert`);
+    }
+  }
+
+  // --- Einrichtungslink übernehmen (Hash & Einfügen) ---
+  async function applySetupLinkData(data) {
+    ghCfg = { ...ghCfg, ...data, lastSyncAt: null, lastSyncAction: '' };
+    saveGhCfg();
+    renderAll();
+    const ok = await pullFromCloud({ silent: false });
+    if (ok) closeModal('welcome-modal');
+  }
+
+  function checkSetupHashOnLoad() {
+    const hash = window.location.hash || '';
+    if (!hash.startsWith('#ghsync=')) return false;
+    try { history.replaceState(null, '', window.location.pathname + window.location.search); } catch (_) { window.location.hash = ''; }
+    try {
+      const data = parseSetupLinkText(hash);
+      openConfirm(
+        '☁️ ReiseClient mit Cloud verbinden?',
+        `<p style="margin:0 0 8px;">Die Zugangsdaten (<code>${escapeHtml(data.owner)}/${escapeHtml(data.repo)}</code>) werden dauerhaft lokal gespeichert und die aktuellen Reisedaten geladen.</p>`
+        + (isIosOrIpadOs() && !isStandalonePwa() ? '<div class="banner warn" style="margin:0;">📱 <strong>iPhone/iPad:</strong> Wenn du ReiseClient über das Home-Bildschirm-Icon nutzt, kopiere den Link und füge ihn dort direkt ein.</div>' : ''),
+        '✅ Verbinden & Laden',
+        'btn-primary',
+        () => { applySetupLinkData(data); }
+      );
+      return true;
+    } catch (err) {
+      showToast(`❌ Einrichtungslink ungültig: ${err.message}`);
+      return false;
+    }
+  }
+
+  // --- Event Handling ---
+  function switchTab(tab) {
+    ui.activeTab = tab;
+    ['home', 'expenses', 'trip', 'profile'].forEach(t => {
+      document.getElementById(`view-${t}`).classList.toggle('hidden', t !== tab);
+    });
+    document.querySelectorAll('.bottom-nav .nav-btn').forEach(b => {
+      b.classList.toggle('active', b.dataset.tab === tab);
+    });
+    window.scrollTo({ top: 0 });
+  }
+
+  document.addEventListener('click', async (e) => {
+    const backdrop = e.target.dataset?.backdrop;
+    if (backdrop) { closeModal(backdrop); return; }
+    const btn = e.target.closest('[data-action]');
+    if (!btn) return;
+    const action = btn.dataset.action;
+
+    switch (action) {
+      case 'switch-tab': switchTab(btn.dataset.tab); break;
+      case 'switch-trip-sub': ui.tripSubTab = btn.dataset.sub; renderTripTab(getEffectiveState(), appData.identity); break;
+      case 'toggle-theme': appData.theme = appData.theme === 'dark' ? 'light' : 'dark'; saveAppData(); applyTheme(); break;
+      case 'quick-pull':
+      case 'pull-cloud': await pullFromCloud({ silent: false }); break;
+      case 'push-submission': await pushSubmissionToCloud(); break;
+      case 'open-welcome': openModal('welcome-modal'); break;
+      case 'open-identity-modal': openIdentityModal(true); break;
+      case 'choose-identity': await selectIdentity(btn.dataset.name); break;
+      case 'close-modal': closeModal(btn.dataset.modal); break;
+      case 'confirm-ok':
+        closeModal('confirm-modal');
+        if (typeof ui.pendingConfirmAction === 'function') {
+          const fn = ui.pendingConfirmAction;
+          ui.pendingConfirmAction = null;
+          fn();
+        }
+        break;
+      case 'welcome-apply-link': {
+        const inp = document.getElementById('welcome-link-input');
+        const errEl = document.getElementById('welcome-error');
+        errEl.classList.add('hidden');
+        try {
+          const data = parseSetupLinkText(inp.value);
+          inp.value = '';
+          await applySetupLinkData(data);
+        } catch (err) {
+          errEl.textContent = err.message;
+          errEl.classList.remove('hidden');
+        }
+        break;
+      }
+      case 'apply-pasted-link': {
+        const inp = document.getElementById('setup-link-input');
+        try {
+          const data = parseSetupLinkText(inp.value);
+          inp.value = '';
+          await applySetupLinkData(data);
+        } catch (err) {
+          showToast(`❌ ${err.message}`);
+        }
+        break;
+      }
+      case 'save-cfg': {
+        ghCfg.owner = (document.getElementById('cfg-owner').value || '').trim();
+        ghCfg.repo = (document.getElementById('cfg-repo').value || '').trim();
+        ghCfg.branch = (document.getElementById('cfg-branch').value || DEFAULT_BRANCH).trim();
+        ghCfg.path = (document.getElementById('cfg-path').value || DEFAULT_PATH).trim();
+        ghCfg.token = (document.getElementById('cfg-token').value || '').trim();
+        saveGhCfg();
+        renderAll();
+        showToast('💾 Cloud-Zugang gespeichert ✓');
+        break;
+      }
+      case 'clear-cfg':
+        openConfirm('🗑️ Cloud-Zugang löschen?', 'Die gespeicherten Zugangsdaten werden von diesem Gerät entfernt.', '🗑️ Löschen', 'btn-danger', () => {
+          ghCfg = { owner: '', repo: '', branch: DEFAULT_BRANCH, path: DEFAULT_PATH, token: '', syncReceipts: true, syncDocs: true, lastSyncAt: null, lastSyncAction: '' };
+          saveGhCfg();
+          renderAll();
+          showToast('Cloud-Zugang gelöscht');
+        });
+        break;
+      // Ausgaben-Formular
+      case 'exp-set-mode':
+        ui.expMode = btn.dataset.mode;
+        ui.expSubgroupId = '';
+        ui.expBeneficiaries = ui.expMode === 'GROUP' && appData.identity ? [appData.identity] : [];
+        if (ui.expMode === 'PERSONAL') ui.expSplitType = 'EQUAL';
+        renderExpensesTab(getEffectiveState(), appData.identity);
+        break;
+      case 'exp-select-subgroup': {
+        ui.expSubgroupId = btn.dataset.id || '';
+        const st = getEffectiveState();
+        const sg = (st?.subgroups || []).find(s => s.id === ui.expSubgroupId);
+        if (sg) {
+          ui.expBeneficiaries = Array.from(new Set([appData.identity, ...(sg.members || [])].filter(Boolean)));
+        } else {
+          ui.expBeneficiaries = appData.identity ? [appData.identity] : [];
+        }
+        renderExpensesTab(st, appData.identity);
+        break;
+      }
+      case 'exp-toggle-ben': {
+        const name = btn.dataset.name;
+        if (ui.expMode === 'GROUP' && name === appData.identity) return;
+        const idx = ui.expBeneficiaries.indexOf(name);
+        if (idx === -1) ui.expBeneficiaries.push(name);
+        else ui.expBeneficiaries.splice(idx, 1);
+        renderExpensesTab(getEffectiveState(), appData.identity);
+        break;
+      }
+      case 'exp-set-split-type':
+        ui.expSplitType = btn.dataset.split;
+        renderExpensesTab(getEffectiveState(), appData.identity);
+        break;
+      case 'exp-select-cat':
+        ui.expCategory = btn.dataset.cat;
+        renderExpensesTab(getEffectiveState(), appData.identity);
+        break;
+      case 'exp-toggle-sign': {
+        const inp = document.getElementById('exp-amount');
+        const v = String(inp.value || '').trim();
+        inp.value = v.startsWith('-') ? v.slice(1) : (v ? '-' + v : '-');
+        renderExpenseLivePreview(getEffectiveState());
+        break;
+      }
+      case 'exp-pick-camera': document.getElementById('exp-camera-input').click(); break;
+      case 'exp-pick-gallery': document.getElementById('exp-gallery-input').click(); break;
+      case 'exp-remove-receipt':
+        ui.expReceiptId = ''; ui.expReceiptName = ''; ui.expReceiptDataUrl = '';
+        renderExpenseReceiptPreview();
+        break;
+      case 'exp-cancel-edit': resetExpenseForm(); break;
+      case 'exp-edit': await startEditExpense(btn.dataset.id); break;
+      case 'exp-delete': confirmDeleteExpense(btn.dataset.id); break;
+      case 'view-receipt': await openReceiptPreview(btn.dataset.id); break;
+      case 'open-doc': await openTravelDocument(btn.dataset.blob, btn.dataset.name); break;
+      case 'toggle-all-shopping': ui.showAllShopping = !ui.showAllShopping; renderTripTab(getEffectiveState(), appData.identity); break;
+      case 'toggle-all-packing': ui.showAllPacking = !ui.showAllPacking; renderTripTab(getEffectiveState(), appData.identity); break;
+      case 'toggle-all-meals': ui.showAllMeals = !ui.showAllMeals; renderTripTab(getEffectiveState(), appData.identity); break;
+    }
+  });
+
+  document.addEventListener('change', (e) => {
+    const el = e.target;
+    if (el.id === 'exp-camera-input' || el.id === 'exp-gallery-input') {
+      if (el.files && el.files[0]) handleReceiptFileInput(el.files[0]);
+      el.value = '';
+      return;
+    }
+    const ch = el.dataset?.change;
+    if (ch === 'exp-currency-change') renderExpenseLivePreview(getEffectiveState());
+    else if (ch === 'prof-expiry-check') updateProfileExpiryLiveWarning();
+    else if (ch === 'cfg-opt-change') {
+      ghCfg.syncReceipts = document.getElementById('cfg-sync-receipts').checked;
+      ghCfg.syncDocs = document.getElementById('cfg-sync-docs').checked;
+      saveGhCfg();
+    } else if (ch === 'toggle-shop-done') {
+      const id = el.dataset.id;
+      appData.localDraft.shoppingChecks[id] = { done: el.checked, updatedAt: Date.now(), submittedAt: null };
+      saveAppData();
+      renderAll();
+    } else if (ch === 'toggle-pack-done') {
+      const id = el.dataset.id;
+      appData.localDraft.packingChecks[id] = { done: el.checked, updatedAt: Date.now(), submittedAt: null };
+      saveAppData();
+      renderAll();
+    }
+  });
+
+  document.addEventListener('input', (e) => {
+    if (e.target.id === 'exp-amount') renderExpenseLivePreview(getEffectiveState());
+    if (e.target.dataset?.splitMember) {
+      ui.expSplitValues[e.target.dataset.splitMember] = e.target.value;
+    }
+  });
+
+  document.getElementById('expense-form').addEventListener('submit', handleExpenseSubmit);
+  document.getElementById('profile-form').addEventListener('submit', handleProfileSubmit);
+
+  // --- Initialisierung ---
+  async function init() {
+    if (navigator.storage && typeof navigator.storage.persist === 'function') {
+      navigator.storage.persist().catch(() => {});
+    }
+
+    // 1. Aus localStorage laden
+    try {
+      const rawData = localStorage.getItem(STORAGE_KEY);
+      if (rawData) appData = { ...createEmptyClientData(), ...JSON.parse(rawData) };
+      const rawCfg = localStorage.getItem(GH_CFG_KEY);
+      if (rawCfg) ghCfg = { ...ghCfg, ...JSON.parse(rawCfg) };
+    } catch (_) {}
+
+    // 2. Fallback aus IndexedDB (iPhone / iPad Persistenz!)
+    if (!isGhConfigured()) {
+      const idbCfg = await idbKvGet('gh_cfg');
+      if (idbCfg && idbCfg.owner && idbCfg.repo && idbCfg.token) {
+        ghCfg = { ...ghCfg, ...idbCfg };
+        try { localStorage.setItem(GH_CFG_KEY, JSON.stringify(ghCfg)); } catch (_) {}
+      }
+    }
+    if (!appData.cloudState) {
+      const idbState = await idbKvGet('client_state');
+      if (idbState && idbState.cloudState) {
+        appData = { ...createEmptyClientData(), ...idbState };
+        try { localStorage.setItem(STORAGE_KEY, JSON.stringify(appData)); } catch (_) {}
+      }
+    }
+
+    if (!appData.localDraft) appData.localDraft = createEmptyClientData().localDraft;
+    if (!appData.localDraft.expenses) appData.localDraft.expenses = { upserts: {}, deletes: {} };
+    if (!appData.localDraft.shoppingChecks) appData.localDraft.shoppingChecks = {};
+    if (!appData.localDraft.packingChecks) appData.localDraft.packingChecks = {};
+
+    renderAll();
+
+    const hadHash = checkSetupHashOnLoad();
+    if (!hadHash) {
+      if (!isGhConfigured()) {
+        openModal('welcome-modal');
+      } else if (!appData.cloudState && navigator.onLine) {
+        await pullFromCloud({ silent: true });
+      } else if (appData.cloudState && !appData.identity) {
+        openIdentityModal(false);
+      }
+    }
+  }
+
+  init();
+})();
+</script>
+<script>
+if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
+  window.addEventListener('load', function () {
+    navigator.serviceWorker.register('./sw.js').catch(function () {});
+  });
+}
+</script>
+</body>
+</html>
