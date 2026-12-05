@@ -1,5 +1,5 @@
 // ReiseCockpit Offline Service Worker (iOS / PWA)
-const CACHE_NAME = 'reisecockpit-pwa-20261202225248';
+const CACHE_NAME = 'reisecockpit-pwa-20261205113637';
 const OCR_CACHE_NAME = 'reisecockpit-ocr-v1';
 
 const APP_SHELL = [
@@ -47,6 +47,11 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // Niemals GitHub API Requests cachen (immer frisch über das Netz!)
+  if (url.hostname === 'api.github.com' || url.hostname.endsWith('.github.com')) {
+    return;
+  }
 
   // 1. Navigation / index.html: Network-First mit Offline-Cache-Fallback
   if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')))) {

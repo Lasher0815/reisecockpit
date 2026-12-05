@@ -3024,6 +3024,101 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
 @media (max-width: 520px) {
   .caution-kpi-strip { grid-template-columns: 1fr; }
 }
+/* GitHub Sync (Privates Daten-Repo) */
+.rc-sync-dot {
+  display: inline-block;
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  background: var(--text-muted, #94a3b8);
+  vertical-align: middle;
+  margin-left: 5px;
+  flex-shrink: 0;
+}
+.rc-sync-dot.connected {
+  background: var(--success, #16a34a);
+  box-shadow: 0 0 0 3px rgba(22, 163, 74, 0.22);
+}
+.rc-gh-banner {
+  padding: 10px 12px;
+  border-radius: 10px;
+  font-size: 13px;
+  line-height: 1.45;
+  margin-bottom: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  color: var(--text);
+}
+.rc-gh-banner.ok {
+  border-color: rgba(22, 163, 74, 0.4);
+  background: rgba(22, 163, 74, 0.1);
+}
+.rc-gh-banner.warn {
+  border-color: rgba(217, 119, 6, 0.45);
+  background: rgba(217, 119, 6, 0.12);
+}
+.rc-gh-banner.err {
+  border-color: rgba(220, 38, 38, 0.45);
+  background: rgba(220, 38, 38, 0.1);
+}
+.rc-gh-options-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px 16px;
+  margin: 8px 0 12px;
+  font-size: 13px;
+}
+.rc-gh-options-row label {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  cursor: pointer;
+  font-weight: 600;
+}
+.rc-gh-token-row {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+}
+.rc-gh-token-row input {
+  flex: 1;
+  min-width: 0;
+}
+.rc-gh-qr-box {
+  margin-top: 12px;
+  padding: 14px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--bg-soft);
+  text-align: center;
+}
+.rc-gh-qr-canvas-wrap {
+  display: inline-block;
+  background: #ffffff;
+  padding: 10px;
+  border-radius: 8px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.12);
+  margin: 8px 0;
+}
+#rc-gh-qr-canvas {
+  display: block;
+  max-width: 100%;
+  height: auto;
+  image-rendering: pixelated;
+}
+.rc-gh-log {
+  margin-top: 10px;
+  font-size: 12.5px;
+  line-height: 1.45;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
+.rc-gh-log.err {
+  color: var(--danger);
+  border-color: rgba(220, 38, 38, 0.35);
+}
 </style>
 </head>
 <body>
@@ -3064,7 +3159,8 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           </button>
           <button type="button" class="header-menu-item" role="menuitem" data-action="goto-backup">
             <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            <span>Historie &amp; Datensicherung</span>
+            <span>Historie, Daten &amp; GitHub-Sync</span>
+            <span id="rc-header-sync-dot" class="rc-sync-dot" style="margin-left:auto;" title="GitHub-Sync Status"></span>
           </button>
           <button type="button" class="header-menu-item" role="menuitem" data-action="toggle-theme" id="theme-btn">
             <span id="theme-menu-icon" aria-hidden="true">🌙</span>
@@ -4794,7 +4890,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           <label for="subtab-manage-log">📜 Protokoll</label>
 
           <input type="radio" name="manage-sub-tab" id="subtab-manage-backup" value="backup" data-change="switch-manage-subtab">
-          <label for="subtab-manage-backup">💾 Daten</label>
+          <label for="subtab-manage-backup">💾 Daten <span id="rc-tab-sync-dot" class="rc-sync-dot" title="GitHub-Sync Status"></span></label>
         </div>
 
         <!-- Sub-View 1: Teilnehmer -->
@@ -4949,6 +5045,104 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
               </div>
             </div>
             <div id="trip-history-list" class="scroll-list-md"></div>
+          </div>
+
+          <div class="panel-box" id="rc-github-sync-panel">
+            <div class="section-label">☁️ GitHub-Sync (Privates Daten-Repo – 100 % Offline-First)</div>
+            <p class="muted-sm mb-sm" style="margin-top:0;">
+              Die App bleibt komplett offline nutzbar. Bei Empfang synchronisierst du deine aktuelle Reise, die <strong>Reise-Historie</strong> sowie optional <strong>Belegfotos &amp; PDF-Unterlagen</strong> (inkrementell) mit deinem separaten <strong>privaten</strong> GitHub-Daten-Repo.
+            </p>
+            <div id="rc-gh-status-banner" class="rc-gh-banner"></div>
+            <div id="rc-gh-ios-hint" class="rc-gh-banner warn hidden"></div>
+
+            <div class="rc-gh-options-row">
+              <label title="Lädt nur fehlende Belegfotos hoch bzw. herunter (inkrementell im Unterordner attachments/receipts/)">
+                <input type="checkbox" id="rc-gh-sync-receipts" checked data-change="gh-sync-option-change">
+                <span>🧾 Belegfotos inkrementell mitsynchronisieren</span>
+              </label>
+              <label title="Lädt nur fehlende PDF-/Reiseunterlagen hoch bzw. herunter (inkrementell im Unterordner attachments/docs/)">
+                <input type="checkbox" id="rc-gh-sync-docs" checked data-change="gh-sync-option-change">
+                <span>📎 PDF-Unterlagen inkrementell mitsynchronisieren</span>
+              </label>
+            </div>
+
+            <div class="grid-2 mb-xs">
+              <button type="button" class="btn btn-primary btn-md" id="rc-btn-gh-pull-merge" data-action="gh-pull-merge" title="Lädt den Stand von GitHub und führt ihn verlustfrei lokal zusammen (verändert GitHub nicht)">⬇️ Pull &amp; Merge</button>
+              <button type="button" class="btn btn-settlement btn-md" id="rc-btn-gh-merge-push" data-action="gh-merge-push" title="Lädt zuerst von GitHub, führt lokal zusammen und lädt das kombinierte Ergebnis sicher hoch">⬆️ Merge &amp; Push</button>
+            </div>
+            <div class="grid-2">
+              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-pull-replace" data-action="gh-pull-replace">⬇️ Remote komplett übernehmen</button>
+              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-push-overwrite" style="color:var(--danger);" data-action="gh-push-overwrite">⬆️ Lokal direkt überschreiben</button>
+            </div>
+            <div id="rc-gh-action-log" class="rc-gh-log hidden"></div>
+
+            <details id="rc-gh-settings-details" style="margin-top:12px;">
+              <summary style="cursor:pointer; font-weight:700; font-size:13px; padding:6px 0;">⚙️ Verbindung, Token &amp; Handy-Einrichtung (QR-Code / Link)</summary>
+              <div style="margin-top:10px;">
+                <p class="muted-xs mb-sm" style="margin-top:0;">
+                  Erstelle auf GitHub einen <strong>Fine-Grained Personal Access Token</strong> mit <code>Contents: Read and write</code> ausschließlich für dein privates Daten-Repo (z. B. <code>reisecockpit-data</code>). Das Token wird getrennt in <code>localStorage</code> &amp; <code>IndexedDB</code> gespeichert und <strong>nie</strong> exportiert oder hochgeladen.
+                </p>
+                <div class="grid-2 mb-xs">
+                  <div class="form-group" style="margin-bottom:6px;">
+                    <label for="rc-gh-owner" class="muted-xs fw-bold">GitHub Benutzer / Org</label>
+                    <input type="text" id="rc-gh-owner" class="input-field input-compact" placeholder="z. B. ralph" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
+                  </div>
+                  <div class="form-group" style="margin-bottom:6px;">
+                    <label for="rc-gh-repo" class="muted-xs fw-bold">Privates Daten-Repo</label>
+                    <input type="text" id="rc-gh-repo" class="input-field input-compact" placeholder="z. B. reisecockpit-data" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
+                  </div>
+                  <div class="form-group" style="margin-bottom:6px;">
+                    <label for="rc-gh-branch" class="muted-xs fw-bold">Branch</label>
+                    <input type="text" id="rc-gh-branch" class="input-field input-compact" placeholder="main" value="main" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
+                  </div>
+                  <div class="form-group" style="margin-bottom:6px;">
+                    <label for="rc-gh-path" class="muted-xs fw-bold">Dateipfad im Repo</label>
+                    <input type="text" id="rc-gh-path" class="input-field input-compact" placeholder="reisecockpit_data.json" value="reisecockpit_data.json" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
+                  </div>
+                </div>
+                <div class="form-group mb-sm">
+                  <label for="rc-gh-token" class="muted-xs fw-bold">Fine-Grained Personal Access Token</label>
+                  <div class="rc-gh-token-row">
+                    <input type="password" id="rc-gh-token" class="input-field input-compact" placeholder="github_pat_..." autocomplete="off" autocapitalize="none" spellcheck="false" data-change="gh-sync-draft-change">
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="gh-toggle-token" title="Token anzeigen/verbergen">👁️</button>
+                  </div>
+                </div>
+                <div class="flex-row mb-md" style="flex-wrap:wrap; gap:8px;">
+                  <button type="button" class="btn btn-primary btn-sm" data-action="gh-save-settings">💾 Einstellungen speichern</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="gh-test-connection">🔍 Verbindung testen</button>
+                  <button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" data-action="gh-clear-settings">🗑️ Token löschen</button>
+                </div>
+
+                <div style="border-top:1px solid var(--border); padding-top:10px; margin-bottom:10px;">
+                  <div class="muted-xs fw-bold mb-xs">🔗 Einrichtungslink direkt in dieser App übernehmen (ideal für iPhone / iPad Home-Bildschirm)</div>
+                  <p class="muted-xs mb-xs" style="margin-top:0;">
+                    Füge hier einen kopierten <code>...#ghsync=...</code>-Link direkt in der vom Home-Bildschirm gestarteten App ein – dauerhaft gespeichert in <code>localStorage</code> &amp; <code>IndexedDB</code>.
+                  </p>
+                  <div class="rc-gh-token-row">
+                    <input type="text" id="rc-gh-setup-link-input" class="input-field input-compact" placeholder="https://...#ghsync=... hier einfügen" autocomplete="off" autocapitalize="none" spellcheck="false">
+                    <button type="button" class="btn btn-primary btn-sm" data-action="gh-apply-pasted-link">✅ Übernehmen</button>
+                  </div>
+                </div>
+
+                <div style="border-top:1px solid var(--border); padding-top:10px;">
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="gh-toggle-qr">📱 QR-Code &amp; Einrichtungslink für Handy/Tablet anzeigen</button>
+                  <div id="rc-gh-qr-container" class="rc-gh-qr-box hidden">
+                    <div class="fw-bold" style="font-size:13px;">Mit Handy-Kamera scannen (100 % offline erzeugt)</div>
+                    <div class="rc-gh-qr-canvas-wrap">
+                      <canvas id="rc-gh-qr-canvas" width="260" height="260"></canvas>
+                    </div>
+                    <div class="muted-xs mb-xs" style="color:var(--danger); font-weight:700;">
+                      ⚠️ Vertraulich: QR-Code und Link enthalten dein GitHub-Token – nur innerhalb deiner Reisegruppe teilen!
+                    </div>
+                    <input type="text" id="rc-gh-setup-link-output" class="input-field input-compact mb-xs" readonly style="font-size:11.5px;">
+                    <div class="grid-2">
+                      <button type="button" class="btn btn-primary btn-sm" data-action="gh-copy-setup-link">📋 Link kopieren</button>
+                      <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-share-link" data-action="gh-share-setup-link">📤 Link teilen</button>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </details>
           </div>
 
           <div class="panel-box">
@@ -5298,6 +5492,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                     <li><code>📂 Stand importieren</code> stellt jede <code>.json</code>-Sicherung (z. B. beim Gerätewechsel oder beim Teilen mit Mitreisenden) vollständig wieder her.</li>
                   </ul>
                 </li>
+                <li><strong>☁️ Privater GitHub-Sync (Variante 2 – 100 % Offline-First):</strong> Synchronisiere unter <em>Verwaltung → 💾 Daten</em> deine laufende Reise, die gesamte Reise-Historie sowie optional Belegfotos &amp; PDF-Unterlagen (inkrementell) mit einem separaten <strong>privaten</strong> GitHub-Repo über einen Fine-Grained Token (inkl. Bestätigungsdialog für <code>Pull &amp; Merge</code> / <code>Merge &amp; Push</code>, Offline-QR-Code, Direkt-Link-Übernahme und doppelter <code>localStorage</code>+<code>IndexedDB</code>-Speicherung für iPhone/iPad).</li>
                 <li><strong>📌 Zwischenstände in der App:</strong> Über <code>+ Aktuellen Stand merken</code> legst du schnelle Wiederherstellungspunkte direkt in der App an, die du jederzeit mit einem Klick zurückladen kannst.</li>
               </ul>
             </div>
@@ -6081,9 +6276,25 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </form>
 
       <div class="onboarding-footer-secondary">
+        <button type="button" class="btn btn-secondary btn-sm" data-action="ob-goto-github-sync">☁️ Aus privatem GitHub-Repo laden</button>
         <button type="button" class="btn btn-secondary btn-sm" data-action="ob-import-backup">📂 Vorhandene Sicherung (.json) laden</button>
         <button type="button" class="btn btn-secondary btn-sm" data-action="ob-skip">Später einrichten (leer starten)</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: GitHub-Sync Bestätigung (Pull & Merge / Merge & Push / Einrichtung) -->
+<div class="modal-overlay" id="gh-sync-confirm-modal" data-backdrop="gh-sync-confirm-modal">
+  <div class="modal-card">
+    <div class="modal-header mb-sm">
+      <h2 id="gh-sync-confirm-title">☁️ GitHub-Sync bestätigen</h2>
+      <button type="button" class="close-btn" data-action="close-modal" data-modal="gh-sync-confirm-modal">✕</button>
+    </div>
+    <div id="gh-sync-confirm-body" class="mb-md" style="font-size:13.5px; line-height:1.5;"></div>
+    <div class="flex-end" style="gap:8px; flex-wrap:wrap;">
+      <button type="button" class="btn btn-secondary btn-md" data-action="close-modal" data-modal="gh-sync-confirm-modal">Abbrechen</button>
+      <button type="button" class="btn btn-primary btn-md" id="gh-sync-confirm-ok-btn" data-action="gh-sync-confirm-ok">Bestätigen</button>
     </div>
   </div>
 </div>
@@ -8170,14 +8381,18 @@ function applyParsedToState(parsed) {
 }
 
 function saveState() {
+  const snapshotObj = {
+    ...state,
+    selectedPayer: uiState.selectedPayer,
+    selectedCategory: uiState.selectedCategory
+  };
   try {
-    localStorage.setItem(STORAGE_KEY, JSON.stringify({
-      ...state,
-      selectedPayer: uiState.selectedPayer,
-      selectedCategory: uiState.selectedCategory
-    }));
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(snapshotObj));
   } catch (e) {
     console.error('Fehler beim Speichern:', e);
+  }
+  if (typeof rcSyncIdbSet === 'function') {
+    rcSyncIdbSet('app_state_mirror', clone(snapshotObj)).catch(() => {});
   }
 }
 
@@ -8252,6 +8467,9 @@ function setTripHistory(list) {
   try {
     localStorage.setItem(HISTORY_KEY, JSON.stringify(list));
   } catch (_) {}
+  if (typeof rcSyncIdbSet === 'function') {
+    rcSyncIdbSet('trip_history_mirror', clone(Array.isArray(list) ? list : [])).catch(() => {});
+  }
 }
 
 function createHistoryEntry(settlement, reason = 'Manuell archiviert', targetState = state) {
@@ -29452,7 +29670,29 @@ function bindEvents() {
       case 'ob-set-leader': setOnboardingLeader(d.name); break;
       case 'ob-select-currency': selectOnboardingCurrency(d.code || ''); break;
       case 'ob-import-backup': triggerImportFile(); break;
+      case 'ob-goto-github-sync':
+        uiState.isFirstLaunch = false;
+        closeModal('onboarding-modal');
+        switchMainTab('manage');
+        switchManageSubTab('backup');
+        openRcGhSettingsSection();
+        break;
       case 'ob-skip': skipOnboardingWizard(); break;
+
+      // GitHub-Sync (Privates Daten-Repo)
+      case 'gh-save-settings': saveRcGhSyncSettings(); break;
+      case 'gh-test-connection': testRcGhConnection(); break;
+      case 'gh-clear-settings': clearRcGhSyncSettings(); break;
+      case 'gh-toggle-token': toggleRcGhTokenVisibility(); break;
+      case 'gh-pull-merge': confirmRcGhPullMerge(); break;
+      case 'gh-merge-push': confirmRcGhMergePush(); break;
+      case 'gh-pull-replace': syncRcGhPullReplace(); break;
+      case 'gh-push-overwrite': syncRcGhPushOverwrite(); break;
+      case 'gh-apply-pasted-link': applyRcPastedSetupLink(); break;
+      case 'gh-toggle-qr': toggleRcGhSetupQr(); break;
+      case 'gh-copy-setup-link': copyRcGhSetupLink(); break;
+      case 'gh-share-setup-link': shareRcGhSetupLink(); break;
+      case 'gh-sync-confirm-ok': executeRcGhConfirmAction(); break;
     }
   });
 
@@ -29602,6 +29842,12 @@ function bindEvents() {
           resetFlightForm();
           renderApp();
         });
+        break;
+      case 'gh-sync-option-change':
+        saveRcGhSyncOptionsFromUi();
+        break;
+      case 'gh-sync-draft-change':
+        autoSaveRcGhSyncDraft();
         break;
     }
   });
@@ -30250,6 +30496,1494 @@ function skipOnboardingWizard() {
   showToast('Leer gestartet – über „Verwaltung“ kannst du jederzeit Teilnehmer anlegen.');
 }
 
+// =====================================================================
+// GITHUB-SYNC (VARIANTE 2: PRIVATES DATEN-REPO, ANHÄNGE & OFFLINE-QR)
+// =====================================================================
+
+const RC_GH_STORAGE_KEY = 'reisecockpit_github_sync_v1';
+const RC_GH_IDB_NAME = 'reisecockpit_sync_persist_v1';
+const RC_GH_IDB_STORE = 'kv';
+const RC_GH_DEFAULT_BRANCH = 'main';
+const RC_GH_DEFAULT_PATH = 'reisecockpit_data.json';
+const RC_GH_MAX_ATTACHMENT_BYTES = 45 * 1024 * 1024;
+
+let rcGhCachedConfig = null;
+let rcGhBusy = false;
+let rcGhConfirmCallback = null;
+let rcSyncIdbPromise = null;
+
+function openRcSyncIdb() {
+  if (typeof indexedDB === 'undefined') return Promise.resolve(null);
+  if (rcSyncIdbPromise) return rcSyncIdbPromise;
+  rcSyncIdbPromise = new Promise((resolve) => {
+    try {
+      const req = indexedDB.open(RC_GH_IDB_NAME, 1);
+      req.onupgradeneeded = () => {
+        const db = req.result;
+        if (!db.objectStoreNames.contains(RC_GH_IDB_STORE)) {
+          db.createObjectStore(RC_GH_IDB_STORE);
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+  return rcSyncIdbPromise;
+}
+
+async function rcSyncIdbGet(key) {
+  const db = await openRcSyncIdb();
+  if (!db) return null;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(RC_GH_IDB_STORE, 'readonly');
+      const req = tx.objectStore(RC_GH_IDB_STORE).get(key);
+      req.onsuccess = () => resolve(req.result ?? null);
+      req.onerror = () => resolve(null);
+    } catch (_) {
+      resolve(null);
+    }
+  });
+}
+
+async function rcSyncIdbSet(key, value) {
+  const db = await openRcSyncIdb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(RC_GH_IDB_STORE, 'readwrite');
+      tx.objectStore(RC_GH_IDB_STORE).put(value, key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
+async function rcSyncIdbDelete(key) {
+  const db = await openRcSyncIdb();
+  if (!db) return false;
+  return new Promise((resolve) => {
+    try {
+      const tx = db.transaction(RC_GH_IDB_STORE, 'readwrite');
+      tx.objectStore(RC_GH_IDB_STORE).delete(key);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => resolve(false);
+    } catch (_) {
+      resolve(false);
+    }
+  });
+}
+
+function isRcIosOrIpadOs() {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  return /iPhone|iPad|iPod/i.test(ua) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1);
+}
+
+function isRcStandalonePwa() {
+  if (typeof window === 'undefined') return false;
+  return Boolean(
+    (window.navigator && window.navigator.standalone === true) ||
+    (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches)
+  );
+}
+
+function normalizeRcGhConfig(parsed) {
+  if (!parsed || typeof parsed !== 'object') {
+    return {
+      owner: '',
+      repo: '',
+      branch: RC_GH_DEFAULT_BRANCH,
+      path: RC_GH_DEFAULT_PATH,
+      token: '',
+      syncReceipts: true,
+      syncDocs: true,
+      lastSyncAt: null,
+      lastSyncAction: '',
+      lastRemoteSha: null,
+      repoPrivate: null
+    };
+  }
+  return {
+    owner: String(parsed.owner || '').trim(),
+    repo: String(parsed.repo || '').trim(),
+    branch: String(parsed.branch || RC_GH_DEFAULT_BRANCH).trim() || RC_GH_DEFAULT_BRANCH,
+    path: String(parsed.path || RC_GH_DEFAULT_PATH).trim().replace(/^\/+/, '') || RC_GH_DEFAULT_PATH,
+    token: String(parsed.token || '').trim(),
+    syncReceipts: parsed.syncReceipts !== false,
+    syncDocs: parsed.syncDocs !== false,
+    lastSyncAt: parsed.lastSyncAt || null,
+    lastSyncAction: String(parsed.lastSyncAction || ''),
+    lastRemoteSha: parsed.lastRemoteSha || null,
+    repoPrivate: typeof parsed.repoPrivate === 'boolean' ? parsed.repoPrivate : null
+  };
+}
+
+function getRcGhConfig() {
+  try {
+    const raw = localStorage.getItem(RC_GH_STORAGE_KEY);
+    if (raw) {
+      const norm = normalizeRcGhConfig(JSON.parse(raw));
+      rcGhCachedConfig = norm;
+      return norm;
+    }
+  } catch (_) {}
+  if (rcGhCachedConfig) return { ...rcGhCachedConfig };
+  return normalizeRcGhConfig(null);
+}
+
+function isRcGhConfigured(cfg = getRcGhConfig()) {
+  return Boolean(cfg.owner && cfg.repo && cfg.token);
+}
+
+function persistRcGhConfig(cfg) {
+  const norm = normalizeRcGhConfig(cfg);
+  rcGhCachedConfig = norm;
+  let lsOk = true;
+  try {
+    localStorage.setItem(RC_GH_STORAGE_KEY, JSON.stringify(norm));
+  } catch (_) {
+    lsOk = false;
+  }
+  rcSyncIdbSet('gh_sync_cfg', norm).catch(() => {});
+  renderRcGhSyncUi();
+  if (!lsOk) {
+    setRcGhLog('⚠️ Hinweis: Browser-localStorage ist blockiert (z. B. Privater Modus). Zugangsdaten wurden in IndexedDB gesichert.', true);
+  }
+}
+
+function loadRcGhFormFromConfig() {
+  const cfg = getRcGhConfig();
+  const setVal = (id, val) => { const el = document.getElementById(id); if (el) el.value = val; };
+  setVal('rc-gh-owner', cfg.owner);
+  setVal('rc-gh-repo', cfg.repo);
+  setVal('rc-gh-branch', cfg.branch || RC_GH_DEFAULT_BRANCH);
+  setVal('rc-gh-path', cfg.path || RC_GH_DEFAULT_PATH);
+  setVal('rc-gh-token', cfg.token);
+  const chkR = document.getElementById('rc-gh-sync-receipts');
+  const chkD = document.getElementById('rc-gh-sync-docs');
+  if (chkR) chkR.checked = cfg.syncReceipts !== false;
+  if (chkD) chkD.checked = cfg.syncDocs !== false;
+  const det = document.getElementById('rc-gh-settings-details');
+  if (det && !isRcGhConfigured(cfg)) det.open = true;
+}
+
+function readRcGhForm() {
+  const existing = getRcGhConfig();
+  const getVal = id => { const el = document.getElementById(id); return el ? String(el.value || '').trim() : ''; };
+  const owner = getVal('rc-gh-owner');
+  const repo = getVal('rc-gh-repo');
+  const branch = getVal('rc-gh-branch') || RC_GH_DEFAULT_BRANCH;
+  const path = (getVal('rc-gh-path') || RC_GH_DEFAULT_PATH).replace(/^\/+/, '');
+  const token = getVal('rc-gh-token');
+  const chkR = document.getElementById('rc-gh-sync-receipts');
+  const chkD = document.getElementById('rc-gh-sync-docs');
+  const changedTarget = owner !== existing.owner || repo !== existing.repo;
+  return {
+    ...existing,
+    owner,
+    repo,
+    branch,
+    path,
+    token,
+    syncReceipts: chkR ? Boolean(chkR.checked) : existing.syncReceipts,
+    syncDocs: chkD ? Boolean(chkD.checked) : existing.syncDocs,
+    repoPrivate: changedTarget ? null : existing.repoPrivate
+  };
+}
+
+function saveRcGhSyncOptionsFromUi() {
+  const cfg = getRcGhConfig();
+  const chkR = document.getElementById('rc-gh-sync-receipts');
+  const chkD = document.getElementById('rc-gh-sync-docs');
+  cfg.syncReceipts = chkR ? Boolean(chkR.checked) : true;
+  cfg.syncDocs = chkD ? Boolean(chkD.checked) : true;
+  persistRcGhConfig(cfg);
+}
+
+function autoSaveRcGhSyncDraft() {
+  const cfg = readRcGhForm();
+  if (cfg.owner || cfg.repo || cfg.token) {
+    persistRcGhConfig(cfg);
+  }
+}
+
+function openRcGhSettingsSection() {
+  const det = document.getElementById('rc-gh-settings-details');
+  if (det) det.open = true;
+  const panel = document.getElementById('rc-github-sync-panel');
+  if (panel && typeof panel.scrollIntoView === 'function') {
+    try { panel.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+  }
+}
+
+function renderRcGhSyncUi() {
+  const cfg = getRcGhConfig();
+  const configured = isRcGhConfigured(cfg);
+
+  ['rc-header-sync-dot', 'rc-tab-sync-dot'].forEach(id => {
+    const dot = document.getElementById(id);
+    if (!dot) return;
+    dot.classList.toggle('connected', configured);
+    dot.title = configured ? `GitHub-Sync aktiv (${cfg.owner}/${cfg.repo})` : 'GitHub-Sync nicht eingerichtet';
+  });
+
+  const banner = document.getElementById('rc-gh-status-banner');
+  if (banner) {
+    banner.className = 'rc-gh-banner ' + (configured ? (cfg.repoPrivate === false ? 'warn' : 'ok') : '');
+    if (!configured) {
+      banner.innerHTML = '<strong>⚪ GitHub-Sync noch nicht eingerichtet.</strong><br>Klappe unten <em>„⚙️ Verbindung, Token &amp; Handy-Einrichtung“</em> auf, um dein privates Daten-Repo zu verbinden oder einen Einrichtungslink einzufügen.';
+    } else {
+      const lastText = cfg.lastSyncAt
+        ? `${new Date(cfg.lastSyncAt).toLocaleString('de-DE')} (${escapeHtml(cfg.lastSyncAction || 'Sync')})`
+        : 'Noch kein Sync durchgeführt';
+      const privBadge = cfg.repoPrivate === false
+        ? '<div style="margin-top:5px; color:var(--danger); font-weight:700;">⚠️ ACHTUNG: Dieses Daten-Repo wurde als PUBLIC erkannt! Bitte auf GitHub auf Private umstellen.</div>'
+        : (cfg.repoPrivate === true ? ' <span class="muted-xs">(🔒 Privat bestätigt)</span>' : '');
+      const offlineBadge = (typeof navigator !== 'undefined' && navigator.onLine === false)
+        ? ' <span class="muted-xs" style="color:var(--accent); font-weight:700;">(📡 Offline – lokale Nutzung aktiv)</span>'
+        : '';
+      banner.innerHTML = `
+        <div><strong>🟢 Verbunden:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> (${escapeHtml(cfg.branch)} / <code>${escapeHtml(cfg.path)}</code>)${privBadge}${offlineBadge}</div>
+        <div class="muted-xs mt-xs"><strong>Letzter Sync:</strong> ${escapeHtml(lastText)}</div>
+      `;
+    }
+  }
+
+  const iosHint = document.getElementById('rc-gh-ios-hint');
+  if (iosHint) {
+    if (!isRcIosOrIpadOs()) {
+      iosHint.classList.add('hidden');
+    } else if (!isRcStandalonePwa()) {
+      iosHint.classList.remove('hidden');
+      iosHint.innerHTML = '<strong>📱 iPhone / iPad Hinweis (Safari):</strong> Safari und die App auf dem <strong>Home-Bildschirm</strong> haben unter iOS getrennte Speicher! Füge ReiseCockpit zuerst über <em>Teilen → Zum Home-Bildschirm</em> hinzu, starte danach das <strong>Home-Bildschirm-Icon</strong> und füge dort unten den Einrichtungslink (oder die Zugangsdaten) ein.';
+    } else if (!configured) {
+      iosHint.classList.remove('hidden');
+      iosHint.innerHTML = '<strong>📱 iPhone / iPad Home-Bildschirm-App:</strong> Diese App hat ihren eigenen, von Safari getrennten Speicher. Füge den kopierten Einrichtungslink unten direkt im Feld <em>„Einrichtungslink direkt in dieser App übernehmen“</em> ein – die Zugangsdaten werden ab sofort doppelt in <code>localStorage</code> &amp; <code>IndexedDB</code> gesichert.';
+    } else {
+      iosHint.classList.add('hidden');
+    }
+  }
+
+  ['rc-btn-gh-pull-merge', 'rc-btn-gh-merge-push', 'rc-btn-gh-pull-replace', 'rc-btn-gh-push-overwrite'].forEach(id => {
+    const btn = document.getElementById(id);
+    if (!btn) return;
+    btn.disabled = !configured || rcGhBusy;
+    btn.style.opacity = (!configured || rcGhBusy) ? '0.55' : '1';
+  });
+}
+
+function setRcGhLog(msg, isError = false) {
+  const el = document.getElementById('rc-gh-action-log');
+  if (!el) return;
+  if (!msg) {
+    el.classList.add('hidden');
+    el.classList.remove('err');
+    el.textContent = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  el.classList.toggle('err', Boolean(isError));
+  el.textContent = msg;
+}
+
+function setRcGhBusy(busy, logMsg = '') {
+  rcGhBusy = busy;
+  renderRcGhSyncUi();
+  if (logMsg) setRcGhLog(logMsg, false);
+}
+
+function ensureOnlineForGhSync() {
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    const msg = '📡 Aktuell offline – deine Reisedaten bleiben sicher lokal gespeichert. Synchronisiere einfach, sobald wieder Empfang besteht.';
+    setRcGhLog(msg, false);
+    showToast('📡 Offline – Daten bleiben sicher lokal gespeichert');
+    return false;
+  }
+  return true;
+}
+
+function saveRcGhSyncSettings() {
+  const cfg = readRcGhForm();
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    showToast('Bitte Benutzer, Privates Daten-Repo und Fine-Grained Token ausfüllen.');
+    return;
+  }
+  persistRcGhConfig(cfg);
+  const qrBox = document.getElementById('rc-gh-qr-container');
+  if (qrBox && !qrBox.classList.contains('hidden')) {
+    renderRcGhSetupQr();
+  }
+  showToast('✅ GitHub-Sync Einstellungen gespeichert');
+}
+
+function clearRcGhSyncSettings() {
+  openRcGhConfirmModal(
+    '🗑️ GitHub-Zugangsdaten entfernen?',
+    '<p style="margin:0;">Das gespeicherte Token und die Repo-Einstellungen werden von diesem Gerät gelöscht. Deine lokalen Reisedaten, Belegfotos und PDFs bleiben vollständig erhalten.</p>',
+    '🗑️ Zugangsdaten löschen',
+    'btn-danger',
+    () => {
+      rcGhCachedConfig = null;
+      try { localStorage.removeItem(RC_GH_STORAGE_KEY); } catch (_) {}
+      rcSyncIdbDelete('gh_sync_cfg').catch(() => {});
+      loadRcGhFormFromConfig();
+      const qrBox = document.getElementById('rc-gh-qr-container');
+      if (qrBox) qrBox.classList.add('hidden');
+      renderRcGhSyncUi();
+      showToast('🗑️ GitHub-Zugangsdaten gelöscht');
+    }
+  );
+}
+
+function toggleRcGhTokenVisibility() {
+  const inp = document.getElementById('rc-gh-token');
+  if (!inp) return;
+  inp.type = inp.type === 'password' ? 'text' : 'password';
+}
+
+function openRcGhConfirmModal(title, bodyHtml, okLabel, okBtnClass, onConfirm) {
+  const titleEl = document.getElementById('gh-sync-confirm-title');
+  const bodyEl = document.getElementById('gh-sync-confirm-body');
+  const okBtn = document.getElementById('gh-sync-confirm-ok-btn');
+  if (titleEl) titleEl.textContent = title;
+  if (bodyEl) bodyEl.innerHTML = bodyHtml;
+  if (okBtn) {
+    okBtn.textContent = okLabel || 'Bestätigen';
+    okBtn.className = `btn ${okBtnClass || 'btn-primary'} btn-md`;
+  }
+  rcGhConfirmCallback = onConfirm;
+  openModal('gh-sync-confirm-modal');
+}
+
+function executeRcGhConfirmAction() {
+  const cb = rcGhConfirmCallback;
+  rcGhConfirmCallback = null;
+  closeModal('gh-sync-confirm-modal');
+  if (typeof cb === 'function') cb();
+}
+
+// --- UTF-8 Base64 & Base64URL ---
+function rcUtf8ToBase64(str) {
+  const bytes = new TextEncoder().encode(str);
+  let binary = '';
+  const chunk = 0x8000;
+  for (let i = 0; i < bytes.length; i += chunk) {
+    binary += String.fromCharCode.apply(null, bytes.subarray(i, i + chunk));
+  }
+  return btoa(binary);
+}
+
+function rcBase64ToUtf8(b64) {
+  const clean = String(b64 || '').replace(/\s+/g, '');
+  const binary = atob(clean);
+  const bytes = new Uint8Array(binary.length);
+  for (let i = 0; i < binary.length; i++) bytes[i] = binary.charCodeAt(i);
+  return new TextDecoder('utf-8').decode(bytes);
+}
+
+function rcUtf8ToBase64Url(str) {
+  return rcUtf8ToBase64(str).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+}
+
+function rcBase64UrlToUtf8(b64url) {
+  let b64 = String(b64url || '').replace(/-/g, '+').replace(/_/g, '/');
+  while (b64.length % 4 !== 0) b64 += '=';
+  return rcBase64ToUtf8(b64);
+}
+
+// --- GitHub REST API Helpers (inkl. Git Blobs API für Dateien > 1 MB) ---
+function rcEncodeRepoPath(p) {
+  return String(p || RC_GH_DEFAULT_PATH)
+    .replace(/^\/+/, '')
+    .split('/')
+    .map(seg => encodeURIComponent(seg))
+    .join('/');
+}
+
+function rcGetAttachmentsBaseDir(cfg) {
+  const clean = String(cfg.path || RC_GH_DEFAULT_PATH).replace(/^\/+/, '');
+  const slash = clean.lastIndexOf('/');
+  const dir = slash !== -1 ? clean.slice(0, slash) + '/' : '';
+  return dir + 'attachments';
+}
+
+function rcSafeAttachmentFileName(id) {
+  return String(id || '').replace(/[^a-zA-Z0-9._-]/g, '_') + '.json';
+}
+
+async function rcGithubApi(endpoint, options = {}, cfg = getRcGhConfig()) {
+  const url = `https://api.github.com${endpoint}`;
+  const headers = {
+    'Authorization': `Bearer ${cfg.token}`,
+    'Accept': 'application/vnd.github+json',
+    'X-GitHub-Api-Version': '2022-11-28',
+    ...(options.headers || {})
+  };
+  if (options.body && !headers['Content-Type']) {
+    headers['Content-Type'] = 'application/json';
+  }
+  const resp = await fetch(url, { ...options, headers, cache: 'no-store' });
+  let data = null;
+  try { data = await resp.json(); } catch (_) { data = null; }
+  if (!resp.ok) {
+    const apiMsg = data && data.message ? data.message : `HTTP ${resp.status}`;
+    let hint = '';
+    if (resp.status === 401) hint = ' (Token ungültig oder abgelaufen)';
+    else if (resp.status === 403) hint = ' (Keine Berechtigung – prüfe Fine-Grained Token: Contents Read & Write)';
+    else if (resp.status === 404) hint = ' (Repo, Branch oder Datei nicht gefunden)';
+    else if (resp.status === 409) hint = ' (Versionskonflikt – bitte erneut Merge & Push ausführen)';
+    const err = new Error(`${apiMsg}${hint}`);
+    err.status = resp.status;
+    throw err;
+  }
+  return data;
+}
+
+async function rcGithubDownloadBlobText(cfg, sha) {
+  const blobObj = await rcGithubApi(
+    `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/git/blobs/${encodeURIComponent(sha)}`,
+    { method: 'GET' },
+    cfg
+  );
+  return rcBase64ToUtf8(blobObj.content || '');
+}
+
+async function rcGithubGetMainData(cfg) {
+  const encodedPath = rcEncodeRepoPath(cfg.path);
+  const endpoint = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(cfg.branch)}`;
+  try {
+    const fileObj = await rcGithubApi(endpoint, { method: 'GET' }, cfg);
+    let text = '';
+    if (fileObj.content && String(fileObj.content).trim().length > 0) {
+      text = rcBase64ToUtf8(fileObj.content);
+    } else if (fileObj.sha) {
+      // Fallback via Git Blobs API für Dateien > 1 MB
+      text = await rcGithubDownloadBlobText(cfg, fileObj.sha);
+    }
+    const parsed = parseRcGhSyncPayload(text);
+    return { exists: true, sha: fileObj.sha, payload: parsed };
+  } catch (err) {
+    if (err && err.status === 404) return { exists: false, sha: null, payload: null };
+    throw err;
+  }
+}
+
+async function rcGithubPutTextFile(cfg, repoPath, textContent, sha, commitMessage) {
+  const encodedPath = rcEncodeRepoPath(repoPath);
+  const endpoint = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}`;
+  const body = {
+    message: commitMessage,
+    content: rcUtf8ToBase64(textContent),
+    branch: cfg.branch
+  };
+  if (sha) body.sha = sha;
+  return await rcGithubApi(endpoint, { method: 'PUT', body: JSON.stringify(body) }, cfg);
+}
+
+async function rcGithubListFolder(cfg, folderPath) {
+  const encodedPath = rcEncodeRepoPath(folderPath);
+  const endpoint = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(cfg.branch)}`;
+  try {
+    const items = await rcGithubApi(endpoint, { method: 'GET' }, cfg);
+    const map = new Map();
+    if (Array.isArray(items)) {
+      items.forEach(it => {
+        if (it && it.type === 'file' && it.name) {
+          map.set(it.name, { sha: it.sha, size: it.size, path: it.path });
+        }
+      });
+    }
+    return map;
+  } catch (err) {
+    if (err && err.status === 404) return new Map();
+    throw err;
+  }
+}
+
+// --- Payload, Reise-Historie Merge & Inkrementelle Anhänge ---
+function buildRcGhSyncPayload() {
+  return {
+    app: 'ReiseCockpit',
+    syncFormat: 1,
+    exportedAt: new Date().toISOString(),
+    state: buildExportPayload(),
+    tripHistory: getTripHistory()
+  };
+}
+
+function parseRcGhSyncPayload(rawInput) {
+  let parsed = rawInput;
+  if (typeof rawInput === 'string') {
+    try { parsed = JSON.parse(rawInput); } catch (_) { throw new Error('Remote-Datei enthält kein gültiges JSON.'); }
+  }
+  if (!parsed || typeof parsed !== 'object' || Array.isArray(parsed)) {
+    throw new Error('Ungültiges GitHub-Sync-Datenformat.');
+  }
+  // Format 1: { app: 'ReiseCockpit', syncFormat: 1, state: {...}, tripHistory: [...] }
+  if (parsed.state && typeof parsed.state === 'object' && Array.isArray(parsed.state.participants)) {
+    return {
+      exportedAt: parsed.exportedAt || parsed.state.exportedAt || null,
+      state: parsed.state,
+      tripHistory: Array.isArray(parsed.tripHistory) ? parsed.tripHistory : []
+    };
+  }
+  // Kompatibilität: direktes ReiseCockpit JSON-Backup
+  if (Array.isArray(parsed.participants) && Array.isArray(parsed.expenses)) {
+    return {
+      exportedAt: parsed.exportedAt || null,
+      state: parsed,
+      tripHistory: Array.isArray(parsed.tripHistory) ? parsed.tripHistory : []
+    };
+  }
+  throw new Error('Die Datei im Repo sieht nicht nach einer ReiseCockpit-Sicherung aus.');
+}
+
+function mergeRcTripHistory(remoteHistory) {
+  const localList = getTripHistory();
+  const remoteList = Array.isArray(remoteHistory) ? remoteHistory : [];
+  const byId = new Map();
+  localList.forEach(entry => {
+    if (entry && entry.id) byId.set(String(entry.id), entry);
+  });
+  let added = 0;
+  let updated = 0;
+  remoteList.forEach(entry => {
+    if (!entry || typeof entry !== 'object') return;
+    const id = String(entry.id || makeId('hist'));
+    const copy = clone({ ...entry, id });
+    const existing = byId.get(id);
+    if (!existing) {
+      byId.set(id, copy);
+      added++;
+    } else {
+      const incTs = Date.parse(copy.archivedIso || '') || 0;
+      const exTs = Date.parse(existing.archivedIso || '') || 0;
+      if (incTs > exTs || Number(copy.expenseCount || 0) > Number(existing.expenseCount || 0)) {
+        byId.set(id, copy);
+        updated++;
+      }
+    }
+  });
+  const merged = Array.from(byId.values()).sort((a, b) => {
+    const ta = Date.parse(a.archivedIso || '') || 0;
+    const tb = Date.parse(b.archivedIso || '') || 0;
+    return tb - ta;
+  }).slice(0, 50);
+  setTripHistory(merged);
+  return { added, updated, total: merged.length };
+}
+
+function collectRcReferencedAttachmentIds(targetState = state, tripHistoryList = getTripHistory()) {
+  const receiptIds = new Set();
+  const docIds = new Set();
+  const scanStateObj = (st) => {
+    if (!st || typeof st !== 'object') return;
+    (st.expenses || []).forEach(e => { if (e && e.receiptId) receiptIds.add(String(e.receiptId)); });
+    (st.receiptInbox || []).forEach(i => { if (i && i.receiptId) receiptIds.add(String(i.receiptId)); });
+    (st.travelPlan?.documents || []).forEach(d => { if (d && d.docBlobId) docIds.add(String(d.docBlobId)); });
+  };
+  scanStateObj(targetState);
+  (tripHistoryList || []).forEach(h => { if (h && h.data) scanStateObj(h.data); });
+  return {
+    receiptIds: Array.from(receiptIds),
+    docIds: Array.from(docIds)
+  };
+}
+
+async function syncRcPullMissingAttachments(cfg, receiptIds, docIds) {
+  const baseDir = rcGetAttachmentsBaseDir(cfg);
+  let pulledReceipts = 0;
+  let pulledDocs = 0;
+
+  if (cfg.syncReceipts && receiptIds.length > 0) {
+    const missing = [];
+    for (const id of receiptIds) {
+      const existing = await ReceiptStore.get(id);
+      if (!existing || !existing.dataUrl) missing.push(id);
+    }
+    if (missing.length > 0) {
+      const remoteMap = await rcGithubListFolder(cfg, `${baseDir}/receipts`);
+      const toFetch = missing.filter(id => remoteMap.has(rcSafeAttachmentFileName(id)));
+      for (let i = 0; i < toFetch.length; i++) {
+        const id = toFetch[i];
+        setRcGhLog(`⬇️ Lade Belegfoto ${i + 1}/${toFetch.length} ...`, false);
+        const meta = remoteMap.get(rcSafeAttachmentFileName(id));
+        const txt = await rcGithubDownloadBlobText(cfg, meta.sha);
+        const rec = JSON.parse(txt);
+        if (rec && rec.dataUrl) {
+          await ReceiptStore.save({ ...rec, id: rec.id || id });
+          pulledReceipts++;
+        }
+      }
+    }
+  }
+
+  if (cfg.syncDocs && docIds.length > 0) {
+    const missing = [];
+    for (const id of docIds) {
+      const existing = await DocumentStore.get(id);
+      if (!existing || !existing.dataUrl) missing.push(id);
+    }
+    if (missing.length > 0) {
+      const remoteMap = await rcGithubListFolder(cfg, `${baseDir}/docs`);
+      const toFetch = missing.filter(id => remoteMap.has(rcSafeAttachmentFileName(id)));
+      for (let i = 0; i < toFetch.length; i++) {
+        const id = toFetch[i];
+        setRcGhLog(`⬇️ Lade PDF/Unterlage ${i + 1}/${toFetch.length} ...`, false);
+        const meta = remoteMap.get(rcSafeAttachmentFileName(id));
+        const txt = await rcGithubDownloadBlobText(cfg, meta.sha);
+        const rec = JSON.parse(txt);
+        if (rec && rec.dataUrl) {
+          await DocumentStore.save({ ...rec, id: rec.id || id });
+          pulledDocs++;
+        }
+      }
+    }
+  }
+
+  return { pulledReceipts, pulledDocs };
+}
+
+async function syncRcPushMissingAttachments(cfg, receiptIds, docIds) {
+  const baseDir = rcGetAttachmentsBaseDir(cfg);
+  let pushedReceipts = 0;
+  let pushedDocs = 0;
+  let skippedLarge = 0;
+
+  if (cfg.syncReceipts && receiptIds.length > 0) {
+    const remoteMap = await rcGithubListFolder(cfg, `${baseDir}/receipts`);
+    const toUpload = [];
+    for (const id of receiptIds) {
+      const fname = rcSafeAttachmentFileName(id);
+      if (remoteMap.has(fname)) continue;
+      const rec = await ReceiptStore.get(id);
+      if (rec && rec.dataUrl) toUpload.push({ id, fname, rec });
+    }
+    for (let i = 0; i < toUpload.length; i++) {
+      const { fname, rec } = toUpload[i];
+      const serialized = JSON.stringify(rec);
+      if (serialized.length > RC_GH_MAX_ATTACHMENT_BYTES) {
+        skippedLarge++;
+        continue;
+      }
+      setRcGhLog(`⬆️ Lade neues Belegfoto ${i + 1}/${toUpload.length} hoch ...`, false);
+      await rcGithubPutTextFile(
+        cfg,
+        `${baseDir}/receipts/${fname}`,
+        serialized,
+        null,
+        `ReiseCockpit Belegfoto: ${rec.fileName || fname}`
+      );
+      pushedReceipts++;
+    }
+  }
+
+  if (cfg.syncDocs && docIds.length > 0) {
+    const remoteMap = await rcGithubListFolder(cfg, `${baseDir}/docs`);
+    const toUpload = [];
+    for (const id of docIds) {
+      const fname = rcSafeAttachmentFileName(id);
+      if (remoteMap.has(fname)) continue;
+      const rec = await DocumentStore.get(id);
+      if (rec && rec.dataUrl) toUpload.push({ id, fname, rec });
+    }
+    for (let i = 0; i < toUpload.length; i++) {
+      const { fname, rec } = toUpload[i];
+      const serialized = JSON.stringify(rec);
+      if (serialized.length > RC_GH_MAX_ATTACHMENT_BYTES) {
+        skippedLarge++;
+        continue;
+      }
+      setRcGhLog(`⬆️ Lade neue Unterlage ${i + 1}/${toUpload.length} (${rec.fileName || fname}) hoch ...`, false);
+      await rcGithubPutTextFile(
+        cfg,
+        `${baseDir}/docs/${fname}`,
+        serialized,
+        null,
+        `ReiseCockpit Unterlage: ${rec.fileName || fname}`
+      );
+      pushedDocs++;
+    }
+  }
+
+  return { pushedReceipts, pushedDocs, skippedLarge };
+}
+
+function summarizeRcMergeResult(stateRes, histRes, attachRes = {}) {
+  const parts = [];
+  if (stateRes) {
+    if (stateRes.newExpenses?.length > 0) parts.push(`+${stateRes.newExpenses.length} Ausgaben`);
+    if (stateRes.newParticipants?.length > 0) parts.push(`+${stateRes.newParticipants.length} Teilnehmer`);
+    if (stateRes.newDeposits?.length > 0) parts.push(`+${stateRes.newDeposits.length} Anzahlungen`);
+    if (stateRes.newCautions?.length > 0) parts.push(`+${stateRes.newCautions.length} Kautionen`);
+    if (stateRes.newSettled?.length > 0) parts.push(`+${stateRes.newSettled.length} Zahlungen`);
+    const extraLists = (stateRes.newShopping?.length || 0) + (stateRes.newPacking?.length || 0) + (stateRes.newMeals?.length || 0) + (stateRes.newTravelCount || 0);
+    if (extraLists > 0) parts.push(`+${extraLists} Listen/Planung`);
+  }
+  if (histRes && (histRes.added > 0 || histRes.updated > 0)) {
+    parts.push(`Historie: +${histRes.added} neu${histRes.updated > 0 ? `, ${histRes.updated} akt.` : ''}`);
+  }
+  if (attachRes.pulledReceipts > 0) parts.push(`⬇️ +${attachRes.pulledReceipts} Belegfoto(s)`);
+  if (attachRes.pulledDocs > 0) parts.push(`⬇️ +${attachRes.pulledDocs} PDF/Unterlage(n)`);
+  if (attachRes.pushedReceipts > 0) parts.push(`⬆️ +${attachRes.pushedReceipts} Belegfoto(s)`);
+  if (attachRes.pushedDocs > 0) parts.push(`⬆️ +${attachRes.pushedDocs} PDF/Unterlage(n)`);
+  if (attachRes.skippedLarge > 0) parts.push(`⚠️ ${attachRes.skippedLarge} zu groß (>45 MB) übersprungen`);
+  return parts.length > 0 ? parts.join(' · ') : 'Bereits alles auf dem neuesten Stand';
+}
+
+function refreshRcAfterSync() {
+  uiState.isFirstLaunch = false;
+  closeModal('onboarding-modal');
+  resetExpenseForm();
+  resetDepositForm();
+  resetShoppingForm();
+  resetPackingForm();
+  resetMealPlanForm();
+  resetFlightForm();
+  renderApp();
+  renderRcGhSyncUi();
+}
+
+// --- Sync-Aktionen mit Bestätigungsdialog ---
+async function testRcGhConnection() {
+  const cfg = readRcGhForm();
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    showToast('Bitte zuerst Benutzer, Privates Daten-Repo und Token eintragen.');
+    return;
+  }
+  persistRcGhConfig(cfg);
+  if (!ensureOnlineForGhSync()) return;
+
+  setRcGhBusy(true, '🔍 Prüfe Verbindung zum privaten GitHub-Repository ...');
+  try {
+    const repoInfo = await rcGithubApi(
+      `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}`,
+      { method: 'GET' },
+      cfg
+    );
+    cfg.repoPrivate = Boolean(repoInfo.private);
+    const remote = await rcGithubGetMainData(cfg);
+    if (remote.exists) cfg.lastRemoteSha = remote.sha;
+    persistRcGhConfig(cfg);
+
+    const privMsg = cfg.repoPrivate
+      ? '🔒 Repo ist PRIVAT (perfekt!)'
+      : '⚠️ ACHTUNG: Repo ist PUBLIC – bitte auf GitHub unbedingt auf Private umstellen!';
+    const fileMsg = remote.exists
+      ? `Datendatei gefunden („${remote.payload.state.tripName || 'Reise'}“, ${(remote.payload.state.expenses || []).length} Ausgaben, ${remote.payload.tripHistory.length} archivierte Reisen).`
+      : `Datendatei „${cfg.path}“ existiert noch nicht und wird beim ersten Merge & Push automatisch angelegt.`;
+    setRcGhLog(`✅ Verbindung erfolgreich! ${privMsg} · ${fileMsg}`, !cfg.repoPrivate);
+    showToast(cfg.repoPrivate ? '✅ Verbindung zum privaten Repo erfolgreich!' : '⚠️ Verbunden – aber Repo ist noch PUBLIC!');
+  } catch (err) {
+    setRcGhLog(`❌ Verbindung fehlgeschlagen: ${err.message}`, true);
+  } finally {
+    setRcGhBusy(false);
+  }
+}
+
+function confirmRcGhPullMerge() {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) {
+    showToast('Bitte zuerst GitHub-Sync einrichten.');
+    return;
+  }
+  if (!ensureOnlineForGhSync()) return;
+  const histCount = getTripHistory().length;
+  const optsLabel = [
+    'Reise-Historie: Ein',
+    `Belegfotos: ${cfg.syncReceipts ? 'Ein' : 'Aus'}`,
+    `PDFs: ${cfg.syncDocs ? 'Ein' : 'Aus'}`
+  ].join(' · ');
+
+  const html = `
+    <div class="panel-box mb-sm" style="margin-bottom:10px; font-size:12.5px;">
+      <strong>Quelle:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> (<code>${escapeHtml(cfg.path)}</code>)<br>
+      <strong>Lokal:</strong> „${escapeHtml(state.tripName || 'Neue Reise')}“ (${(state.expenses || []).length} Ausgaben, ${histCount} archivierte Reisen)<br>
+      <strong>Optionen:</strong> ${escapeHtml(optsLabel)}
+    </div>
+    <ul style="margin:0 0 10px; padding-left:18px;">
+      <li style="margin-bottom:5px;"><strong>Verlustfrei zusammenführen:</strong> Lädt den aktuellen Stand und die Reise-Historie aus GitHub und ergänzt auf diesem Gerät nur neue Einträge.</li>
+      <li style="margin-bottom:5px;"><strong>Inkrementelle Anhänge:</strong> Fehlende Belegfotos &amp; PDFs werden (sofern aktiviert) gezielt aus <code>attachments/</code> nachgeladen.</li>
+      <li><strong>GitHub bleibt unverändert:</strong> Es werden hierbei keine Daten hochgeladen.</li>
+    </ul>
+    <div class="muted-xs">Hinweis: Wenn auf GitHub Einträge bewusst gelöscht wurden, nutze stattdessen <em>„Remote komplett übernehmen“</em>.</div>
+  `;
+  openRcGhConfirmModal(
+    '⬇️ Pull & Merge ausführen?',
+    html,
+    '⬇️ Laden & Zusammenführen',
+    'btn-primary',
+    () => { syncRcGhPullMerge(); }
+  );
+}
+
+async function syncRcGhPullMerge() {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) return;
+  if (!ensureOnlineForGhSync()) return;
+
+  setRcGhBusy(true, '⬇️ Lade Reisedaten aus dem privaten GitHub-Repo ...');
+  try {
+    const remote = await rcGithubGetMainData(cfg);
+    if (!remote.exists) {
+      setRcGhLog(`ℹ️ Noch keine Datei „${cfg.path}“ im Repo vorhanden. Nutze „Merge & Push“ für den ersten Upload.`, false);
+      return;
+    }
+
+    const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0;
+    pushUndoSnapshot('GitHub Pull & Merge');
+
+    let stateRes = null;
+    if (!currentHasData) {
+      applyParsedToState(remote.payload.state);
+      sanitizeState();
+      stateRes = {
+        newExpenses: state.expenses || [],
+        newParticipants: state.participants || [],
+        newDeposits: state.deposits || [],
+        newCautions: state.cautions || [],
+        newSettled: state.settledPayments || []
+      };
+    } else {
+      stateRes = mergeParsedIntoState(remote.payload.state, state);
+      sanitizeState();
+    }
+    const histRes = mergeRcTripHistory(remote.payload.tripHistory);
+    saveState();
+
+    // Legacy inline receipts/docs in main file fallback + incremental folder pull
+    if (remote.payload.state.receipts) await ReceiptStore.importMap(remote.payload.state.receipts);
+    if (remote.payload.state.documents) await DocumentStore.importMap(remote.payload.state.documents);
+
+    const refs = collectRcReferencedAttachmentIds(state, getTripHistory());
+    const attachRes = await syncRcPullMissingAttachments(cfg, refs.receiptIds, refs.docIds);
+
+    cfg.lastSyncAt = new Date().toISOString();
+    cfg.lastSyncAction = 'Pull & Merge';
+    cfg.lastRemoteSha = remote.sha;
+    persistRcGhConfig(cfg);
+
+    const summary = summarizeRcMergeResult(stateRes, histRes, attachRes);
+    logActivity(`GitHub Pull & Merge: ${summary}`, '☁️');
+    saveState();
+    refreshRcAfterSync();
+    setRcGhLog(`✅ Pull & Merge abgeschlossen: ${summary}`, false);
+    showToast(`⬇️ Pull & Merge: ${summary}`, { undoable: true });
+  } catch (err) {
+    setRcGhLog(`❌ Pull & Merge fehlgeschlagen: ${err.message}`, true);
+  } finally {
+    setRcGhBusy(false);
+  }
+}
+
+function confirmRcGhMergePush() {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) {
+    showToast('Bitte zuerst GitHub-Sync einrichten.');
+    return;
+  }
+  if (!ensureOnlineForGhSync()) return;
+  const histCount = getTripHistory().length;
+  const optsLabel = [
+    'Reise-Historie: Ein',
+    `Belegfotos: ${cfg.syncReceipts ? 'Ein' : 'Aus'}`,
+    `PDFs: ${cfg.syncDocs ? 'Ein' : 'Aus'}`
+  ].join(' · ');
+
+  const html = `
+    <div class="panel-box mb-sm" style="margin-bottom:10px; font-size:12.5px;">
+      <strong>Ziel:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> (<code>${escapeHtml(cfg.path)}</code>)<br>
+      <strong>Lokal:</strong> „${escapeHtml(state.tripName || 'Neue Reise')}“ (${(state.expenses || []).length} Ausgaben, ${histCount} archivierte Reisen)<br>
+      <strong>Optionen:</strong> ${escapeHtml(optsLabel)}
+    </div>
+    <ul style="margin:0 0 10px; padding-left:18px;">
+      <li style="margin-bottom:5px;"><strong>1. Erst laden &amp; zusammenführen:</strong> Holt zuerst den aktuellen Stand inkl. Reise-Historie von GitHub und führt ihn lokal zusammen – <strong>auch von einem leeren oder älteren Gerät geht auf GitHub nichts verloren</strong>.</li>
+      <li style="margin-bottom:5px;"><strong>2. Sicher hochladen:</strong> Schreibt anschließend die kombinierte JSON-Datei als neuen Commit ins private Repo und lädt <strong>nur fehlende</strong> neue Belegfotos/PDFs (inkrementell) hoch.</li>
+      <li><strong>3. Schutz durch Git-Historie:</strong> Gleichzeitige Uploads werden per SHA-Prüfung abgefangen; ältere Stände bleiben in GitHub wiederherstellbar.</li>
+    </ul>
+    <div class="muted-xs">Hinweis: Wurden auf einem anderen Gerät Einträge bewusst gelöscht, bringt Merge sie ggf. zurück – zum bewussten Überschreiben <em>„Lokal direkt überschreiben“</em> nutzen.</div>
+  `;
+  openRcGhConfirmModal(
+    '⬆️ Merge & Push ausführen?',
+    html,
+    '⬆️ Zusammenführen & Hochladen',
+    'btn-settlement',
+    () => { syncRcGhMergePush(); }
+  );
+}
+
+async function syncRcGhMergePush() {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) return;
+  if (!ensureOnlineForGhSync()) return;
+
+  setRcGhBusy(true, '🔄 Hole aktuellen Remote-Stand für sicheren Merge ...');
+  try {
+    const remote = await rcGithubGetMainData(cfg);
+    let stateRes = null;
+    let histRes = null;
+    let pullAttachRes = {};
+
+    if (remote.exists) {
+      const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0;
+      if (!currentHasData) {
+        applyParsedToState(remote.payload.state);
+        sanitizeState();
+      } else {
+        stateRes = mergeParsedIntoState(remote.payload.state, state);
+        sanitizeState();
+      }
+      histRes = mergeRcTripHistory(remote.payload.tripHistory);
+      saveState();
+      const refsAfterPull = collectRcReferencedAttachmentIds(state, getTripHistory());
+      pullAttachRes = await syncRcPullMissingAttachments(cfg, refsAfterPull.receiptIds, refsAfterPull.docIds);
+    }
+
+    const refsToPush = collectRcReferencedAttachmentIds(state, getTripHistory());
+    const pushAttachRes = await syncRcPushMissingAttachments(cfg, refsToPush.receiptIds, refsToPush.docIds);
+
+    setRcGhLog('⬆️ Schreibe zusammengeführte Reisedaten ins private Repo ...', false);
+    const payload = buildRcGhSyncPayload();
+    const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+    const commitMsg = `ReiseCockpit Sync (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg., ${payload.tripHistory.length} Hist.)`;
+    const putRes = await rcGithubPutTextFile(cfg, cfg.path, JSON.stringify(payload, null, 2), remote.sha, commitMsg);
+
+    cfg.lastSyncAt = new Date().toISOString();
+    cfg.lastSyncAction = 'Merge & Push';
+    cfg.lastRemoteSha = putRes && putRes.content ? putRes.content.sha : remote.sha;
+    persistRcGhConfig(cfg);
+
+    const mergedAttach = {
+      pulledReceipts: pullAttachRes.pulledReceipts || 0,
+      pulledDocs: pullAttachRes.pulledDocs || 0,
+      pushedReceipts: pushAttachRes.pushedReceipts || 0,
+      pushedDocs: pushAttachRes.pushedDocs || 0,
+      skippedLarge: pushAttachRes.skippedLarge || 0
+    };
+    const summary = remote.exists ? summarizeRcMergeResult(stateRes, histRes, mergedAttach) : `Erst-Upload abgeschlossen${(mergedAttach.pushedReceipts || mergedAttach.pushedDocs) ? ' · ' + summarizeRcMergeResult(null, null, mergedAttach) : ''}`;
+    logActivity(`GitHub Merge & Push: ${summary}`, '☁️');
+    saveState();
+    refreshRcAfterSync();
+    setRcGhLog(`✅ Merge & Push erfolgreich! (${summary})`, false);
+    showToast('⬆️ Erfolgreich mit GitHub synchronisiert ✓');
+  } catch (err) {
+    setRcGhLog(`❌ Merge & Push fehlgeschlagen: ${err.message}`, true);
+  } finally {
+    setRcGhBusy(false);
+  }
+}
+
+async function syncRcGhPullReplace() {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) return;
+  if (!ensureOnlineForGhSync()) return;
+
+  setRcGhBusy(true, '⬇️ Prüfe Remote-Stand ...');
+  try {
+    const remote = await rcGithubGetMainData(cfg);
+    if (!remote.exists) {
+      setRcGhLog(`ℹ️ Keine Datei „${cfg.path}“ im Repo gefunden.`, false);
+      setRcGhBusy(false);
+      return;
+    }
+    setRcGhBusy(false);
+    const rName = remote.payload.state.tripName || 'Reise';
+    const rExp = (remote.payload.state.expenses || []).length;
+    const rHist = remote.payload.tripHistory.length;
+    openRcGhConfirmModal(
+      '⬇️ Lokalen Stand durch GitHub ersetzen?',
+      `<p style="margin:0;">Remote-Stand: <strong>„${escapeHtml(rName)}“</strong> (${rExp} Ausgaben, ${rHist} archivierte Reisen).<br><br>⚠️ Nicht hochgeladene lokale Änderungen werden überschrieben (per Rückgängig wiederherstellbar).</p>`,
+      '⬇️ Remote komplett übernehmen',
+      'btn-danger',
+      async () => {
+        setRcGhBusy(true, '⬇️ Übernehme Remote-Stand ...');
+        try {
+          pushUndoSnapshot(`GitHub Stand ersetzen („${rName}“)`);
+          applyParsedToState(remote.payload.state);
+          sanitizeState();
+          setTripHistory(remote.payload.tripHistory || []);
+          saveState();
+          if (remote.payload.state.receipts) await ReceiptStore.importMap(remote.payload.state.receipts);
+          if (remote.payload.state.documents) await DocumentStore.importMap(remote.payload.state.documents);
+          const refs = collectRcReferencedAttachmentIds(state, getTripHistory());
+          const attachRes = await syncRcPullMissingAttachments(cfg, refs.receiptIds, refs.docIds);
+          cfg.lastSyncAt = new Date().toISOString();
+          cfg.lastSyncAction = 'Pull (Ersetzt)';
+          cfg.lastRemoteSha = remote.sha;
+          persistRcGhConfig(cfg);
+          refreshRcAfterSync();
+          const extra = summarizeRcMergeResult(null, null, attachRes);
+          setRcGhLog(`✅ Remote-Stand „${rName}“ übernommen (${rExp} Ausgaben, ${rHist} Historie${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}).`, false);
+          showToast(`⬇️ Remote-Stand „${rName}“ übernommen ✓`, { undoable: true });
+        } catch (err) {
+          setRcGhLog(`❌ Übernahme fehlgeschlagen: ${err.message}`, true);
+        } finally {
+          setRcGhBusy(false);
+        }
+      }
+    );
+  } catch (err) {
+    setRcGhLog(`❌ Pull fehlgeschlagen: ${err.message}`, true);
+    setRcGhBusy(false);
+  }
+}
+
+function syncRcGhPushOverwrite() {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) return;
+  if (!ensureOnlineForGhSync()) return;
+
+  openRcGhConfirmModal(
+    '⬆️ GitHub-Stand direkt überschreiben?',
+    '<p style="margin:0;">Der aktuelle lokale Stand (inkl. Reise-Historie und fehlender Anhänge) wird <strong>ohne vorherigen Merge</strong> ins private Repo geschrieben. Andere, noch nicht geladene Einträge im Repo werden dadurch ersetzt (bleiben aber in der Git-Historie abrufbar).</p>',
+    '⬆️ Direkt überschreiben',
+    'btn-danger',
+    async () => {
+      setRcGhBusy(true, '⬆️ Überschreibe Remote-Stand ...');
+      try {
+        const remote = await rcGithubGetMainData(cfg);
+        const refs = collectRcReferencedAttachmentIds(state, getTripHistory());
+        const pushAttachRes = await syncRcPushMissingAttachments(cfg, refs.receiptIds, refs.docIds);
+        const payload = buildRcGhSyncPayload();
+        const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
+        const commitMsg = `ReiseCockpit Push (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg.)`;
+        const putRes = await rcGithubPutTextFile(cfg, cfg.path, JSON.stringify(payload, null, 2), remote.sha, commitMsg);
+        cfg.lastSyncAt = new Date().toISOString();
+        cfg.lastSyncAction = 'Push (Überschrieben)';
+        cfg.lastRemoteSha = putRes && putRes.content ? putRes.content.sha : null;
+        persistRcGhConfig(cfg);
+        const extra = summarizeRcMergeResult(null, null, pushAttachRes);
+        setRcGhLog(`✅ Lokaler Stand direkt auf GitHub geschrieben${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}.`, false);
+        showToast('⬆️ Lokaler Stand direkt auf GitHub geschrieben ✓');
+      } catch (err) {
+        setRcGhLog(`❌ Push fehlgeschlagen: ${err.message}`, true);
+      } finally {
+        setRcGhBusy(false);
+      }
+    }
+  );
+}
+
+// --- Einrichtungslink (#ghsync=...), Direkt-Einfügen & Offline-QR-Code ---
+function buildRcGhSetupLink(cfg = readRcGhForm()) {
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    throw new Error('Bitte zuerst Benutzer, Privates Daten-Repo und Token eintragen.');
+  }
+  const compact = { o: cfg.owner, r: cfg.repo, t: cfg.token };
+  if (cfg.branch && cfg.branch !== RC_GH_DEFAULT_BRANCH) compact.b = cfg.branch;
+  if (cfg.path && cfg.path !== RC_GH_DEFAULT_PATH) compact.p = cfg.path;
+  if (cfg.syncReceipts === false) compact.sr = 0;
+  if (cfg.syncDocs === false) compact.sd = 0;
+  const encoded = rcUtf8ToBase64Url(JSON.stringify(compact));
+  return `${window.location.origin}${window.location.pathname}#ghsync=${encoded}`;
+}
+
+function parseRcGhSetupLinkText(rawInput) {
+  const text = String(rawInput || '').trim();
+  if (!text) throw new Error('Bitte zuerst einen Einrichtungslink einfügen.');
+  const idx = text.indexOf('#ghsync=');
+  const encoded = idx !== -1
+    ? text.slice(idx + '#ghsync='.length).trim().split(/\s+/)[0]
+    : text.replace(/^ghsync=/, '').trim();
+  if (!encoded) throw new Error('Kein gültiger #ghsync=-Code gefunden.');
+  const parsed = JSON.parse(rcBase64UrlToUtf8(encoded));
+  const owner = String(parsed.o || parsed.owner || '').trim();
+  const repo = String(parsed.r || parsed.repo || '').trim();
+  const branch = String(parsed.b || parsed.branch || RC_GH_DEFAULT_BRANCH).trim() || RC_GH_DEFAULT_BRANCH;
+  const path = String(parsed.p || parsed.path || RC_GH_DEFAULT_PATH).trim().replace(/^\/+/, '') || RC_GH_DEFAULT_PATH;
+  const token = String(parsed.t || parsed.token || '').trim();
+  if (!owner || !repo || !token) throw new Error('Unvollständige Einrichtungsdaten (Benutzer, Repo oder Token fehlt).');
+  return {
+    owner,
+    repo,
+    branch,
+    path,
+    token,
+    syncReceipts: parsed.sr !== 0,
+    syncDocs: parsed.sd !== 0
+  };
+}
+
+async function applyRcPastedSetupLink() {
+  const inp = document.getElementById('rc-gh-setup-link-input');
+  try {
+    const data = parseRcGhSetupLinkText(inp ? inp.value : '');
+    persistRcGhConfig({ ...data, lastSyncAt: null, lastSyncAction: '', lastRemoteSha: null, repoPrivate: null });
+    loadRcGhFormFromConfig();
+    if (inp) inp.value = '';
+    showToast('✅ Einrichtungslink übernommen – prüfe Verbindung ...');
+    if (ensureOnlineForGhSync()) {
+      await testRcGhConnection();
+      await syncRcGhPullMerge();
+    }
+  } catch (err) {
+    showToast(`❌ ${err.message}`);
+    setRcGhLog(`❌ Einrichtungslink ungültig: ${err.message}`, true);
+  }
+}
+
+function toggleRcGhSetupQr() {
+  const box = document.getElementById('rc-gh-qr-container');
+  if (!box) return;
+  if (!box.classList.contains('hidden')) {
+    box.classList.add('hidden');
+    return;
+  }
+  const cfg = readRcGhForm();
+  if (!cfg.owner || !cfg.repo || !cfg.token) {
+    showToast('Bitte zuerst Benutzer, Privates Daten-Repo und Token eintragen.');
+    return;
+  }
+  persistRcGhConfig(cfg);
+  box.classList.remove('hidden');
+  renderRcGhSetupQr();
+}
+
+function renderRcGhSetupQr() {
+  try {
+    const link = buildRcGhSetupLink();
+    const out = document.getElementById('rc-gh-setup-link-output');
+    if (out) out.value = link;
+    const shareBtn = document.getElementById('rc-btn-gh-share-link');
+    const canShare = Boolean(typeof navigator.share === 'function' || (window.AndroidBridge && typeof window.AndroidBridge.shareSettlement === 'function'));
+    if (shareBtn) shareBtn.classList.toggle('hidden', !canShare);
+
+    const qr = rcGenerateQrMatrix(link);
+    const canvas = document.getElementById('rc-gh-qr-canvas');
+    if (!canvas) return;
+    const quiet = 4;
+    const totalModules = qr.size + quiet * 2;
+    const scale = Math.max(3, Math.floor(280 / totalModules));
+    const px = totalModules * scale;
+    canvas.width = px;
+    canvas.height = px;
+    const ctx = canvas.getContext('2d');
+    ctx.fillStyle = '#ffffff';
+    ctx.fillRect(0, 0, px, px);
+    ctx.fillStyle = '#000000';
+    for (let r = 0; r < qr.size; r++) {
+      for (let c = 0; c < qr.size; c++) {
+        if (qr.modules[r][c]) {
+          ctx.fillRect((c + quiet) * scale, (r + quiet) * scale, scale, scale);
+        }
+      }
+    }
+    if (window.location.protocol === 'file:') {
+      setRcGhLog('ℹ️ Hinweis: Lokal über file:// geöffnet. Öffne die App über deine GitHub-Pages-URL (https://...), damit der QR-Code direkt auf dem Handy geöffnet werden kann.', false);
+    }
+  } catch (err) {
+    showToast(`QR-Code Fehler: ${err.message}`);
+  }
+}
+
+function copyRcGhSetupLink() {
+  const out = document.getElementById('rc-gh-setup-link-output');
+  if (out && out.value) copyToClipboard(out.value);
+}
+
+function shareRcGhSetupLink() {
+  const out = document.getElementById('rc-gh-setup-link-output');
+  if (out && out.value) {
+    shareTextOrCopy('ReiseCockpit – GitHub-Sync Einrichtung', `Vertraulicher Einrichtungslink für ReiseCockpit GitHub-Sync:\n${out.value}`);
+  }
+}
+
+function rcMaskToken(token) {
+  const t = String(token || '');
+  return t.length <= 12 ? '••••••' : `${t.slice(0, 10)}••••••${t.slice(-4)}`;
+}
+
+function checkRcGhSetupHashOnLoad() {
+  const hash = window.location.hash || '';
+  if (!hash.startsWith('#ghsync=')) return;
+  const fullSetupLink = `${window.location.origin}${window.location.pathname}${hash}`;
+  try {
+    history.replaceState(null, '', window.location.pathname + window.location.search);
+  } catch (_) {
+    window.location.hash = '';
+  }
+
+  try {
+    const data = parseRcGhSetupLinkText(hash);
+    closeModal('onboarding-modal');
+    const iosNote = (isRcIosOrIpadOs() && !isRcStandalonePwa())
+      ? '<div class="rc-gh-banner warn" style="margin-top:10px; margin-bottom:0;">📱 <strong>iPhone / iPad Hinweis:</strong> Safari und Home-Bildschirm-Apps haben getrennte Speicher. Falls du ReiseCockpit über das Home-Icon nutzt, kopiere den Link nach dem Übernehmen und füge ihn dort unter <em>Verwaltung → 💾 Daten → Einrichtungslink einfügen</em> ein.</div>'
+      : '';
+    const html = `
+      <div class="panel-box" style="margin-bottom:8px; font-size:12.5px;">
+        <strong>Repository:</strong> <code>${escapeHtml(data.owner)}/${escapeHtml(data.repo)}</code><br>
+        <strong>Branch / Datei:</strong> ${escapeHtml(data.branch)} / <code>${escapeHtml(data.path)}</code><br>
+        <strong>Token:</strong> <code>${escapeHtml(rcMaskToken(data.token))}</code>
+      </div>
+      <p style="margin:0;">Nach Bestätigung werden die Zugangsdaten dauerhaft lokal gespeichert (<code>localStorage</code> + <code>IndexedDB</code>) und der aktuelle Stand aus dem privaten Repo geladen.</p>
+      ${iosNote}
+    `;
+    openRcGhConfirmModal(
+      '☁️ GitHub-Sync einrichten?',
+      html,
+      '✅ Übernehmen & Laden',
+      'btn-primary',
+      async () => {
+        persistRcGhConfig({ ...data, lastSyncAt: null, lastSyncAction: '', lastRemoteSha: null, repoPrivate: null });
+        loadRcGhFormFromConfig();
+        switchMainTab('manage');
+        switchManageSubTab('backup');
+        if (isRcIosOrIpadOs() && !isRcStandalonePwa()) {
+          const out = document.getElementById('rc-gh-setup-link-output');
+          if (out) out.value = fullSetupLink;
+        }
+        if (ensureOnlineForGhSync()) {
+          await testRcGhConnection();
+          await syncRcGhPullMerge();
+        }
+      }
+    );
+  } catch (err) {
+    showToast(`Einrichtungslink ungültig: ${err.message}`);
+  }
+}
+
+async function restoreRcSyncFromIdbIfNeeded() {
+  const currentCfg = getRcGhConfig();
+  if (!isRcGhConfigured(currentCfg)) {
+    const idbCfg = await rcSyncIdbGet('gh_sync_cfg');
+    if (idbCfg && idbCfg.owner && idbCfg.repo && idbCfg.token) {
+      const norm = normalizeRcGhConfig(idbCfg);
+      rcGhCachedConfig = norm;
+      try { localStorage.setItem(RC_GH_STORAGE_KEY, JSON.stringify(norm)); } catch (_) {}
+      loadRcGhFormFromConfig();
+      renderRcGhSyncUi();
+    }
+  } else {
+    rcSyncIdbSet('gh_sync_cfg', currentCfg).catch(() => {});
+  }
+
+  // Backup-Wiederherstellung falls iOS localStorage geleert hat, IndexedDB aber noch Daten hat
+  const hasLocalState = (state.participants || []).length > 0 || (state.expenses || []).length > 0;
+  if (!hasLocalState) {
+    const idbState = await rcSyncIdbGet('app_state_mirror');
+    if (idbState && ((idbState.participants || []).length > 0 || (idbState.expenses || []).length > 0)) {
+      applyParsedToState(idbState);
+      sanitizeState();
+      uiState.isFirstLaunch = false;
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(idbState)); } catch (_) {}
+      closeModal('onboarding-modal');
+      renderApp();
+    }
+  }
+  if (getTripHistory().length === 0) {
+    const idbHist = await rcSyncIdbGet('trip_history_mirror');
+    if (Array.isArray(idbHist) && idbHist.length > 0) {
+      try { localStorage.setItem(HISTORY_KEY, JSON.stringify(idbHist)); } catch (_) {}
+      renderApp();
+    }
+  }
+}
+
+async function initRcGitHubSync() {
+  loadRcGhFormFromConfig();
+  renderRcGhSyncUi();
+  if (navigator.storage && typeof navigator.storage.persist === 'function') {
+    navigator.storage.persist().catch(() => {});
+  }
+  window.addEventListener('online', () => renderRcGhSyncUi());
+  window.addEventListener('offline', () => renderRcGhSyncUi());
+  await restoreRcSyncFromIdbIfNeeded();
+  checkRcGhSetupHashOnLoad();
+}
+
+// --- Zero-Dependency ISO/IEC 18004 QR-Code Encoder (Byte Mode, ECC L, V1..V20) ---
+const RC_QR_ALIGN = [
+  null,
+  [], [6, 18], [6, 22], [6, 26], [6, 30], [6, 34],
+  [6, 22, 38], [6, 24, 42], [6, 26, 46], [6, 28, 50], [6, 30, 54], [6, 32, 58], [6, 34, 62],
+  [6, 26, 46, 66], [6, 26, 48, 70], [6, 26, 50, 74], [6, 30, 54, 78], [6, 30, 56, 82], [6, 30, 58, 86], [6, 34, 62, 90]
+];
+
+const RC_QR_EC_L = [
+  null,
+  [7,  1, 19,  0, 0], [10, 1, 34,  0, 0], [15, 1, 55,  0, 0], [20, 1, 80,  0, 0], [26, 1, 108, 0, 0],
+  [18, 2, 68,  0, 0], [20, 2, 78,  0, 0], [24, 2, 97,  0, 0], [30, 2, 116, 0, 0], [18, 2, 68,  2, 69],
+  [20, 4, 81,  0, 0], [24, 2, 92,  2, 93], [26, 4, 107, 0, 0], [30, 3, 115, 1, 116], [22, 5, 87,  1, 88],
+  [24, 5, 98,  1, 99], [28, 1, 107, 5, 108], [30, 5, 120, 1, 121], [28, 3, 113, 4, 114], [28, 3, 107, 5, 108]
+];
+
+function rcQrGfMul(a, b) {
+  let r = 0;
+  for (let i = 0; i < 8; i++) {
+    if (b & 1) r ^= a;
+    const hi = a & 0x80;
+    a = (a << 1) & 0xff;
+    if (hi) a ^= 0x1d;
+    b >>= 1;
+  }
+  return r;
+}
+
+function rcQrRsEcc(data, ecLen) {
+  let gen = [1], root = 1;
+  for (let i = 0; i < ecLen; i++) {
+    const next = new Array(gen.length + 1).fill(0);
+    for (let j = 0; j < gen.length; j++) {
+      next[j] ^= gen[j];
+      next[j + 1] ^= rcQrGfMul(gen[j], root);
+    }
+    gen = next;
+    root = rcQrGfMul(root, 2);
+  }
+  const rem = new Array(ecLen).fill(0);
+  for (const b of data) {
+    const factor = b ^ rem[0];
+    rem.shift();
+    rem.push(0);
+    for (let i = 0; i < ecLen; i++) rem[i] ^= rcQrGfMul(gen[i + 1], factor);
+  }
+  return rem;
+}
+
+function rcGenerateQrMatrix(text) {
+  const bytes = Array.from(new TextEncoder().encode(text));
+  let ver = 0;
+  for (let v = 1; v <= 20; v++) {
+    const [, g1B, g1D, g2B, g2D] = RC_QR_EC_L[v];
+    const dataCap = g1B * g1D + g2B * g2D;
+    const ccBits = v <= 9 ? 8 : 16;
+    if (Math.ceil((4 + ccBits + bytes.length * 8) / 8) <= dataCap) { ver = v; break; }
+  }
+  if (!ver) throw new Error('Einrichtungslink zu lang für QR-Code.');
+
+  const [ecPerBlock, g1B, g1D, g2B, g2D] = RC_QR_EC_L[ver];
+  const dataCap = g1B * g1D + g2B * g2D;
+  const ccBits = ver <= 9 ? 8 : 16;
+
+  const bits = [];
+  const pushBits = (val, len) => { for (let i = len - 1; i >= 0; i--) bits.push((val >> i) & 1); };
+  pushBits(0b0100, 4);
+  pushBits(bytes.length, ccBits);
+  for (const b of bytes) pushBits(b, 8);
+  pushBits(0, Math.min(4, dataCap * 8 - bits.length));
+  while (bits.length % 8 !== 0) bits.push(0);
+
+  const dataCw = [];
+  for (let i = 0; i < bits.length; i += 8) {
+    let v = 0;
+    for (let j = 0; j < 8; j++) v = (v << 1) | bits[i + j];
+    dataCw.push(v);
+  }
+  const pad = [0xec, 0x11];
+  for (let p = 0; dataCw.length < dataCap; p++) dataCw.push(pad[p % 2]);
+
+  const dataBlocks = [], ecBlocks = [];
+  let off = 0;
+  for (let i = 0; i < g1B; i++) { const b = dataCw.slice(off, off + g1D); off += g1D; dataBlocks.push(b); ecBlocks.push(rcQrRsEcc(b, ecPerBlock)); }
+  for (let i = 0; i < g2B; i++) { const b = dataCw.slice(off, off + g2D); off += g2D; dataBlocks.push(b); ecBlocks.push(rcQrRsEcc(b, ecPerBlock)); }
+
+  const codewords = [];
+  const maxD = Math.max(g1D, g2D);
+  for (let i = 0; i < maxD; i++) for (const b of dataBlocks) if (i < b.length) codewords.push(b[i]);
+  for (let i = 0; i < ecPerBlock; i++) for (const b of ecBlocks) codewords.push(b[i]);
+
+  const size = 17 + 4 * ver;
+  const modules = Array.from({ length: size }, () => new Array(size).fill(false));
+  const isFunc = Array.from({ length: size }, () => new Array(size).fill(false));
+  const setFunc = (r, c, val) => { if (r >= 0 && r < size && c >= 0 && c < size) { modules[r][c] = Boolean(val); isFunc[r][c] = true; } };
+
+  const drawFinder = (r0, c0) => {
+    for (let dr = -1; dr <= 7; dr++) for (let dc = -1; dc <= 7; dc++) {
+      const r = r0 + dr, c = c0 + dc;
+      if (r < 0 || r >= size || c < 0 || c >= size) continue;
+      const inOut = dr >= 0 && dr <= 6 && dc >= 0 && dc <= 6;
+      const border = dr === 0 || dr === 6 || dc === 0 || dc === 6;
+      const inner = dr >= 2 && dr <= 4 && dc >= 2 && dc <= 4;
+      setFunc(r, c, inOut && (border || inner));
+    }
+  };
+  drawFinder(0, 0); drawFinder(0, size - 7); drawFinder(size - 7, 0);
+
+  for (let i = 8; i < size - 8; i++) { setFunc(6, i, i % 2 === 0); setFunc(i, 6, i % 2 === 0); }
+
+  for (const r of RC_QR_ALIGN[ver]) for (const c of RC_QR_ALIGN[ver]) {
+    if ((r === 6 && c === 6) || (r === 6 && c === size - 7) || (r === size - 7 && c === 6)) continue;
+    for (let dr = -2; dr <= 2; dr++) for (let dc = -2; dc <= 2; dc++) setFunc(r + dr, c + dc, Math.max(Math.abs(dr), Math.abs(dc)) !== 1);
+  }
+
+  for (let i = 0; i <= 8; i++) if (i !== 6) { setFunc(8, i, false); setFunc(i, 8, false); }
+  for (let i = 0; i < 8; i++) setFunc(8, size - 1 - i, false);
+  for (let i = 0; i < 7; i++) setFunc(size - 1 - i, 8, false);
+  setFunc(size - 8, 8, true);
+
+  if (ver >= 7) {
+    let rem = ver << 12;
+    for (let i = 17; i >= 12; i--) if (rem & (1 << i)) rem ^= 0x1f25 << (i - 12);
+    const vBits = (ver << 12) | rem;
+    for (let i = 0; i < 18; i++) {
+      const bit = Boolean((vBits >> i) & 1);
+      const a = Math.floor(i / 3), b = size - 11 + (i % 3);
+      setFunc(a, b, bit); setFunc(b, a, bit);
+    }
+  }
+
+  let bitIdx = 0, upward = true;
+  const totalBits = codewords.length * 8;
+  for (let right = size - 1; right >= 1; right -= 2) {
+    if (right === 6) right = 5;
+    for (let step = 0; step < size; step++) {
+      const r = upward ? (size - 1 - step) : step;
+      for (let j = 0; j < 2; j++) {
+        const c = right - j;
+        if (!isFunc[r][c]) {
+          modules[r][c] = bitIdx < totalBits ? Boolean((codewords[bitIdx >> 3] >> (7 - (bitIdx & 7))) & 1) : false;
+          bitIdx++;
+        }
+      }
+    }
+    upward = !upward;
+  }
+
+  const maskFn = [
+    (r, c) => (r + c) % 2 === 0, (r, c) => r % 2 === 0, (r, c) => c % 3 === 0, (r, c) => (r + c) % 3 === 0,
+    (r, c) => (Math.floor(r / 2) + Math.floor(c / 3)) % 2 === 0, (r, c) => ((r * c) % 2) + ((r * c) % 3) === 0,
+    (r, c) => (((r * c) % 2) + ((r * c) % 3)) % 2 === 0, (r, c) => (((r + c) % 2) + ((r * c) % 3)) % 2 === 0
+  ];
+  const tlCoords = [[8,0],[8,1],[8,2],[8,3],[8,4],[8,5],[8,7],[8,8],[7,8],[5,8],[4,8],[3,8],[2,8],[1,8],[0,8]];
+
+  let bestGrid = null, bestPen = Infinity;
+  for (let m = 0; m < 8; m++) {
+    const g = modules.map(row => row.slice());
+    for (let r = 0; r < size; r++) for (let c = 0; c < size; c++) if (!isFunc[r][c] && maskFn[m](r, c)) g[r][c] = !g[r][c];
+    const data = (0b01 << 3) | m;
+    let rem = data << 10;
+    for (let i = 14; i >= 10; i--) if (rem & (1 << i)) rem ^= 0x537 << (i - 10);
+    const fBits = ((data << 10) | rem) ^ 0x5412;
+    for (let i = 0; i < 15; i++) {
+      const bit = Boolean((fBits >> (14 - i)) & 1);
+      g[tlCoords[i][0]][tlCoords[i][1]] = bit;
+      if (i < 7) g[size - 1 - i][8] = bit;
+      else g[8][size - 15 + i] = bit;
+    }
+    let pen = 0, dark = 0;
+    for (let r = 0; r < size; r++) {
+      let rr = 1, rc = 1;
+      for (let c = 0; c < size; c++) {
+        if (g[r][c]) dark++;
+        if (c > 0) {
+          if (g[r][c] === g[r][c - 1]) { rr++; if (rr === 5) pen += 3; else if (rr > 5) pen += 1; } else rr = 1;
+          if (g[c][r] === g[c - 1][r]) { rc++; if (rc === 5) pen += 3; else if (rc > 5) pen += 1; } else rc = 1;
+        }
+        if (r < size - 1 && c < size - 1 && g[r][c] === g[r][c + 1] && g[r][c] === g[r + 1][c] && g[r][c] === g[r + 1][c + 1]) pen += 3;
+      }
+    }
+    pen += Math.floor(Math.abs((dark * 100) / (size * size) - 50) / 5) * 10;
+    if (pen < bestPen) { bestPen = pen; bestGrid = g; }
+  }
+  return { version: ver, size, modules: bestGrid };
+}
+
 async function initApp() {
   loadState();
   applyTheme();
@@ -30263,9 +31997,11 @@ async function initApp() {
   bindEvents();
   await ReceiptStore.init();
   await DocumentStore.init();
+  await initRcGitHubSync();
   renderApp();
-  if (uiState.isFirstLaunch && state.participants.length === 0 && state.expenses.length === 0) {
-    openOnboardingWizard();
+  if (uiState.isFirstLaunch && state.participants.length === 0 && state.expenses.length === 0 && !(window.location.hash || '').startsWith('#ghsync=')) {
+    const confirmOpen = document.getElementById('gh-sync-confirm-modal')?.classList.contains('active');
+    if (!confirmOpen) openOnboardingWizard();
   }
   if (window.AndroidBridge && typeof window.AndroidBridge.consumePendingReceipts === 'function') {
     try {
