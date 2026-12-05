@@ -3468,12 +3468,18 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           <strong>ℹ️ Hinweis zur Verrechnung:</strong> Anzahlungen gehen an den festgelegten <strong>Reiseleiter</strong> und erhöhen <u>nicht</u> die Gesamtkosten der Reise. Sie werden vollständig auf die <strong>Gemeinschafts- und Einzelforderungen</strong> des Teilnehmers angerechnet (eventuelle Überschüsse werden im Gemeinschafts-Ausgleich erstattet). <strong>In kleinen Gruppen werden Anzahlungen nicht berücksichtigt.</strong>
         </div>
 
-        <div class="panel-box flex-between">
-          <div>
-            <div class="section-label" style="margin-bottom:2px;">👑 Festgelegter Reiseleiter (Empfänger der Anzahlungen)</div>
-            <div class="muted-sm">Wähle aus der Reisegruppe den Reiseleiter:</div>
+        <div class="panel-box">
+          <div class="flex-between mb-sm" style="gap:8px; flex-wrap:wrap;">
+            <div>
+              <div class="section-label" style="margin-bottom:2px;">👑 Festgelegter Reiseleiter (Empfänger der Anzahlungen)</div>
+              <div class="muted-sm">Wähle aus der Reisegruppe den Reiseleiter:</div>
+            </div>
+            <select id="tour-leader-select" class="select-inline" data-change="change-tour-leader"></select>
           </div>
-          <select id="tour-leader-select" class="select-inline" data-change="change-tour-leader"></select>
+          <div style="border-top:1px dashed var(--border); padding-top:8px;">
+            <label class="field-label" for="leader-payment-info-input" style="margin-bottom:3px;">🏦 Bankverbindung / Zahlungsinfo des Reiseleiters (optional – wird Teilnehmern im ReiseClient bei offenen Forderungen angezeigt)</label>
+            <input type="text" id="leader-payment-info-input" class="input-field input-compact" placeholder="z. B. IBAN DE89 3704 ... · Kontoinhaber / PayPal" data-change="save-leader-payment-info">
+          </div>
         </div>
 
         <form id="deposit-form" class="mb-md" data-submit="save-deposit">
@@ -3488,12 +3494,19 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
               <input type="text" inputmode="decimal" id="deposit-amount" class="input-field" placeholder="z.B. 250,00" required>
             </div>
             <div class="form-group">
-              <label class="field-label" for="deposit-date">Datum der Anzahlung</label>
-              <input type="date" id="deposit-date" class="input-field" required>
+              <label class="field-label" for="deposit-date" id="deposit-date-label">Datum der Anzahlung</label>
+              <input type="date" id="deposit-date" class="input-field" data-change="deposit-date-change" required>
             </div>
             <div class="form-group full-width">
-              <label class="field-label" for="deposit-note">Bemerkung (optional)</label>
-              <input type="text" id="deposit-note" class="input-field" placeholder="z.B. Vorab-Überweisung Ferienhaus / Reisekasse">
+              <label class="field-label">Status <span class="muted-xs">(bei Datum in der Zukunft automatisch „Offene Forderung“)</span></label>
+              <div class="pill-selector" id="deposit-status-pills">
+                <button type="button" class="select-pill deposit-pill active" data-action="select-deposit-status" data-status="paid">✅ Bereits bezahlt</button>
+                <button type="button" class="select-pill deposit-pill" data-action="select-deposit-status" data-status="open">⏳ Offene Forderung (noch fällig)</button>
+              </div>
+            </div>
+            <div class="form-group full-width">
+              <label class="field-label" for="deposit-note">Bemerkung / Verwendungszweck (optional)</label>
+              <input type="text" id="deposit-note" class="input-field" placeholder="z.B. 1. Rate Ferienhaus / Reisekasse">
             </div>
             <div class="form-group full-width">
               <button type="submit" class="btn btn-deposit w-full" id="submit-deposit-btn">💰 Anzahlung erfassen</button>
@@ -3503,7 +3516,10 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
 
         <div id="leader-treasury-panel" class="mb-md"></div>
 
-        <div class="section-label">📋 Erfasste Anzahlungen (<span id="deposits-count-label">0</span>)</div>
+        <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap;">
+          <div class="section-label" style="margin:0;">📋 Erfasste Anzahlungen &amp; Forderungen (<span id="deposits-count-label">0</span>)</div>
+          <div class="pill-selector" id="deposit-status-filter-pills"></div>
+        </div>
         <div class="list-search-bar">
           <input type="search" id="deposit-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Anzahlungen filtern (Teilnehmer, Betrag z.B. 250 oder >100, Datum, Bemerkung…)" data-input="search-list" data-list="deposit">
           <button type="button" class="btn btn-secondary btn-sm hidden" id="deposit-search-clear" data-action="clear-list-search" data-list="deposit" title="Suche zurücksetzen">✕</button>
@@ -7072,6 +7088,7 @@ const state = {
   participantDetails: {},
   participantWeights: {},
   tourLeader: '',
+  leaderPaymentInfo: '',
   subgroups: [],
   categories: clone(DEFAULT_CATEGORIES),
   currencySettings: clone(DEFAULT_CURRENCY_SETTINGS),
@@ -7108,6 +7125,8 @@ const uiState = {
   filterPersonal: 'ALL',
   selectedPayer: '',
   selectedDepositPayer: '',
+  selectedDepositStatus: 'paid',
+  depositStatusFilter: 'ALL',
   selectedCautionPayer: '',
   selectedCautionMethod: 'cash',
   selectedCautionLiabilityMode: 'ALL',
@@ -7816,6 +7835,8 @@ function sanitizeState(targetState = state, targetUi = uiState) {
   }
 
   // Anzahlungen validieren (Empfänger bleibt erhalten; nur echte Eigen-Anzahlungen und ungültige Beträge entfernen!)
+  targetState.leaderPaymentInfo = String(targetState.leaderPaymentInfo || '').trim().slice(0, 300);
+
   if (!Array.isArray(targetState.deposits)) {
     targetState.deposits = [];
   } else {
@@ -7825,12 +7846,15 @@ function sanitizeState(targetState = state, targetUi = uiState) {
         const recipient = (dep.recipient && targetState.participants.includes(dep.recipient))
           ? dep.recipient
           : targetState.tourLeader;
+        const status = dep.status === 'open' ? 'open' : 'paid';
         return {
           id: dep.id || makeId('dep'),
           participant: dep.participant,
           recipient,
           amount: Math.round(Number(dep.amount) * 100) / 100,
           date: dep.date || '',
+          status,
+          paidAt: status === 'open' ? '' : String(dep.paidAt || dep.date || '').trim(),
           note: String(dep.note || '').trim(),
           createdAt: Number(dep.createdAt || Date.now())
         };
@@ -8557,6 +8581,7 @@ function applyParsedToState(parsed) {
     ? parsed.participantWeights
     : {};
   state.tourLeader = parsed.tourLeader || state.participants[0] || '';
+  state.leaderPaymentInfo = typeof parsed.leaderPaymentInfo === 'string' ? parsed.leaderPaymentInfo : '';
   state.subgroups = hadSubgroups ? parsed.subgroups : [];
   state.categories = hadCustomCategories ? parsed.categories : clone(DEFAULT_CATEGORIES);
   state.currencySettings = (parsed.currencySettings && typeof parsed.currencySettings === 'object')
@@ -8827,6 +8852,7 @@ function buildExportPayload() {
     participantDetails: state.participantDetails || {},
     participantWeights: state.participantWeights || {},
     tourLeader: state.tourLeader,
+    leaderPaymentInfo: state.leaderPaymentInfo || '',
     subgroups: state.subgroups,
     categories: state.categories,
     currencySettings: state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS),
@@ -9493,14 +9519,27 @@ function aggregateExpenses(currentState, pStats) {
  */
 function collectDeposits(currentState, pStats, leader) {
   let depositsTotalCents = 0;
+  let openDepositsTotalCents = 0;
   const remainingDepositsByRecipient = {};
   const depositsPaidByPair = {};
+  const openDepositsByParticipant = {};
+  const openDepositsCountByParticipant = {};
 
   (currentState.deposits || []).forEach(dep => {
     const cents = Math.round(Number(dep.amount || 0) * 100);
     if (cents <= 0) return;
     const recipient = (dep.recipient && pStats[dep.recipient]) ? dep.recipient : leader;
     if (!pStats[dep.participant] || !pStats[recipient] || dep.participant === recipient) return;
+
+    // Offene Anzahlungs-Forderungen (status === 'open') sind noch NICHT eingegangen
+    // und dürfen erst nach Abhaken durch den Reiseleiter in der Abrechnung angerechnet werden!
+    if (dep.status === 'open') {
+      openDepositsTotalCents += cents;
+      openDepositsByParticipant[dep.participant] = (openDepositsByParticipant[dep.participant] || 0) + cents;
+      openDepositsCountByParticipant[dep.participant] = (openDepositsCountByParticipant[dep.participant] || 0) + 1;
+      return;
+    }
+
     depositsTotalCents += cents;
     pStats[dep.participant].depositPaidCents += cents;
     pStats[recipient].depositReceivedCents += cents;
@@ -9510,7 +9549,14 @@ function collectDeposits(currentState, pStats, leader) {
     depositsPaidByPair[recipient][dep.participant] = (depositsPaidByPair[recipient][dep.participant] || 0) + cents;
   });
 
-  return { depositsTotalCents, remainingDepositsByRecipient, depositsPaidByPair };
+  return {
+    depositsTotalCents,
+    openDepositsTotalCents,
+    remainingDepositsByRecipient,
+    depositsPaidByPair,
+    openDepositsByParticipant,
+    openDepositsCountByParticipant
+  };
 }
 
 /**
@@ -10082,9 +10128,15 @@ function calculateSettlement(currentState = state) {
   const { sharedTotalCents, groupTotalCents, directTotalCents, personalTotalCents, groupBuckets, hasCustomSharedSplit } =
     aggregateExpenses(currentState, pStats);
 
-  // 2. Anzahlungen sammeln (empfängerbezogen)
-  const { depositsTotalCents, remainingDepositsByRecipient, depositsPaidByPair } =
-    collectDeposits(currentState, pStats, leader);
+  // 2. Anzahlungen sammeln (empfängerbezogen; nur bezahlte Anzahlungen werden angerechnet)
+  const {
+    depositsTotalCents,
+    openDepositsTotalCents,
+    remainingDepositsByRecipient,
+    depositsPaidByPair,
+    openDepositsByParticipant,
+    openDepositsCountByParticipant
+  } = collectDeposits(currentState, pStats, leader);
 
   // 3. Direkte Forderungen (INDIVIDUAL & ALL_DIRECT) verarbeiten
   const { settledTransfers: rawSettledTransfers, directTransfers, depositCoveredDemands, directDemandDepositMap, directDepositUsedByPair } =
@@ -10334,6 +10386,8 @@ function calculateSettlement(currentState = state) {
     .map(p => {
       const paidToLeader = (depositsPaidByPair[leader]?.[p] || 0) / 100;
       const paidTotal = (pStats[p]?.depositPaidCents || 0) / 100;
+      const openDemandTotal = (openDepositsByParticipant[p] || 0) / 100;
+      const openDemandsCount = openDepositsCountByParticipant[p] || 0;
       const usedDirect = (directDepositUsedByPair[leader]?.[p] || 0) / 100;
       const usedPool = (poolDepositUsedByPair[leader]?.[p] || 0) / 100;
       const pBal = balances.find(x => x.name === p);
@@ -10341,6 +10395,8 @@ function calculateSettlement(currentState = state) {
         name: p,
         paidToLeader,
         paidTotal,
+        openDemandTotal,
+        openDemandsCount,
         usedDirect,
         usedPool,
         hasPaid: paidTotal > 0.005,
@@ -10359,6 +10415,7 @@ function calculateSettlement(currentState = state) {
   const leaderSummary = {
     leader,
     depositsTotal,
+    openDepositsTotal: (openDepositsTotalCents || 0) / 100,
     leaderReceived: leaderBalance ? leaderBalance.depositReceived : 0,
     usedForDirectTotal,
     usedForPoolTotal,
@@ -14431,6 +14488,14 @@ function renderDepositsView(settlement = null) {
     treasuryEl.innerHTML = state.participants.length > 1 ? renderLeaderTreasuryCardHtml(res) : '';
   }
 
+  const payInfoEl = document.getElementById('leader-payment-info-input');
+  if (payInfoEl && document.activeElement !== payInfoEl) {
+    payInfoEl.value = state.leaderPaymentInfo || '';
+  }
+
+  const editId = document.getElementById('edit-deposit-id')?.value || '';
+  const nonLeaderParticipants = state.participants.filter(n => n !== state.tourLeader);
+
   const pillsEl = document.getElementById('deposit-payer-pills');
   if (pillsEl) {
     if (state.participants.length === 0) {
@@ -14441,16 +14506,49 @@ function renderDepositsView(settlement = null) {
         </div>
       `;
     } else {
-      pillsEl.innerHTML = state.participants.map(name => {
+      const allBtn = (!editId && nonLeaderParticipants.length >= 2)
+        ? `<button type="button" class="select-pill deposit-pill ${uiState.selectedDepositPayer === '__ALL_NON_LEADER__' ? 'active' : ''}" data-action="select-deposit-payer" data-name="__ALL_NON_LEADER__" title="Für alle Teilnehmer außer dem Reiseleiter erfassen">👥 Alle (ohne 👑 ${escapeHtml(state.tourLeader || 'Reiseleiter')})</button>`
+        : '';
+      const paxBtns = state.participants.map(name => {
         const active = uiState.selectedDepositPayer === name ? 'active' : '';
         const leaderHint = name === state.tourLeader ? ' (👑)' : '';
+        const isLeader = name === state.tourLeader;
         return `
-          <button type="button" class="select-pill deposit-pill ${active}" data-action="select-deposit-payer" data-name="${escapeHtml(name)}">
+          <button type="button" class="select-pill deposit-pill ${active}" data-action="select-deposit-payer" data-name="${escapeHtml(name)}" ${isLeader ? 'disabled title="Der Reiseleiter leistet keine Anzahlung an sich selbst" style="opacity:0.45;"' : ''}>
             👤 ${escapeHtml(name)}${leaderHint}
           </button>
         `;
       }).join('');
+      pillsEl.innerHTML = allBtn + paxBtns;
     }
+  }
+
+  // Status-Pills & Datums-Label aktualisieren
+  const stVal = uiState.selectedDepositStatus === 'open' ? 'open' : 'paid';
+  document.querySelectorAll('#deposit-status-pills [data-action="select-deposit-status"]').forEach(btn => {
+    btn.classList.toggle('active', btn.dataset.status === stVal);
+  });
+  const dateLbl = document.getElementById('deposit-date-label');
+  if (dateLbl) {
+    dateLbl.textContent = stVal === 'open' ? 'Fälligkeitsdatum (Termin)' : 'Datum der Anzahlung';
+  }
+  const submitBtn = document.getElementById('submit-deposit-btn');
+  if (submitBtn && !editId) {
+    submitBtn.textContent = stVal === 'open'
+      ? (uiState.selectedDepositPayer === '__ALL_NON_LEADER__' ? '⏳ Offene Forderung für alle erfassen' : '⏳ Offene Anzahlungs-Forderung erfassen')
+      : (uiState.selectedDepositPayer === '__ALL_NON_LEADER__' ? '💰 Anzahlung für alle erfassen' : '💰 Anzahlung erfassen');
+  }
+
+  const openCount = state.deposits.filter(d => d.status === 'open').length;
+  const paidCount = state.deposits.length - openCount;
+  const filterPillsEl = document.getElementById('deposit-status-filter-pills');
+  if (filterPillsEl) {
+    const curF = uiState.depositStatusFilter || 'ALL';
+    filterPillsEl.innerHTML = `
+      <button type="button" class="chip-add-btn xs ${curF === 'ALL' ? 'active' : ''}" data-action="filter-deposit-status" data-status="ALL">Alle (${state.deposits.length})</button>
+      <button type="button" class="chip-add-btn xs ${curF === 'open' ? 'active' : ''}" data-action="filter-deposit-status" data-status="open">⏳ Offen (${openCount})</button>
+      <button type="button" class="chip-add-btn xs ${curF === 'paid' ? 'active' : ''}" data-action="filter-deposit-status" data-status="paid">✅ Bezahlt (${paidCount})</button>
+    `;
   }
 
   const countLabel = document.getElementById('deposits-count-label');
@@ -14460,36 +14558,68 @@ function renderDepositsView(settlement = null) {
   if (!listContainer) return;
 
   if (state.deposits.length === 0) {
-    listContainer.innerHTML = `<div class="empty-state compact">Noch keine Anzahlungen erfasst.</div>`;
+    listContainer.innerHTML = `<div class="empty-state compact">Noch keine Anzahlungen oder Forderungen erfasst.</div>`;
     return;
   }
 
+  const today = getTodayISO();
   const qDep = String(uiState.depositSearch || '').trim();
+  const statusFilter = uiState.depositStatusFilter || 'ALL';
   const sorted = [...state.deposits]
     .filter(dep => {
+      const isOpen = dep.status === 'open';
+      if (statusFilter === 'open' && !isOpen) return false;
+      if (statusFilter === 'paid' && isOpen) return false;
       if (!qDep) return true;
       const rec = dep.recipient && state.participants.includes(dep.recipient) ? dep.recipient : state.tourLeader;
-      return matchesSmartSearch([dep.participant, rec, dep.note, dep.date, formatDateDE(dep.date)], qDep, dep.amount);
+      const stTxt = isOpen ? 'offen forderung fällig' : 'bezahlt erledigt';
+      return matchesSmartSearch([dep.participant, rec, dep.note, dep.date, formatDateDE(dep.date), stTxt], qDep, dep.amount);
     })
-    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0));
+    .sort((a, b) => {
+      // Offene Forderungen zuerst (nach Fälligkeit aufsteigend), dann bezahlte (neueste zuerst)
+      const aOpen = a.status === 'open' ? 0 : 1;
+      const bOpen = b.status === 'open' ? 0 : 1;
+      if (aOpen !== bOpen) return aOpen - bOpen;
+      if (aOpen === 0) return (a.date || '').localeCompare(b.date || '');
+      return (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0);
+    });
+
   if (sorted.length === 0) {
-    listContainer.innerHTML = `<div class="empty-state compact">Keine Anzahlungen für den Suchfilter „${escapeHtml(qDep)}“ gefunden.</div>`;
+    listContainer.innerHTML = `<div class="empty-state compact">Keine Anzahlungen für den aktuellen Filter gefunden.</div>`;
     return;
   }
-  const totalDep = sorted.reduce((s, d) => s + Number(d.amount || 0), 0);
+
+  const totalPaid = sorted.filter(d => d.status !== 'open').reduce((s, d) => s + Number(d.amount || 0), 0);
+  const totalOpen = sorted.filter(d => d.status === 'open').reduce((s, d) => s + Number(d.amount || 0), 0);
 
   const rowsHtml = sorted.map(dep => {
     const note = dep.note && dep.note.trim() ? escapeHtml(dep.note) : '<span class="muted-xs">–</span>';
     const rec = dep.recipient && state.participants.includes(dep.recipient) ? dep.recipient : state.tourLeader;
+    const isOpen = dep.status === 'open';
+    const isOverdue = isOpen && dep.date && dep.date < today;
+    const statusBadge = isOpen
+      ? (isOverdue
+        ? `<span class="inactive-badge" style="background:var(--danger-light); color:var(--danger); border:1px solid rgba(220,38,38,0.35);">🔴 Überfällig</span>`
+        : `<span class="inactive-badge" style="background:var(--accent-bg); color:var(--accent-text);">⏳ Offen</span>`)
+      : `<span class="deposit-tag" style="background:var(--success-light); color:var(--success);">✅ Bezahlt${dep.paidAt && dep.paidAt !== dep.date ? ' (' + formatDateDE(dep.paidAt) + ')' : ''}</span>`;
+    const dateCell = isOpen
+      ? `<span class="${isOverdue ? 'text-danger fw-bold' : ''}">fällig ${formatDateDE(dep.date)}</span>`
+      : formatDateDE(dep.date);
+    const toggleBtn = isOpen
+      ? `<button type="button" class="btn btn-primary btn-xs" style="padding:3px 8px; font-size:11.5px;" data-action="toggle-deposit-status" data-id="${escapeHtml(dep.id)}" title="Zahlungseingang bestätigen (als bezahlt abhaken)">✅ Bezahlt</button>`
+      : `<button type="button" class="small-icon-btn" data-action="toggle-deposit-status" data-id="${escapeHtml(dep.id)}" title="Wieder als offene Forderung markieren">↩️</button>`;
+
     return `
-      <tr>
+      <tr style="${isOpen ? 'background:rgba(217,119,6,0.05);' : ''}">
         <td><span class="deposit-tag">👤 ${escapeHtml(dep.participant)}</span></td>
         <td class="nowrap">👑 ${escapeHtml(rec)}</td>
-        <td class="nowrap">${formatDateDE(dep.date)}</td>
+        <td class="nowrap">${statusBadge}</td>
+        <td class="nowrap">${dateCell}</td>
         <td>${note}</td>
-        <td class="num fw-extra text-deposit">${formatCurrency(dep.amount)}</td>
+        <td class="num fw-extra ${isOpen ? '' : 'text-deposit'}" style="${isOpen ? 'color:var(--accent-text);' : ''}">${formatCurrency(dep.amount)}</td>
         <td class="num">
           <div class="expense-actions">
+            ${toggleBtn}
             <button type="button" class="small-icon-btn" data-action="edit-deposit" data-id="${escapeHtml(dep.id)}" title="Bearbeiten">✏️</button>
             <button type="button" class="small-icon-btn" data-action="delete-deposit" data-id="${escapeHtml(dep.id)}" title="Löschen">🗑️</button>
           </div>
@@ -14498,6 +14628,10 @@ function renderDepositsView(settlement = null) {
     `;
   }).join('');
 
+  const sumText = totalOpen > 0.005
+    ? `<strong>Summe bezahlt: ${formatCurrency(totalPaid)}</strong> <span class="muted-xs">· ⏳ Noch offen (nicht angerechnet): <strong>${formatCurrency(totalOpen)}</strong></span>`
+    : `<strong>Summe bezahlte Anzahlungen (keine Anrechnung in Kleingruppen)</strong>`;
+
   listContainer.innerHTML = `
     <div class="stats-table-wrapper">
       <table class="stats-table">
@@ -14505,17 +14639,18 @@ function renderDepositsView(settlement = null) {
           <tr>
             <th>Von Teilnehmer</th>
             <th>An Reiseleiter</th>
-            <th>Datum</th>
+            <th>Status</th>
+            <th>Datum / Fällig</th>
             <th>Bemerkung</th>
-            <th class="num">Anzahlung</th>
+            <th class="num">Betrag</th>
             <th class="num">Aktion</th>
           </tr>
         </thead>
         <tbody>${rowsHtml}</tbody>
         <tfoot>
           <tr>
-            <td colspan="4"><strong>Summe Anzahlungen (keine Anrechnung in Kleingruppen)</strong></td>
-            <td class="num text-deposit">${formatCurrency(totalDep)}</td>
+            <td colspan="5">${sumText}</td>
+            <td class="num text-deposit">${formatCurrency(totalPaid)}</td>
             <td></td>
           </tr>
         </tfoot>
@@ -14525,8 +14660,56 @@ function renderDepositsView(settlement = null) {
 }
 
 function selectDepositPayer(name) {
+  if (name === state.tourLeader) return;
   uiState.selectedDepositPayer = name;
   renderDepositsView();
+}
+
+function selectDepositStatus(status) {
+  uiState.selectedDepositStatus = status === 'open' ? 'open' : 'paid';
+  renderDepositsView();
+}
+
+function handleDepositDateChange(dateStr) {
+  if (!dateStr) return;
+  // Datum in der Zukunft -> automatisch als offene Forderung vorschlagen
+  uiState.selectedDepositStatus = dateStr > getTodayISO() ? 'open' : 'paid';
+  renderDepositsView();
+}
+
+function saveLeaderPaymentInfo(val) {
+  const clean = String(val || '').trim().slice(0, 300);
+  if (clean === (state.leaderPaymentInfo || '')) return;
+  state.leaderPaymentInfo = clean;
+  saveState();
+  showToast(clean ? '🏦 Bankverbindung / Zahlungsinfo gespeichert ✓' : '🏦 Zahlungsinfo entfernt');
+}
+
+function toggleDepositStatus(id, onUpdated) {
+  const idx = state.deposits.findIndex(d => d.id === id);
+  if (idx === -1) return;
+  const dep = state.deposits[idx];
+  const nextStatus = dep.status === 'open' ? 'paid' : 'open';
+  pushUndoSnapshot(`Anzahlung ${nextStatus === 'paid' ? 'als bezahlt abhaken' : 'wieder öffnen'} (${dep.participant})`);
+  state.deposits[idx] = {
+    ...dep,
+    status: nextStatus,
+    paidAt: nextStatus === 'paid' ? getTodayISO() : ''
+  };
+  logActivity(
+    nextStatus === 'paid'
+      ? `Anzahlung als bezahlt bestätigt: ${formatCurrency(dep.amount)} von ${dep.participant}`
+      : `Anzahlung wieder als offen markiert: ${formatCurrency(dep.amount)} (${dep.participant})`,
+    nextStatus === 'paid' ? '✅' : '⏳'
+  );
+  saveState();
+  onUpdated();
+  showToast(
+    nextStatus === 'paid'
+      ? `✅ Anzahlung von ${dep.participant} (${formatCurrency(dep.amount)}) als bezahlt verbucht ✓`
+      : `⏳ Anzahlung von ${dep.participant} wieder als offene Forderung markiert`,
+    { undoable: true }
+  );
 }
 
 function handleDepositSubmit(e, onUpdated) {
@@ -14540,6 +14723,10 @@ function handleDepositSubmit(e, onUpdated) {
     showToast('Bitte einen gültigen positiven Anzahlungsbetrag eingeben!');
     return;
   }
+  if (!uiState.selectedDepositPayer) {
+    showToast('Bitte zuerst einen Teilnehmer (oder „Alle“) auswählen!');
+    return;
+  }
   if (uiState.selectedDepositPayer === state.tourLeader) {
     showToast(`${state.tourLeader} ist selbst der Reiseleiter – bitte einen anderen Teilnehmer wählen!`);
     return;
@@ -14549,26 +14736,58 @@ function handleDepositSubmit(e, onUpdated) {
   const note = document.getElementById('deposit-note').value.trim();
   const editId = document.getElementById('edit-deposit-id').value;
   const roundedAmount = Math.round(amount * 100) / 100;
+  const status = uiState.selectedDepositStatus === 'open' ? 'open' : 'paid';
+  const paidAt = status === 'paid' ? (date <= getTodayISO() ? date : getTodayISO()) : '';
 
   if (editId) {
     const idx = state.deposits.findIndex(d => d.id === editId);
     if (idx !== -1) {
       pushUndoSnapshot(`Anzahlung ändern (${uiState.selectedDepositPayer})`);
+      const prev = state.deposits[idx];
       state.deposits[idx] = {
-        ...state.deposits[idx],
+        ...prev,
         participant: uiState.selectedDepositPayer,
         recipient: state.tourLeader,
         amount: roundedAmount,
         date,
+        status,
+        paidAt: status === 'open' ? '' : (prev.paidAt || paidAt),
         note
       };
-      logActivity(`Anzahlung geändert: ${formatCurrency(roundedAmount)} von ${uiState.selectedDepositPayer} an 👑 ${state.tourLeader}`, '💰');
+      logActivity(`Anzahlung geändert (${status === 'open' ? 'offen' : 'bezahlt'}): ${formatCurrency(roundedAmount)} von ${uiState.selectedDepositPayer}`, status === 'open' ? '⏳' : '💰');
       saveState();
       resetDepositForm();
       onUpdated();
       showToast('Anzahlung aktualisiert ✓', { undoable: true });
       return;
     }
+  } else if (uiState.selectedDepositPayer === '__ALL_NON_LEADER__') {
+    const targets = state.participants.filter(n => n !== state.tourLeader);
+    if (targets.length === 0) {
+      showToast('Keine weiteren Teilnehmer außer dem Reiseleiter vorhanden.');
+      return;
+    }
+    pushUndoSnapshot(`${status === 'open' ? 'Offene Forderungen' : 'Anzahlungen'} für alle (${targets.length}× ${formatCurrency(roundedAmount)})`);
+    const now = Date.now();
+    targets.forEach((pName, i) => {
+      state.deposits.push({
+        id: makeId('dep') + '_' + i,
+        participant: pName,
+        recipient: state.tourLeader,
+        amount: roundedAmount,
+        date,
+        status,
+        paidAt,
+        note,
+        createdAt: now + i
+      });
+    });
+    logActivity(`${status === 'open' ? 'Offene Anzahlungs-Forderungen' : 'Anzahlungen'} für alle ${targets.length} Teilnehmer erfasst (je ${formatCurrency(roundedAmount)})`, status === 'open' ? '⏳' : '💰');
+    saveState();
+    resetDepositForm();
+    onUpdated();
+    showToast(`${status === 'open' ? '⏳ Offene Forderungen' : '💰 Anzahlungen'} für ${targets.length} Teilnehmer (je ${formatCurrency(roundedAmount)}) erstellt ✓`, { undoable: true });
+    return;
   } else {
     pushUndoSnapshot(`Anzahlung ${formatCurrency(roundedAmount)} (${uiState.selectedDepositPayer})`);
     state.deposits.push({
@@ -14577,14 +14796,16 @@ function handleDepositSubmit(e, onUpdated) {
       recipient: state.tourLeader,
       amount: roundedAmount,
       date,
+      status,
+      paidAt,
       note,
       createdAt: Date.now()
     });
-    logActivity(`Anzahlung erfasst: ${formatCurrency(roundedAmount)} von ${uiState.selectedDepositPayer} an 👑 ${state.tourLeader}`, '💰');
+    logActivity(`${status === 'open' ? 'Offene Anzahlungs-Forderung' : 'Anzahlung'} erfasst: ${formatCurrency(roundedAmount)} von ${uiState.selectedDepositPayer} an 👑 ${state.tourLeader}`, status === 'open' ? '⏳' : '💰');
     saveState();
     resetDepositForm();
     onUpdated();
-    showToast(`Anzahlung ${formatCurrency(roundedAmount)} von ${uiState.selectedDepositPayer} an 👑 ${state.tourLeader} gespeichert ✓`, { undoable: true });
+    showToast(`${status === 'open' ? '⏳ Offene Forderung' : '💰 Anzahlung'} ${formatCurrency(roundedAmount)} (${uiState.selectedDepositPayer}) gespeichert ✓`, { undoable: true });
     return;
   }
 
@@ -14601,6 +14822,7 @@ function editDeposit(id, switchToDepositsTab) {
   document.getElementById('deposit-date').value = dep.date;
   document.getElementById('deposit-note').value = dep.note || '';
   uiState.selectedDepositPayer = dep.participant;
+  uiState.selectedDepositStatus = dep.status === 'open' ? 'open' : 'paid';
   document.getElementById('submit-deposit-btn').textContent = '💾 Anzahlung ändern';
   document.getElementById('cancel-deposit-edit-btn').classList.remove('hidden');
   switchToDepositsTab();
@@ -14615,6 +14837,11 @@ function resetDepositForm() {
   if (amtEl) amtEl.value = '';
   if (noteEl) noteEl.value = '';
   if (dateEl) dateEl.value = getTodayISO();
+  uiState.selectedDepositStatus = 'paid';
+  if (uiState.selectedDepositPayer === '__ALL_NON_LEADER__') {
+    const firstNonLeader = state.participants.find(p => p !== state.tourLeader) || '';
+    uiState.selectedDepositPayer = firstNonLeader;
+  }
 
   const btnEl = document.getElementById('submit-deposit-btn');
   const cancelEl = document.getElementById('cancel-deposit-edit-btn');
@@ -15938,6 +16165,9 @@ function renderLeaderTreasuryCardHtml(settlement) {
       const badge = r.hasPaid
         ? `<span class="deposit-tag">✅ ${formatCurrency(r.paidTotal)}</span>`
         : `<span class="inactive-badge">⏳ 0,00 €</span>`;
+      const openBadge = (r.openDemandTotal || 0) > 0.005
+        ? ` <span class="inactive-badge" style="background:var(--accent-bg); color:var(--accent-text);">⏳ +${formatCurrency(r.openDemandTotal)} offen</span>`
+        : '';
       const usageParts = [];
       if (r.usedDirect > 0.005) usageParts.push(`Direkt: ${formatCurrency(r.usedDirect)}`);
       if (r.usedPool > 0.005) usageParts.push(`Pool: ${formatCurrency(r.usedPool)}`);
@@ -15948,7 +16178,7 @@ function renderLeaderTreasuryCardHtml(settlement) {
             <strong>👤 ${escapeHtml(r.name)}</strong>
             ${usageTxt}
           </div>
-          ${badge}
+          <div class="flex-row" style="gap:4px;">${badge}${openBadge}</div>
         </div>
       `;
     }).join('');
@@ -15968,6 +16198,11 @@ function renderLeaderTreasuryCardHtml(settlement) {
           <span class="muted-xs">Erhaltene Anzahlungen</span>
           <strong class="text-deposit" style="font-size:15px;">${formatCurrency(ls.leaderReceived)}</strong>
         </div>
+        ${(ls.openDepositsTotal || 0) > 0.005 ? `
+        <div class="plan-mini-row" style="flex-direction:column; align-items:flex-start; gap:2px;">
+          <span class="muted-xs">⏳ Offene Forderungen</span>
+          <strong style="font-size:15px; color:var(--accent-text);">${formatCurrency(ls.openDepositsTotal)}</strong>
+        </div>` : ''}
         <div class="plan-mini-row" style="flex-direction:column; align-items:flex-start; gap:2px;">
           <span class="muted-xs">Verrechnet (Direkt / Pool)</span>
           <strong style="font-size:13px;">${formatCurrency(ls.usedForDirectTotal)} / ${formatCurrency(ls.usedForPoolTotal)}</strong>
@@ -27842,6 +28077,12 @@ function mergeParsedIntoState(parsed, targetState = state) {
     analysis.newSettled = analysis.newSettled.slice(0, newCountsByBucket.settledPayments);
   }
 
+  if (parsed.leaderPaymentInfo && typeof parsed.leaderPaymentInfo === 'string' && parsed.leaderPaymentInfo.trim()) {
+    if (!targetState.leaderPaymentInfo || parsed.leaderPaymentInfo.trim() !== targetState.leaderPaymentInfo) {
+      targetState.leaderPaymentInfo = parsed.leaderPaymentInfo.trim().slice(0, 300);
+    }
+  }
+
   syncTrackerResetFromState(targetState);
   return analysis;
 }
@@ -29727,6 +29968,12 @@ function bindEvents() {
 
       // Anzahlungen
       case 'select-deposit-payer': selectDepositPayer(d.name); break;
+      case 'select-deposit-status': selectDepositStatus(d.status); break;
+      case 'filter-deposit-status':
+        uiState.depositStatusFilter = d.status || 'ALL';
+        renderDepositsView();
+        break;
+      case 'toggle-deposit-status': toggleDepositStatus(d.id, renderApp); break;
       case 'reset-deposit-form': resetDepositForm(); break;
       case 'edit-deposit': editDeposit(d.id, () => switchMainTab('deposits')); break;
       case 'delete-deposit': deleteDeposit(d.id, renderApp); break;
@@ -30436,6 +30683,8 @@ function bindEvents() {
         break;
       case 'toggle-all-direct-claim': toggleAllDirectClaim(el.checked); break;
       case 'change-tour-leader': handleChangeTourLeader(el.value, renderApp); break;
+      case 'deposit-date-change': handleDepositDateChange(el.value); break;
+      case 'save-leader-payment-info': saveLeaderPaymentInfo(el.value); break;
       case 'filter-participant':
         uiState.filterParticipant = el.value;
         renderApp();
