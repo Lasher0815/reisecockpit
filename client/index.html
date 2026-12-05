@@ -606,6 +606,8 @@
         <div class="muted-xs mt-sm" id="home-sync-status">Noch nicht synchronisiert.</div>
       </div>
 
+      <div id="home-open-deposits"></div>
+
       <!-- MEIN ABRECHNUNGSSTAND -->
       <div class="card" id="home-settlement-card">
         <div class="card-title">
@@ -1756,9 +1758,10 @@
 
     participants.forEach(n => { pStats[n].poolNetExactCents = pStats[n].paidPoolCents - pStats[n].poolShareExactCents; });
 
-    // Anzahlungen
+    // Anzahlungen (nur vom Reiseleiter als bezahlt bestätigte Anzahlungen anrechnen!)
     const remDep = {};
     (currentState.deposits || []).forEach(dep => {
+      if (dep.status === 'open') return;
       const c = Math.round(Number(dep.amount || 0) * 100);
       if (c <= 0) return;
       const rec = (dep.recipient && pStats[dep.recipient]) ? dep.recipient : leader;
@@ -2431,6 +2434,7 @@
     const setCard = document.getElementById('home-settlement-card');
     const taskCard = document.getElementById('home-tasks-card');
     const warnBox = document.getElementById('home-warnings');
+    const openDepBox = document.getElementById('home-open-deposits');
 
     const ready = Boolean(st && me);
     setupNotice.classList.toggle('hidden', ready);
@@ -2438,6 +2442,7 @@
     setCard.classList.toggle('hidden', !ready);
     taskCard.classList.toggle('hidden', !ready);
     warnBox.innerHTML = '';
+    if (openDepBox) openDepBox.innerHTML = '';
     if (!ready) return;
 
     // Warnung Ausweis
@@ -2466,6 +2471,62 @@
     if (counts.submittedWaiting > 0) syncParts.push(`📤 ${counts.submittedWaiting} wartet auf Übernahme im Cockpit`);
     document.getElementById('home-sync-status').textContent = syncParts.join(' · ') || 'Verbunden mit Cloud';
 
+    // Offene Anzahlungs-Forderungen (vom Reiseleiter vorgegeben, noch nicht als erledigt markiert)
+    const myAllDeposits = (st.deposits || []).filter(d => d.participant === me);
+    const myOpenDeposits = myAllDeposits
+      .filter(d => d.status === 'open')
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const myPaidDeposits = myAllDeposits
+      .filter(d => d.status !== 'open')
+      .sort((a, b) => (b.paidAt || b.date || '').localeCompare(a.paidAt || a.date || ''));
+    const openDepTotal = myOpenDeposits.reduce((s, d) => s + Number(d.amount || 0), 0);
+
+    if (openDepBox && myOpenDeposits.length > 0) {
+      const today = todayISO();
+      const payInfo = String(st.leaderPaymentInfo || '').trim();
+      const itemsHtml = myOpenDeposits.map(d => {
+        const rec = d.recipient || st.tourLeader || 'Reiseleiter';
+        const isOverdue = Boolean(d.date && d.date < today);
+        const badge = isOverdue
+          ? `<span class="badge badge-danger">🔴 Überfällig</span>`
+          : `<span class="badge badge-warn">⏳ Offen</span>`;
+        return `
+          <div class="item-card" style="background:var(--bg-card); margin-bottom:7px;">
+            <div class="flex-between mb-xs">
+              <strong>${formatCurrency(d.amount)} an 👑 ${escapeHtml(rec)}</strong>
+              ${badge}
+            </div>
+            <div class="muted-xs">
+              📅 Fällig bis: <strong style="${isOverdue ? 'color:var(--danger);' : ''}">${formatDateDE(d.date) || 'offen'}</strong>
+              ${d.note ? ' · ' + escapeHtml(d.note) : ''}
+            </div>
+          </div>
+        `;
+      }).join('');
+      const payInfoHtml = payInfo ? `
+        <div style="padding:8px 10px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border); margin-top:8px;">
+          <div class="flex-between" style="gap:6px;">
+            <div>
+              <div class="muted-xs fw-bold">🏦 Zahlungsinfo / Bankverbindung (👑 ${escapeHtml(st.tourLeader || 'Reiseleiter')})</div>
+              <div style="font-size:13px; font-weight:700; word-break:break-word; margin-top:2px;">${escapeHtml(payInfo)}</div>
+            </div>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="copy-payment-info">📋 Kopieren</button>
+          </div>
+        </div>
+      ` : '';
+      openDepBox.innerHTML = `
+        <div class="card" style="border-color:var(--warn); background:var(--warn-light);">
+          <div class="card-title">
+            <span>⏳ Offene Anzahlungs-Forderung${myOpenDeposits.length === 1 ? '' : 'en'}</span>
+            <span class="badge badge-warn">${formatCurrency(openDepTotal)}</span>
+          </div>
+          ${itemsHtml}
+          ${payInfoHtml}
+          <div class="muted-xs mt-sm">ℹ️ Sobald der Reiseleiter deinen Zahlungseingang als erledigt markiert hat, erscheint die Anzahlung als bestätigt und wird im Abrechnungsstand angerechnet.</div>
+        </div>
+      `;
+    }
+
     // Settlement Card
     const settlement = calculateSettlement(st);
     const bal = settlement.balances[me] || { tripShare: 0, sharedShare: 0, groupShare: 0, individualShare: 0, personalCost: 0, paidTotal: 0, depositPaid: 0, settledPaid: 0, settledReceived: 0, openBalance: 0 };
@@ -2493,8 +2554,9 @@
         <div class="kpi-value">${formatCurrency(bal.paidTotal)}</div>
       </div>
       <div class="kpi-box">
-        <div class="kpi-label">Meine Anzahlungen</div>
+        <div class="kpi-label">Bestätigte Anzahlungen</div>
         <div class="kpi-value">${formatCurrency(bal.depositPaid)}</div>
+        ${openDepTotal > 0.005 ? `<div class="muted-xs" style="color:var(--warn); font-weight:700;">⏳ +${formatCurrency(openDepTotal)} noch offen</div>` : ''}
       </div>
       <div class="kpi-box ${balClass}">
         <div class="kpi-label">${openBal > 0.005 ? 'Du bekommst zurück' : (openBal < -0.005 ? 'Du zahlst noch' : 'Offener Saldo')}</div>
@@ -2504,7 +2566,6 @@
 
     const myOpenTransfers = settlement.transfers.filter(t => t.from === me || t.to === me);
     const mySettled = settlement.settledTransfers.filter(t => t.from === me || t.to === me);
-    const myDeposits = (st.deposits || []).filter(d => d.participant === me);
     const myCautions = (st.cautions || []).filter(c => c.payer === me || c.liabilityMode === 'ALL' || (Array.isArray(c.beneficiaries) && c.beneficiaries.includes(me)));
 
     let detHtml = '';
@@ -2534,7 +2595,8 @@
           <div>🚗 Kleingruppen-Anteil: <strong>${formatCurrency(bal.groupShare)}</strong></div>
           <div>🎯 Direkte Auslagen für mich: <strong>${formatCurrency(bal.individualShare)}</strong></div>
           ${bal.personalCost > 0.005 ? `<div>🙋 Nur für mich (Eigenausgaben): <strong>${formatCurrency(bal.personalCost)}</strong></div>` : ''}
-          ${myDeposits.length > 0 ? `<div class="mt-sm"><strong>💵 Meine verbuchten Anzahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myDeposits.map(d => `<li>${formatDateDE(d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
+          ${myOpenDeposits.length > 0 ? `<div class="mt-sm"><strong>⏳ Offene Anzahlungs-Forderungen (noch nicht angerechnet):</strong><ul style="margin:4px 0 0; padding-left:18px;">${myOpenDeposits.map(d => `<li>fällig ${formatDateDE(d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
+          ${myPaidDeposits.length > 0 ? `<div class="mt-sm"><strong>✅ Bestätigte Anzahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myPaidDeposits.map(d => `<li>${formatDateDE(d.paidAt || d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
           ${mySettled.length > 0 ? `<div class="mt-sm"><strong>✅ Bereits beglichene Ausgleichszahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${mySettled.map(s => `<li>${escapeHtml(s.from)} → ${escapeHtml(s.to)}: ${formatCurrency(s.amount)}${s.paidAt ? ' (' + formatDateDE(s.paidAt) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
           ${myCautions.length > 0 ? `<div class="mt-sm"><strong>🛡️ Mich betreffende Kautionen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myCautions.map(c => `<li>${escapeHtml(c.title || c.category || 'Kaution')}: ${formatCurrency(c.amount)} (hinterlegt von ${escapeHtml(c.payer)}, Status: ${c.status === 'returned' ? 'Zurückerhalten' : (c.status === 'retained' ? 'Einbehalten' : 'Hinterlegt')})</li>`).join('')}</ul></div>` : ''}
         </div>
@@ -3556,6 +3618,16 @@
         saveAppData();
         renderRejectedNotices();
         break;
+      case 'copy-payment-info': {
+        const info = String(appData.cloudState?.leaderPaymentInfo || '').trim();
+        if (!info) break;
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(info).then(() => showToast('📋 Zahlungsinfo kopiert ✓')).catch(() => showToast(info));
+        } else {
+          showToast(info);
+        }
+        break;
+      }
     }
   });
 
