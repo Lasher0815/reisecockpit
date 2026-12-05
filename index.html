@@ -3158,8 +3158,8 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           </button>
           <button type="button" class="header-menu-item" role="menuitem" data-action="goto-backup">
             <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
-            <span>Historie, Daten &amp; GitHub-Sync</span>
-            <span id="rc-header-sync-dot" class="rc-sync-dot" style="margin-left:auto;" title="GitHub-Sync Status"></span>
+            <span>Historie, Daten &amp; Cloud-Sync</span>
+            <span id="rc-header-sync-dot" class="rc-sync-dot" style="margin-left:auto;" title="Cloud-Sync Status"></span>
           </button>
           <button type="button" class="header-menu-item" role="menuitem" data-action="toggle-theme" id="theme-btn">
             <span id="theme-menu-icon" aria-hidden="true">🌙</span>
@@ -4814,7 +4814,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           <label for="subtab-manage-log">📜 Protokoll</label>
 
           <input type="radio" name="manage-sub-tab" id="subtab-manage-backup" value="backup" data-change="switch-manage-subtab">
-          <label for="subtab-manage-backup">💾 Daten <span id="rc-tab-sync-dot" class="rc-sync-dot" title="GitHub-Sync Status"></span></label>
+          <label for="subtab-manage-backup">💾 Daten <span id="rc-tab-sync-dot" class="rc-sync-dot" title="Cloud-Sync Status"></span></label>
         </div>
 
         <!-- Sub-View 1: Teilnehmer -->
@@ -4972,36 +4972,48 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           </div>
 
           <div class="panel-box" id="rc-github-sync-panel">
-            <div class="section-label">☁️ GitHub-Sync (Privates Daten-Repo – 100 % Offline-First)</div>
+            <div class="section-label">☁️ Cloud-Sync (100 % Offline-fähig)</div>
             <p class="muted-sm mb-sm" style="margin-top:0;">
-              Die App bleibt komplett offline nutzbar. Bei Empfang synchronisierst du deine aktuelle Reise, die <strong>Reise-Historie</strong> sowie optional <strong>Belegfotos &amp; PDF-Unterlagen</strong> (inkrementell) mit deinem separaten <strong>privaten</strong> GitHub-Daten-Repo.
+              Die App bleibt komplett offline nutzbar. Bei Empfang gleichst du deinen <strong>lokalen Stand</strong> (aktuelle Reise, <strong>Reise-Historie</strong> sowie optional <strong>Belegfotos &amp; PDF-Unterlagen</strong>) sicher mit der <strong>Cloud</strong> ab.
             </p>
             <div id="rc-gh-status-banner" class="rc-gh-banner"></div>
             <div id="rc-gh-ios-hint" class="rc-gh-banner warn hidden"></div>
 
             <div class="rc-gh-options-row">
-              <label title="Lädt nur fehlende Belegfotos hoch bzw. herunter (inkrementell im Unterordner attachments/receipts/)">
+              <label title="Lädt nur fehlende Belegfotos hoch bzw. herunter">
                 <input type="checkbox" id="rc-gh-sync-receipts" checked data-change="gh-sync-option-change">
-                <span>🧾 Belegfotos inkrementell mitsynchronisieren</span>
+                <span>🧾 Belegfotos mitsynchronisieren</span>
               </label>
-              <label title="Lädt nur fehlende PDF-/Reiseunterlagen hoch bzw. herunter (inkrementell im Unterordner attachments/docs/)">
+              <label title="Lädt nur fehlende PDF-/Reiseunterlagen hoch bzw. herunter">
                 <input type="checkbox" id="rc-gh-sync-docs" checked data-change="gh-sync-option-change">
-                <span>📎 PDF-Unterlagen inkrementell mitsynchronisieren</span>
+                <span>📎 PDF-Unterlagen mitsynchronisieren</span>
               </label>
             </div>
 
             <div class="grid-2 mb-xs">
-              <button type="button" class="btn btn-primary btn-md" id="rc-btn-gh-pull-merge" data-action="gh-pull-merge" title="Lädt den Stand von GitHub und führt ihn verlustfrei lokal zusammen (verändert GitHub nicht)">⬇️ Pull &amp; Merge</button>
-              <button type="button" class="btn btn-settlement btn-md" id="rc-btn-gh-merge-push" data-action="gh-merge-push" title="Lädt zuerst von GitHub, führt lokal zusammen und lädt das kombinierte Ergebnis sicher hoch">⬆️ Merge &amp; Push</button>
+              <button type="button" class="btn btn-primary btn-md" id="rc-btn-gh-pull-merge" data-action="gh-pull-merge" title="Holt neue Einträge, Bearbeitungen &amp; Löschungen aus der Cloud in deinen lokalen Stand (verändert die Cloud nicht)">⬇️ Aus Cloud abrufen</button>
+              <button type="button" class="btn btn-settlement btn-md" id="rc-btn-gh-merge-push" data-action="gh-merge-push" title="Empfohlen: Gleicht zuerst die Cloud mit deinem lokalen Stand ab und lädt dann alles gemeinsam sicher hoch">🔄 Mit Cloud abgleichen &amp; hochladen</button>
             </div>
-            <div class="grid-2">
-              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-pull-replace" data-action="gh-pull-replace" title="Ersetzt deinen lokalen Stand vollständig durch den Stand auf GitHub">⬇️ Remote komplett übernehmen</button>
-              <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-push-overwrite" style="color:var(--danger); border:1px solid rgba(220,38,38,0.45); font-weight:700;" data-action="gh-push-overwrite" title="Überschreibt die Daten im privaten GitHub-Repository komplett mit deinem lokalen Stand (ohne Merge)">⬆️ Daten auf GitHub überschreiben</button>
+            <div class="muted-xs mb-xs">
+              💡 <strong>Alltag:</strong> <em>Aus Cloud abrufen</em> lädt Änderungen der anderen · <em>Mit Cloud abgleichen &amp; hochladen</em> bringt Cloud &amp; lokalen Stand auf denselben Stand.
             </div>
             <div id="rc-gh-action-log" class="rc-gh-log hidden"></div>
 
-            <details id="rc-gh-settings-details" style="margin-top:12px;">
-              <summary style="cursor:pointer; font-weight:700; font-size:13px; padding:6px 0;">⚙️ Verbindung, Token &amp; Handy-Einrichtung (QR-Code / Link)</summary>
+            <details id="rc-gh-advanced-details" style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
+              <summary style="cursor:pointer; font-weight:700; font-size:12.5px; color:var(--text-muted); padding:4px 0;">⚠️ Erweitert: Stand komplett ersetzen (ohne Abgleich)</summary>
+              <div style="margin-top:8px;">
+                <p class="muted-xs mb-xs" style="margin-top:0;">
+                  Nur für Ausnahmefälle: Ersetzt eine Seite 1:1 durch die andere, ohne vorher zusammenzuführen.
+                </p>
+                <div class="grid-2">
+                  <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-pull-replace" data-action="gh-pull-replace" title="Ersetzt deinen lokalen Stand komplett 1:1 durch den Stand aus der Cloud">⬇️ Lokalen Stand durch Cloud ersetzen</button>
+                  <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-push-overwrite" style="color:var(--danger); border:1px solid rgba(220,38,38,0.45); font-weight:700;" data-action="gh-push-overwrite" title="Überschreibt alle Daten in der Cloud ohne Abgleich komplett 1:1 mit deinem lokalen Stand">⬆️ Cloud durch lokalen Stand ersetzen</button>
+                </div>
+              </div>
+            </details>
+
+            <details id="rc-gh-settings-details" style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;">
+              <summary style="cursor:pointer; font-weight:700; font-size:13px; padding:4px 0;">⚙️ Cloud-Verbindung, Zugang &amp; Handy-Einrichtung (QR-Code / Link)</summary>
               <div style="margin-top:10px;">
                 <p class="muted-xs mb-sm" style="margin-top:0;">
                   Erstelle auf GitHub einen <strong>Fine-Grained Personal Access Token</strong> mit <code>Contents: Read and write</code> ausschließlich für dein privates Daten-Repo (z. B. <code>reisecockpit-data</code>). Das Token wird getrennt in <code>localStorage</code> &amp; <code>IndexedDB</code> gespeichert und <strong>nie</strong> exportiert oder hochgeladen.
@@ -5416,7 +5428,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                     <li><code>📂 Stand importieren</code> stellt jede <code>.json</code>-Sicherung (z. B. beim Gerätewechsel oder beim Teilen mit Mitreisenden) vollständig wieder her.</li>
                   </ul>
                 </li>
-                <li><strong>☁️ Privater GitHub-Sync (Variante 2 – 100 % Offline-First):</strong> Synchronisiere unter <em>Verwaltung → 💾 Daten</em> deine laufende Reise, die gesamte Reise-Historie sowie optional Belegfotos &amp; PDF-Unterlagen (inkrementell) mit einem separaten <strong>privaten</strong> GitHub-Repo über einen Fine-Grained Token (inkl. Bestätigungsdialog für <code>Pull &amp; Merge</code> / <code>Merge &amp; Push</code>, Offline-QR-Code, Direkt-Link-Übernahme und doppelter <code>localStorage</code>+<code>IndexedDB</code>-Speicherung für iPhone/iPad).</li>
+                <li><strong>☁️ Cloud-Sync (100 % Offline-fähig):</strong> Gleiche unter <em>Verwaltung → 💾 Daten</em> deinen lokalen Stand (laufende Reise, Reise-Historie sowie optional Belegfotos &amp; PDF-Unterlagen) per <code>⬇️ Aus Cloud abrufen</code> oder <code>🔄 Mit Cloud abgleichen &amp; hochladen</code> mit der Cloud ab (inkl. Offline-QR-Code, Direkt-Link-Übernahme und doppelter <code>localStorage</code>+<code>IndexedDB</code>-Speicherung für iPhone/iPad).</li>
                 <li><strong>📌 Zwischenstände in der App:</strong> Über <code>+ Aktuellen Stand merken</code> legst du schnelle Wiederherstellungspunkte direkt in der App an, die du jederzeit mit einem Klick zurückladen kannst.</li>
               </ul>
             </div>
@@ -6257,7 +6269,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </form>
 
       <div class="onboarding-footer-secondary">
-        <button type="button" class="btn btn-secondary btn-sm" data-action="ob-goto-github-sync">☁️ Aus privatem GitHub-Repo laden</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="ob-goto-github-sync">☁️ Daten aus der Cloud laden</button>
         <button type="button" class="btn btn-secondary btn-sm" data-action="ob-import-backup">📂 Vorhandene Sicherung (.json) laden</button>
         <button type="button" class="btn btn-secondary btn-sm" data-action="ob-skip">Später einrichten (leer starten)</button>
       </div>
@@ -6265,11 +6277,11 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   </div>
 </div>
 
-<!-- MODAL: GitHub-Sync Bestätigung (Pull & Merge / Merge & Push / Einrichtung) -->
+<!-- MODAL: Cloud-Sync Bestätigung -->
 <div class="modal-overlay" id="gh-sync-confirm-modal" data-backdrop="gh-sync-confirm-modal">
   <div class="modal-card">
     <div class="modal-header mb-sm">
-      <h2 id="gh-sync-confirm-title">☁️ GitHub-Sync bestätigen</h2>
+      <h2 id="gh-sync-confirm-title">☁️ Cloud-Sync bestätigen</h2>
       <button type="button" class="close-btn" data-action="close-modal" data-modal="gh-sync-confirm-modal">✕</button>
     </div>
     <div id="gh-sync-confirm-body" class="mb-md" style="font-size:13.5px; line-height:1.5;"></div>
@@ -31170,27 +31182,27 @@ function renderRcGhSyncUi() {
     const dot = document.getElementById(id);
     if (!dot) return;
     dot.classList.toggle('connected', configured);
-    dot.title = configured ? `GitHub-Sync aktiv (${cfg.owner}/${cfg.repo})` : 'GitHub-Sync nicht eingerichtet';
+    dot.title = configured ? `Cloud-Sync aktiv (${cfg.owner}/${cfg.repo})` : 'Cloud-Sync nicht eingerichtet';
   });
 
   const banner = document.getElementById('rc-gh-status-banner');
   if (banner) {
     banner.className = 'rc-gh-banner ' + (configured ? (cfg.repoPrivate === false ? 'warn' : 'ok') : '');
     if (!configured) {
-      banner.innerHTML = '<strong>⚪ GitHub-Sync noch nicht eingerichtet.</strong><br>Klappe unten <em>„⚙️ Verbindung, Token &amp; Handy-Einrichtung“</em> auf, um dein privates Daten-Repo zu verbinden oder einen Einrichtungslink einzufügen.';
+      banner.innerHTML = '<strong>⚪ Cloud-Sync noch nicht eingerichtet.</strong><br>Klappe unten <em>„⚙️ Cloud-Verbindung, Zugang &amp; Handy-Einrichtung“</em> auf, um die Cloud zu verbinden oder einen Einrichtungslink einzufügen.';
     } else {
       const lastText = cfg.lastSyncAt
-        ? `${new Date(cfg.lastSyncAt).toLocaleString('de-DE')} (${escapeHtml(cfg.lastSyncAction || 'Sync')})`
-        : 'Noch kein Sync durchgeführt';
+        ? `${new Date(cfg.lastSyncAt).toLocaleString('de-DE')} (${escapeHtml(cfg.lastSyncAction || 'Abgleich')})`
+        : 'Noch kein Abgleich durchgeführt';
       const privBadge = cfg.repoPrivate === false
-        ? '<div style="margin-top:5px; color:var(--danger); font-weight:700;">⚠️ ACHTUNG: Dieses Daten-Repo wurde als PUBLIC erkannt! Bitte auf GitHub auf Private umstellen.</div>'
+        ? '<div style="margin-top:5px; color:var(--danger); font-weight:700;">⚠️ ACHTUNG: Der Cloud-Speicher wurde als ÖFFENTLICH (Public) erkannt! Bitte auf GitHub auf Privat umstellen.</div>'
         : (cfg.repoPrivate === true ? ' <span class="muted-xs">(🔒 Privat bestätigt)</span>' : '');
       const offlineBadge = (typeof navigator !== 'undefined' && navigator.onLine === false)
         ? ' <span class="muted-xs" style="color:var(--accent); font-weight:700;">(📡 Offline – lokale Nutzung aktiv)</span>'
         : '';
       banner.innerHTML = `
-        <div><strong>🟢 Verbunden:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> (${escapeHtml(cfg.branch)} / <code>${escapeHtml(cfg.path)}</code>)${privBadge}${offlineBadge}</div>
-        <div class="muted-xs mt-xs"><strong>Letzter Sync:</strong> ${escapeHtml(lastText)}</div>
+        <div><strong>🟢 Mit Cloud verbunden:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code>${privBadge}${offlineBadge}</div>
+        <div class="muted-xs mt-xs"><strong>Letzter Abgleich:</strong> ${escapeHtml(lastText)}</div>
       `;
     }
   }
@@ -31758,7 +31770,7 @@ async function testRcGhConnection() {
 function confirmRcGhPullMerge() {
   const cfg = getRcGhConfig();
   if (!isRcGhConfigured(cfg)) {
-    showToast('Bitte zuerst GitHub-Sync einrichten.');
+    showToast('Bitte zuerst Cloud-Sync einrichten.');
     return;
   }
   if (!ensureOnlineForGhSync()) return;
@@ -31771,21 +31783,21 @@ function confirmRcGhPullMerge() {
 
   const html = `
     <div class="panel-box mb-sm" style="margin-bottom:10px; font-size:12.5px;">
-      <strong>Quelle:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> (<code>${escapeHtml(cfg.path)}</code>)<br>
-      <strong>Lokal:</strong> „${escapeHtml(state.tripName || 'Neue Reise')}“ (${(state.expenses || []).length} Ausgaben, ${histCount} archivierte Reisen)<br>
+      <strong>☁️ Cloud:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code><br>
+      <strong>📱 Lokaler Stand:</strong> „${escapeHtml(state.tripName || 'Neue Reise')}“ (${(state.expenses || []).length} Ausgaben, ${histCount} archivierte Reisen)<br>
       <strong>Optionen:</strong> ${escapeHtml(optsLabel)}
     </div>
     <ul style="margin:0 0 10px; padding-left:18px;">
-      <li style="margin-bottom:5px;"><strong>Intelligent zusammenführen:</strong> Lädt neue Einträge, <strong>neuere Bearbeitungen</strong> und <strong>Löschungen</strong> (Zahlungen, Teilnehmer, Pack-/Einkaufsliste, Speiseplan, Reiseplanung &amp; Historie) aus GitHub auf dieses Gerät.</li>
-      <li style="margin-bottom:5px;"><strong>Inkrementelle Anhänge:</strong> Fehlende Belegfotos &amp; PDFs werden (sofern aktiviert) gezielt aus <code>attachments/</code> nachgeladen.</li>
-      <li><strong>GitHub bleibt unverändert:</strong> Es werden hierbei keine Daten hochgeladen.</li>
+      <li style="margin-bottom:5px;"><strong>Aus Cloud abrufen:</strong> Holt neue Einträge, <strong>neuere Bearbeitungen</strong> und <strong>Löschungen</strong> (Zahlungen, Teilnehmer, Pack-/Einkaufsliste, Speiseplan, Reiseplanung &amp; Historie) aus der Cloud in deinen lokalen Stand.</li>
+      <li style="margin-bottom:5px;"><strong>Anhänge:</strong> Fehlende Belegfotos &amp; PDFs werden (sofern aktiviert) gezielt aus der Cloud nachgeladen.</li>
+      <li><strong>Cloud bleibt unverändert:</strong> Es werden hierbei keine Daten hochgeladen.</li>
     </ul>
-    <div class="muted-xs">Tipp: Deine lokalen noch nicht hochgeladenen Einträge bleiben erhalten; per <em>↩️ Rückgängig</em> kannst du den Import jederzeit zurücknehmen.</div>
+    <div class="muted-xs">Tipp: Deine noch nicht hochgeladenen lokalen Einträge bleiben erhalten; per <em>↩️ Rückgängig</em> kannst du den Abruf jederzeit zurücknehmen.</div>
   `;
   openRcGhConfirmModal(
-    '⬇️ Pull & Merge ausführen?',
+    '⬇️ Aus Cloud abrufen?',
     html,
-    '⬇️ Laden & Zusammenführen',
+    '⬇️ Jetzt aus Cloud abrufen',
     'btn-primary',
     () => { syncRcGhPullMerge(); }
   );
@@ -31796,16 +31808,16 @@ async function syncRcGhPullMerge() {
   if (!isRcGhConfigured(cfg)) return;
   if (!ensureOnlineForGhSync()) return;
 
-  setRcGhBusy(true, '⬇️ Lade Reisedaten aus dem privaten GitHub-Repo ...');
+  setRcGhBusy(true, '⬇️ Rufe aktuellen Stand aus der Cloud ab ...');
   try {
     const remote = await rcGithubGetMainData(cfg);
     if (!remote.exists) {
-      setRcGhLog(`ℹ️ Noch keine Datei „${cfg.path}“ im Repo vorhanden. Nutze „Merge & Push“ für den ersten Upload.`, false);
+      setRcGhLog(`ℹ️ In der Cloud liegt noch kein Stand vor. Nutze „Mit Cloud abgleichen & hochladen“ für den ersten Upload.`, false);
       return;
     }
 
     const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0 || hasAnySyncTombstones(state);
-    pushUndoSnapshot('GitHub Pull & Merge');
+    pushUndoSnapshot('Aus Cloud abrufen');
 
     let stateRes = null;
     if (!currentHasData) {
@@ -31833,18 +31845,18 @@ async function syncRcGhPullMerge() {
     const attachRes = await syncRcPullMissingAttachments(cfg, refs.receiptIds, refs.docIds);
 
     cfg.lastSyncAt = new Date().toISOString();
-    cfg.lastSyncAction = 'Pull & Merge';
+    cfg.lastSyncAction = 'Aus Cloud abgerufen';
     cfg.lastRemoteSha = remote.sha;
     persistRcGhConfig(cfg);
 
     const summary = summarizeRcMergeResult(stateRes, histRes, attachRes);
-    logActivity(`GitHub Pull & Merge: ${summary}`, '☁️');
+    logActivity(`Aus Cloud abgerufen: ${summary}`, '☁️');
     saveState();
     refreshRcAfterSync();
-    setRcGhLog(`✅ Pull & Merge abgeschlossen: ${summary}`, false);
-    showToast(`⬇️ Pull & Merge: ${summary}`, { undoable: true });
+    setRcGhLog(`✅ Aus Cloud abgerufen: ${summary}`, false);
+    showToast(`⬇️ Aus Cloud abgerufen: ${summary}`, { undoable: true });
   } catch (err) {
-    setRcGhLog(`❌ Pull & Merge fehlgeschlagen: ${err.message}`, true);
+    setRcGhLog(`❌ Abruf aus Cloud fehlgeschlagen: ${err.message}`, true);
   } finally {
     setRcGhBusy(false);
   }
@@ -31853,7 +31865,7 @@ async function syncRcGhPullMerge() {
 function confirmRcGhMergePush() {
   const cfg = getRcGhConfig();
   if (!isRcGhConfigured(cfg)) {
-    showToast('Bitte zuerst GitHub-Sync einrichten.');
+    showToast('Bitte zuerst Cloud-Sync einrichten.');
     return;
   }
   if (!ensureOnlineForGhSync()) return;
@@ -31866,21 +31878,21 @@ function confirmRcGhMergePush() {
 
   const html = `
     <div class="panel-box mb-sm" style="margin-bottom:10px; font-size:12.5px;">
-      <strong>Ziel:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> (<code>${escapeHtml(cfg.path)}</code>)<br>
-      <strong>Lokal:</strong> „${escapeHtml(state.tripName || 'Neue Reise')}“ (${(state.expenses || []).length} Ausgaben, ${histCount} archivierte Reisen)<br>
+      <strong>☁️ Cloud:</strong> <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code><br>
+      <strong>📱 Lokaler Stand:</strong> „${escapeHtml(state.tripName || 'Neue Reise')}“ (${(state.expenses || []).length} Ausgaben, ${histCount} archivierte Reisen)<br>
       <strong>Optionen:</strong> ${escapeHtml(optsLabel)}
     </div>
     <ul style="margin:0 0 10px; padding-left:18px;">
-      <li style="margin-bottom:5px;"><strong>1. Erst laden &amp; zusammenführen:</strong> Holt zuerst den aktuellen Stand inkl. Reise-Historie von GitHub und führt neue Einträge, <strong>Bearbeitungen</strong> und <strong>Löschungen</strong> (Zahlungen, Teilnehmer, Pack-/Einkaufsliste, Speiseplan, Reiseplanung) sauber zusammen.</li>
-      <li style="margin-bottom:5px;"><strong>2. Sicher hochladen:</strong> Schreibt anschließend das kombinierte Ergebnis als neuen Commit ins private Repo (inkl. deiner lokalen Löschungen) und lädt <strong>nur fehlende</strong> neue Belegfotos/PDFs hoch.</li>
-      <li><strong>3. Schutz durch Git-Historie:</strong> Auch von einem leeren oder älteren Gerät geht auf GitHub nichts verloren; ältere Stände bleiben jederzeit als Git-Commit wiederherstellbar.</li>
+      <li style="margin-bottom:5px;"><strong>1. Erst mit Cloud abgleichen:</strong> Holt zuerst den aktuellen Stand inkl. Reise-Historie aus der Cloud und führt neue Einträge, <strong>Bearbeitungen</strong> und <strong>Löschungen</strong> (Zahlungen, Teilnehmer, Pack-/Einkaufsliste, Speiseplan, Reiseplanung) mit deinem lokalen Stand zusammen.</li>
+      <li style="margin-bottom:5px;"><strong>2. Sicher hochladen:</strong> Speichert anschließend das gemeinsame Ergebnis in der Cloud (inkl. deiner lokalen Löschungen) und lädt <strong>nur fehlende</strong> neue Belegfotos/PDFs hoch.</li>
+      <li><strong>3. Kein Datenverlust:</strong> Auch bei leerem oder älterem lokalem Stand geht in der Cloud nichts verloren; ältere Stände bleiben im Verlauf wiederherstellbar.</li>
     </ul>
-    <div class="muted-xs">Tipp: Bewusst gelöschte Einträge werden jetzt automatisch auf GitHub und beim nächsten Pull auf allen anderen Geräten mitgelöscht.</div>
+    <div class="muted-xs">Tipp: Bewusst gelöschte Einträge werden jetzt automatisch in der Cloud und beim nächsten Abruf auf allen anderen Geräten mitgelöscht.</div>
   `;
   openRcGhConfirmModal(
-    '⬆️ Merge & Push ausführen?',
+    '🔄 Mit Cloud abgleichen & hochladen?',
     html,
-    '⬆️ Zusammenführen & Hochladen',
+    '🔄 Jetzt abgleichen & hochladen',
     'btn-settlement',
     () => { syncRcGhMergePush(); }
   );
@@ -31891,7 +31903,7 @@ async function syncRcGhMergePush() {
   if (!isRcGhConfigured(cfg)) return;
   if (!ensureOnlineForGhSync()) return;
 
-  setRcGhBusy(true, '🔄 Hole aktuellen Remote-Stand für sicheren Merge ...');
+  setRcGhBusy(true, '🔄 Gleiche lokalen Stand mit der Cloud ab ...');
   try {
     const remote = await rcGithubGetMainData(cfg);
     let stateRes = null;
@@ -31916,14 +31928,14 @@ async function syncRcGhMergePush() {
     const refsToPush = collectRcReferencedAttachmentIds(state, getTripHistory());
     const pushAttachRes = await syncRcPushMissingAttachments(cfg, refsToPush.receiptIds, refsToPush.docIds);
 
-    setRcGhLog('⬆️ Schreibe zusammengeführte Reisedaten ins private Repo ...', false);
+    setRcGhLog('⬆️ Lade abgeglichenen Stand in die Cloud hoch ...', false);
     const payload = buildRcGhSyncPayload();
     const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-    const commitMsg = `ReiseCockpit Sync (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg., ${payload.tripHistory.length} Hist.)`;
+    const commitMsg = `ReiseCockpit Cloud-Sync (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg., ${payload.tripHistory.length} Hist.)`;
     const putRes = await rcGithubPutTextFile(cfg, cfg.path, JSON.stringify(payload, null, 2), remote.sha, commitMsg);
 
     cfg.lastSyncAt = new Date().toISOString();
-    cfg.lastSyncAction = 'Merge & Push';
+    cfg.lastSyncAction = 'Abgeglichen & hochgeladen';
     cfg.lastRemoteSha = putRes && putRes.content ? putRes.content.sha : remote.sha;
     persistRcGhConfig(cfg);
 
@@ -31935,13 +31947,13 @@ async function syncRcGhMergePush() {
       skippedLarge: pushAttachRes.skippedLarge || 0
     };
     const summary = remote.exists ? summarizeRcMergeResult(stateRes, histRes, mergedAttach) : `Erst-Upload abgeschlossen${(mergedAttach.pushedReceipts || mergedAttach.pushedDocs) ? ' · ' + summarizeRcMergeResult(null, null, mergedAttach) : ''}`;
-    logActivity(`GitHub Merge & Push: ${summary}`, '☁️');
+    logActivity(`Mit Cloud abgeglichen & hochgeladen: ${summary}`, '☁️');
     saveState();
     refreshRcAfterSync();
-    setRcGhLog(`✅ Merge & Push erfolgreich! (${summary})`, false);
-    showToast('⬆️ Erfolgreich mit GitHub synchronisiert ✓');
+    setRcGhLog(`✅ Abgleich & Upload erfolgreich! (${summary})`, false);
+    showToast('🔄 Erfolgreich mit der Cloud abgeglichen & hochgeladen ✓');
   } catch (err) {
-    setRcGhLog(`❌ Merge & Push fehlgeschlagen: ${err.message}`, true);
+    setRcGhLog(`❌ Abgleich fehlgeschlagen: ${err.message}`, true);
   } finally {
     setRcGhBusy(false);
   }
@@ -31952,11 +31964,11 @@ async function syncRcGhPullReplace() {
   if (!isRcGhConfigured(cfg)) return;
   if (!ensureOnlineForGhSync()) return;
 
-  setRcGhBusy(true, '⬇️ Prüfe Remote-Stand ...');
+  setRcGhBusy(true, '⬇️ Prüfe Stand in der Cloud ...');
   try {
     const remote = await rcGithubGetMainData(cfg);
     if (!remote.exists) {
-      setRcGhLog(`ℹ️ Keine Datei „${cfg.path}“ im Repo gefunden.`, false);
+      setRcGhLog(`ℹ️ In der Cloud liegt noch kein gespeicherter Stand vor.`, false);
       setRcGhBusy(false);
       return;
     }
@@ -31965,14 +31977,14 @@ async function syncRcGhPullReplace() {
     const rExp = (remote.payload.state.expenses || []).length;
     const rHist = remote.payload.tripHistory.length;
     openRcGhConfirmModal(
-      '⬇️ Lokalen Stand durch GitHub ersetzen?',
-      `<p style="margin:0;">Remote-Stand: <strong>„${escapeHtml(rName)}“</strong> (${rExp} Ausgaben, ${rHist} archivierte Reisen).<br><br>⚠️ Nicht hochgeladene lokale Änderungen werden überschrieben (per Rückgängig wiederherstellbar).</p>`,
-      '⬇️ Remote komplett übernehmen',
+      '⬇️ Lokalen Stand durch Cloud ersetzen?',
+      `<p style="margin:0;"><strong>☁️ Stand in der Cloud:</strong> „${escapeHtml(rName)}“ (${rExp} Ausgaben, ${rHist} archivierte Reisen).<br><br>⚠️ Dein gesamter <strong>lokaler Stand</strong> wird 1:1 durch die Daten aus der Cloud ersetzt. Nicht hochgeladene lokale Änderungen gehen dabei verloren (per <em>↩️ Rückgängig</em> wiederherstellbar).</p>`,
+      '⬇️ Lokalen Stand jetzt ersetzen',
       'btn-danger',
       async () => {
-        setRcGhBusy(true, '⬇️ Übernehme Remote-Stand ...');
+        setRcGhBusy(true, '⬇️ Ersetze lokalen Stand durch Cloud ...');
         try {
-          pushUndoSnapshot(`GitHub Stand ersetzen („${rName}“)`);
+          pushUndoSnapshot(`Lokalen Stand durch Cloud ersetzen („${rName}“)`);
           applyParsedToState(remote.payload.state);
           sanitizeState();
           setTripHistory(remote.payload.tripHistory || []);
@@ -31983,22 +31995,22 @@ async function syncRcGhPullReplace() {
           const refs = collectRcReferencedAttachmentIds(state, getTripHistory());
           const attachRes = await syncRcPullMissingAttachments(cfg, refs.receiptIds, refs.docIds);
           cfg.lastSyncAt = new Date().toISOString();
-          cfg.lastSyncAction = 'Pull (Ersetzt)';
+          cfg.lastSyncAction = 'Lokaler Stand ersetzt';
           cfg.lastRemoteSha = remote.sha;
           persistRcGhConfig(cfg);
           refreshRcAfterSync();
           const extra = summarizeRcMergeResult(null, null, attachRes);
-          setRcGhLog(`✅ Remote-Stand „${rName}“ übernommen (${rExp} Ausgaben, ${rHist} Historie${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}).`, false);
-          showToast(`⬇️ Remote-Stand „${rName}“ übernommen ✓`, { undoable: true });
+          setRcGhLog(`✅ Lokaler Stand durch Cloud („${rName}“, ${rExp} Ausgaben, ${rHist} Historie${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}) ersetzt.`, false);
+          showToast(`⬇️ Lokaler Stand durch Cloud („${rName}“) ersetzt ✓`, { undoable: true });
         } catch (err) {
-          setRcGhLog(`❌ Übernahme fehlgeschlagen: ${err.message}`, true);
+          setRcGhLog(`❌ Ersetzen fehlgeschlagen: ${err.message}`, true);
         } finally {
           setRcGhBusy(false);
         }
       }
     );
   } catch (err) {
-    setRcGhLog(`❌ Pull fehlgeschlagen: ${err.message}`, true);
+    setRcGhLog(`❌ Cloud-Abfrage fehlgeschlagen: ${err.message}`, true);
     setRcGhBusy(false);
   }
 }
@@ -32006,17 +32018,17 @@ async function syncRcGhPullReplace() {
 async function syncRcGhPushOverwrite() {
   const cfg = getRcGhConfig();
   if (!isRcGhConfigured(cfg)) {
-    showToast('Bitte zuerst GitHub-Sync einrichten.');
+    showToast('Bitte zuerst Cloud-Sync einrichten.');
     return;
   }
   if (!ensureOnlineForGhSync()) return;
 
-  setRcGhBusy(true, '🔍 Prüfe aktuellen Stand auf GitHub ...');
+  setRcGhBusy(true, '🔍 Prüfe aktuellen Stand in der Cloud ...');
   let remote = { exists: false, sha: null, payload: null };
   try {
     remote = await rcGithubGetMainData(cfg);
   } catch (err) {
-    setRcGhLog(`❌ GitHub-Abfrage fehlgeschlagen: ${err.message}`, true);
+    setRcGhLog(`❌ Cloud-Abfrage fehlgeschlagen: ${err.message}`, true);
     setRcGhBusy(false);
     return;
   }
@@ -32026,39 +32038,37 @@ async function syncRcGhPushOverwrite() {
   const localSummary = `„${escapeHtml(state.tripName || 'Neue Reise')}“ · ${(state.participants || []).length} Teilnehmer · ${(state.expenses || []).length} Ausgaben · ${localHistCount} Historie`;
   const remoteSummary = remote.exists
     ? `„${escapeHtml(remote.payload.state.tripName || 'Reise')}“ · ${(remote.payload.state.participants || []).length} Teilnehmer · ${(remote.payload.state.expenses || []).length} Ausgaben · ${remote.payload.tripHistory.length} Historie`
-    : `Noch keine Datei „${escapeHtml(cfg.path)}“ im Repo vorhanden (wird neu angelegt)`;
+    : `Noch kein Stand in der Cloud vorhanden (wird neu angelegt)`;
 
   const bodyHtml = `
     <div class="panel-box mb-sm" style="margin-bottom:10px; font-size:12.5px;">
       <div style="margin-bottom:6px;">
-        <strong>📱 Dein lokaler Stand (wird geschrieben):</strong><br>
+        <strong>📱 Dein lokaler Stand (wird hochgeladen):</strong><br>
         ${localSummary}
       </div>
       <div style="border-top:1px dashed var(--border); padding-top:6px;">
-        <strong>☁️ Aktueller Stand auf GitHub (wird ersetzt):</strong><br>
-        <code>${escapeHtml(cfg.owner)}/${escapeHtml(cfg.repo)}</code> / <code>${escapeHtml(cfg.path)}</code><br>
+        <strong>☁️ Aktueller Stand in der Cloud (wird ersetzt):</strong><br>
         ${remoteSummary}
       </div>
     </div>
     <div class="rc-gh-banner err" style="margin-bottom:10px; font-size:12.5px;">
-      ⚠️ <strong>Achtung (kein Merge!):</strong> Die Daten auf GitHub werden vollständig durch deinen lokalen Stand ersetzt. Nicht heruntergeladene Einträge anderer Geräte im Repo werden dabei überschrieben (bleiben aber als älterer Git-Commit auf GitHub wiederherstellbar).
+      ⚠️ <strong>Achtung (ohne Abgleich!):</strong> Alle Daten in der Cloud werden vollständig 1:1 durch deinen <strong>lokalen Stand</strong> ersetzt. Nicht abgerufene Änderungen anderer Geräte in der Cloud werden dabei überschrieben (ältere Stände bleiben im Cloud-Verlauf wiederherstellbar).
     </div>
     <label style="display:flex; align-items:flex-start; gap:8px; font-size:12.5px; cursor:pointer;">
       <input type="checkbox" id="rc-gh-overwrite-clear-tombstones" checked style="margin-top:2px;">
-      <span>Alte Lösch-Markierungen (Tombstones) dabei bereinigen <em>(empfohlen für einen sauberen Ausgangsstand)</em></span>
+      <span>Alte Lösch-Markierungen dabei bereinigen <em>(empfohlen für einen sauberen Ausgangsstand)</em></span>
     </label>
   `;
 
   openRcGhConfirmModal(
-    '⬆️ Daten auf GitHub überschreiben?',
+    '⬆️ Cloud durch lokalen Stand ersetzen?',
     bodyHtml,
-    '⬆️ Jetzt auf GitHub überschreiben',
+    '⬆️ Cloud jetzt ersetzen',
     'btn-danger',
     async () => {
       const clearTombstones = Boolean(document.getElementById('rc-gh-overwrite-clear-tombstones')?.checked);
-      setRcGhBusy(true, '⬆️ Überschreibe Daten auf GitHub ...');
+      setRcGhBusy(true, '⬆️ Ersetze Daten in der Cloud durch lokalen Stand ...');
       try {
-        // Aktuelle SHA nochmals frisch holen (falls zwischenzeitlich geändert)
         const latestRemote = await rcGithubGetMainData(cfg);
         if (clearTombstones) {
           state.deletedItems = {};
@@ -32071,19 +32081,19 @@ async function syncRcGhPushOverwrite() {
         const pushAttachRes = await syncRcPushMissingAttachments(cfg, refs.receiptIds, refs.docIds);
         const payload = buildRcGhSyncPayload();
         const stamp = new Date().toISOString().slice(0, 16).replace('T', ' ');
-        const commitMsg = `ReiseCockpit GitHub-Überschreibung (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg., ${payload.tripHistory.length} Hist.)`;
+        const commitMsg = `ReiseCockpit Cloud ersetzt (${stamp} UTC) – ${state.tripName || 'Reise'} (${(state.expenses || []).length} Ausg., ${payload.tripHistory.length} Hist.)`;
         const putRes = await rcGithubPutTextFile(cfg, cfg.path, JSON.stringify(payload, null, 2), latestRemote.sha, commitMsg);
         cfg.lastSyncAt = new Date().toISOString();
-        cfg.lastSyncAction = 'GitHub überschrieben';
+        cfg.lastSyncAction = 'Cloud durch lokalen Stand ersetzt';
         cfg.lastRemoteSha = putRes && putRes.content ? putRes.content.sha : null;
         persistRcGhConfig(cfg);
         const extra = summarizeRcMergeResult(null, null, pushAttachRes);
-        logActivity(`Daten auf GitHub überschrieben (${state.tripName || 'Reise'})`, '☁️');
+        logActivity(`Cloud durch lokalen Stand ersetzt (${state.tripName || 'Reise'})`, '☁️');
         saveState();
-        setRcGhLog(`✅ Daten auf GitHub vollständig mit lokalem Stand überschrieben${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}.`, false);
-        showToast('⬆️ Daten auf GitHub vollständig überschrieben ✓');
+        setRcGhLog(`✅ Cloud vollständig durch lokalen Stand ersetzt${extra !== 'Bereits alles auf dem neuesten Stand' ? ' · ' + extra : ''}.`, false);
+        showToast('⬆️ Cloud vollständig durch lokalen Stand ersetzt ✓');
       } catch (err) {
-        setRcGhLog(`❌ Überschreiben fehlgeschlagen: ${err.message}`, true);
+        setRcGhLog(`❌ Ersetzen der Cloud fehlgeschlagen: ${err.message}`, true);
       } finally {
         setRcGhBusy(false);
       }
