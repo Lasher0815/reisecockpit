@@ -2526,6 +2526,28 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   color: var(--primary);
   background: var(--primary-light);
 }
+.rc-header-sub-btn {
+  position: relative;
+}
+.rc-header-sub-btn.has-pending {
+  border-color: var(--primary);
+  color: var(--primary);
+  background: var(--primary-light);
+}
+.rc-header-sub-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--danger);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
 @media (max-width: 640px) {
   .search-trigger-btn {
     width: 36px;
@@ -2536,6 +2558,15 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   .search-trigger-btn .search-trigger-label,
   .search-trigger-btn .kbd-hint {
     display: none;
+  }
+  .rc-header-sub-badge {
+    position: absolute;
+    top: -4px;
+    right: -4px;
+    min-width: 16px;
+    height: 16px;
+    font-size: 10px;
+    padding: 0 4px;
   }
 }
 /* Einklappbare Eingabemasken für volle Listenbreite */
@@ -3210,6 +3241,11 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </div>
     </div>
     <div class="header-actions">
+      <button type="button" class="search-trigger-btn rc-header-sub-btn" id="header-submissions-btn" data-action="open-submissions-modal" aria-label="Zuarbeit von Reiseteilnehmern laden" title="Zuarbeit von Reiseteilnehmern laden &amp; mit Cloud abgleichen">
+        <span aria-hidden="true">📥</span>
+        <span class="search-trigger-label">Zuarbeit laden</span>
+        <span class="rc-header-sub-badge hidden" id="header-submissions-badge">0</span>
+      </button>
       <button type="button" class="search-trigger-btn" data-action="focus-global-search" aria-label="Alle Inhalte der App durchsuchen" title="Alle Inhalte der App durchsuchen (Strg+K oder /)">
         <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="8"/><line x1="21" y1="21" x2="16.65" y2="16.65"/></svg>
         <span class="search-trigger-label">Suchen…</span>
@@ -6423,6 +6459,39 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         <button type="button" class="btn btn-secondary btn-sm" data-action="ob-import-backup">📂 Vorhandene Sicherung (.json) laden</button>
         <button type="button" class="btn btn-secondary btn-sm" data-action="ob-skip">Später einrichten (leer starten)</button>
       </div>
+    </div>
+  </div>
+</div>
+
+<!-- MODAL: Zuarbeiten von Reiseteilnehmern (ReiseClient) -->
+<div class="modal-overlay" id="submissions-modal" data-backdrop="submissions-modal">
+  <div class="modal-card modal-wide">
+    <div class="modal-header mb-sm">
+      <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+        <h2 style="margin:0;">📥 Zuarbeiten von Reiseteilnehmern</h2>
+        <span id="rc-modal-submissions-count-badge" class="rc-sub-badge hidden">0</span>
+      </div>
+      <button type="button" class="close-btn" data-action="close-modal" data-modal="submissions-modal">✕</button>
+    </div>
+
+    <div class="modal-body-scroll" style="padding-right:2px;">
+      <p class="muted-sm mb-sm" style="margin-top:0;">
+        Prüfe hier eingereichte Ausgaben, Belegfotos, Kontaktdaten &amp; Listen-Haken aus der <strong>ReiseClient</strong>-App, übernehme oder lehne sie ab – und gleiche deinen Stand direkt mit der <strong>Cloud</strong> ab.
+      </p>
+
+      <div class="grid-2 mb-sm">
+        <button type="button" class="btn btn-primary btn-md" id="rc-modal-btn-check-submissions" data-action="gh-check-submissions">🔍 Zuarbeiten laden</button>
+        <button type="button" class="btn btn-settlement btn-md" id="rc-modal-btn-merge-push" data-action="gh-merge-push">🔄 Mit Cloud abgleichen &amp; hochladen</button>
+      </div>
+
+      <div id="rc-submissions-modal-log" class="rc-gh-log hidden" style="margin-top:0; margin-bottom:10px;"></div>
+      <div id="rc-modal-submissions-list">
+        <div class="muted-sm">Tippe auf <strong>🔍 Zuarbeiten laden</strong>, um das Postfach zu prüfen.</div>
+      </div>
+    </div>
+
+    <div class="flex-end mt-sm" style="padding-top:10px; border-top:1px solid var(--border);">
+      <button type="button" class="btn btn-secondary btn-md" data-action="close-modal" data-modal="submissions-modal">Schließen</button>
     </div>
   </div>
 </div>
@@ -30297,6 +30366,13 @@ function bindEvents() {
       case 'gh-copy-setup-link': copyRcGhSetupLink(); break;
       case 'gh-share-setup-link': shareRcGhSetupLink(); break;
       case 'gh-sync-confirm-ok': executeRcGhConfirmAction(); break;
+      case 'open-submissions-modal': openRcSubmissionsModal(); break;
+      case 'goto-cloud-settings-from-modal':
+        closeModal('submissions-modal');
+        switchMainTab('manage');
+        switchManageSubTab('backup');
+        openRcGhSettingsSection();
+        break;
       case 'gh-check-submissions': checkRcClientSubmissions({ silent: false }); break;
       case 'gh-accept-submission': applyRcClientSubmissions([d.file], { pushAfter: false }); break;
       case 'gh-accept-submission-push': applyRcClientSubmissions([d.file], { pushAfter: true }); break;
@@ -31379,7 +31455,10 @@ function renderRcGhSyncUi() {
     }
   }
 
-  ['rc-btn-gh-pull-merge', 'rc-btn-gh-merge-push', 'rc-btn-gh-pull-replace', 'rc-btn-gh-push-overwrite'].forEach(id => {
+  [
+    'rc-btn-gh-pull-merge', 'rc-btn-gh-merge-push', 'rc-btn-gh-pull-replace', 'rc-btn-gh-push-overwrite',
+    'rc-btn-gh-check-submissions', 'rc-modal-btn-check-submissions', 'rc-modal-btn-merge-push'
+  ].forEach(id => {
     const btn = document.getElementById(id);
     if (!btn) return;
     btn.disabled = !configured || rcGhBusy;
@@ -31388,17 +31467,19 @@ function renderRcGhSyncUi() {
 }
 
 function setRcGhLog(msg, isError = false) {
-  const el = document.getElementById('rc-gh-action-log');
-  if (!el) return;
-  if (!msg) {
-    el.classList.add('hidden');
-    el.classList.remove('err');
-    el.textContent = '';
-    return;
-  }
-  el.classList.remove('hidden');
-  el.classList.toggle('err', Boolean(isError));
-  el.textContent = msg;
+  ['rc-gh-action-log', 'rc-submissions-modal-log'].forEach(id => {
+    const el = document.getElementById(id);
+    if (!el) return;
+    if (!msg) {
+      el.classList.add('hidden');
+      el.classList.remove('err');
+      el.textContent = '';
+      return;
+    }
+    el.classList.remove('hidden');
+    el.classList.toggle('err', Boolean(isError));
+    el.textContent = msg;
+  });
 }
 
 function setRcGhBusy(busy, logMsg = '') {
@@ -32431,77 +32512,114 @@ function computePendingChangesForSubmission(sub) {
   return result;
 }
 
+function openRcSubmissionsModal() {
+  renderRcGhSyncUi();
+  renderRcSubmissionsPanel();
+  openModal('submissions-modal');
+  const cfg = getRcGhConfig();
+  if (isRcGhConfigured(cfg) && navigator.onLine && !rcGhBusy) {
+    checkRcClientSubmissions({ silent: false });
+  }
+}
+
 function renderRcSubmissionsPanel() {
   const box = document.getElementById('rc-client-submissions-box');
   const listEl = document.getElementById('rc-submissions-list');
   const badgeEl = document.getElementById('rc-submissions-count-badge');
-  if (!box || !listEl || !badgeEl) return;
+  const modalListEl = document.getElementById('rc-modal-submissions-list');
+  const modalBadgeEl = document.getElementById('rc-modal-submissions-count-badge');
+  const headerBtn = document.getElementById('header-submissions-btn');
+  const headerBadge = document.getElementById('header-submissions-badge');
+
+  const cfg = getRcGhConfig();
+  const configured = isRcGhConfigured(cfg);
 
   const activeSubs = rcPendingSubmissions
     .map(entry => ({ ...entry, diff: computePendingChangesForSubmission(entry.sub) }))
     .filter(entry => entry.diff.totalCount > 0);
 
   const totalPendingChanges = activeSubs.reduce((s, e) => s + e.diff.totalCount, 0);
-  box.classList.toggle('has-pending', totalPendingChanges > 0);
-  badgeEl.textContent = `${totalPendingChanges} neu`;
-  badgeEl.classList.toggle('hidden', totalPendingChanges === 0);
-
-  if (rcPendingSubmissions.length === 0) {
-    listEl.innerHTML = '<div class="muted-xs">✅ Keine offenen Zuarbeiten im Postfach.</div>';
-    return;
+  if (box) box.classList.toggle('has-pending', totalPendingChanges > 0);
+  if (badgeEl) {
+    badgeEl.textContent = `${totalPendingChanges} neu`;
+    badgeEl.classList.toggle('hidden', totalPendingChanges === 0);
   }
-  if (activeSubs.length === 0) {
-    listEl.innerHTML = '<div class="muted-xs">✅ Alle Zuarbeiten aus dem Postfach sind bereits in deinem lokalen Stand enthalten. Vergiss bei Bedarf nicht <em>🔄 Mit Cloud abgleichen &amp; hochladen</em>.</div>';
-    return;
+  if (modalBadgeEl) {
+    modalBadgeEl.textContent = `${totalPendingChanges} neu`;
+    modalBadgeEl.classList.toggle('hidden', totalPendingChanges === 0);
+  }
+  if (headerBtn) headerBtn.classList.toggle('has-pending', totalPendingChanges > 0);
+  if (headerBadge) {
+    headerBadge.textContent = String(totalPendingChanges);
+    headerBadge.classList.toggle('hidden', totalPendingChanges === 0);
   }
 
-  const cardsHtml = activeSubs.map(entry => {
-    const p = entry.sub.participant;
-    const d = entry.diff;
-    const updatedStr = entry.sub.updatedAt ? new Date(entry.sub.updatedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
-    const bullets = [];
-    d.expenseUpserts.forEach(u => {
-      const e = u.expense;
-      const modeTag = e.splitMode === 'GROUP' ? (e.subgroupName || 'Kleingruppe') : (e.splitMode === 'INDIVIDUAL' ? 'Auslage' : (e.splitMode === 'PERSONAL' ? 'Nur für mich' : 'Alle'));
-      const rcptTag = e.receiptId ? ' · 📸 Belegfoto' : '';
-      bullets.push(`<li style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>${u.isNew ? '➕ <strong>Neue Ausgabe:</strong>' : '✏️ <strong>Geänderte Ausgabe:</strong>'} ${formatCurrency(e.amount)} · ${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' – ' + escapeHtml(e.note) : ''} <span class="muted-xs">(${escapeHtml(modeTag)}${rcptTag})</span></span><button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger); padding:2px 7px; font-size:11px;" data-action="gh-reject-submission-expense" data-file="${escapeHtml(entry.fileName)}" data-exp-id="${escapeHtml(u.id)}" title="Diese Buchung ablehnen &amp; Teilnehmer informieren">❌ Ablehnen</button></li>`);
-    });
-    d.expenseDeletes.forEach(del => {
-      bullets.push(`<li>🗑️ <strong>Ausgabe löschen:</strong> ${formatCurrency(del.existing.amount)} · ${escapeHtml(del.existing.category || '')}${del.existing.note ? ' – ' + escapeHtml(del.existing.note) : ''}</li>`);
-    });
-    if (d.profileDiff) {
-      bullets.push(`<li>🪪 <strong>Eigene Daten geändert:</strong> ${escapeHtml(d.profileDiff.changedFields.join(', '))}</li>`);
-    }
-    d.shoppingChecks.forEach(c => {
-      bullets.push(`<li>🛒 <strong>Einkauf ${c.done ? 'erledigt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
-    });
-    d.packingChecks.forEach(c => {
-      bullets.push(`<li>🎒 <strong>Packliste ${c.done ? 'eingepackt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
-    });
-
-    return `
-      <div class="rc-sub-card">
-        <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
-          <strong>👤 ${escapeHtml(p)} <span class="muted-xs">(${d.totalCount} Änderung${d.totalCount === 1 ? '' : 'en'}${updatedStr ? ' · ' + escapeHtml(updatedStr) : ''})</span></strong>
-          <div style="display:flex; gap:6px; flex-wrap:wrap;">
-            <button type="button" class="btn btn-primary btn-xs" data-action="gh-accept-submission-push" data-file="${escapeHtml(entry.fileName)}">✅ Übernehmen &amp; hochladen</button>
-            <button type="button" class="btn btn-secondary btn-xs" data-action="gh-accept-submission" data-file="${escapeHtml(entry.fileName)}">📥 Nur lokal</button>
-            <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="gh-discard-submission" data-file="${escapeHtml(entry.fileName)}" title="Gesamte Zuarbeit ablehnen &amp; Teilnehmer informieren">❌ Alle ablehnen</button>
-          </div>
+  let contentHtml = '';
+  if (!configured) {
+    contentHtml = `
+      <div class="rc-gh-banner warn" style="margin-bottom:0;">
+        <strong>⚪ Cloud-Sync noch nicht eingerichtet.</strong><br>
+        Richte zuerst die Cloud-Verbindung ein, um Zuarbeiten von Reiseteilnehmern laden zu können.
+        <div style="margin-top:8px;">
+          <button type="button" class="btn btn-primary btn-sm" data-action="goto-cloud-settings-from-modal">⚙️ Cloud-Sync jetzt einrichten</button>
         </div>
-        <ul class="rc-sub-item-list">${bullets.join('')}</ul>
       </div>
     `;
-  }).join('');
+  } else if (rcPendingSubmissions.length === 0) {
+    contentHtml = '<div class="muted-sm">✅ Keine offenen Zuarbeiten im Postfach.</div>';
+  } else if (activeSubs.length === 0) {
+    contentHtml = '<div class="muted-sm">✅ Alle Zuarbeiten aus dem Postfach sind bereits in deinem lokalen Stand enthalten. Tippe bei Bedarf auf <strong>🔄 Mit Cloud abgleichen &amp; hochladen</strong>, damit alle Teilnehmer den aktuellen Stand erhalten.</div>';
+  } else {
+    const cardsHtml = activeSubs.map(entry => {
+      const p = entry.sub.participant;
+      const d = entry.diff;
+      const updatedStr = entry.sub.updatedAt ? new Date(entry.sub.updatedAt).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' }) : '';
+      const bullets = [];
+      d.expenseUpserts.forEach(u => {
+        const e = u.expense;
+        const modeTag = e.splitMode === 'GROUP' ? (e.subgroupName || 'Kleingruppe') : (e.splitMode === 'INDIVIDUAL' ? 'Auslage' : (e.splitMode === 'PERSONAL' ? 'Nur für mich' : 'Alle'));
+        const rcptTag = e.receiptId ? ' · 📸 Belegfoto' : '';
+        bullets.push(`<li style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>${u.isNew ? '➕ <strong>Neue Ausgabe:</strong>' : '✏️ <strong>Geänderte Ausgabe:</strong>'} ${formatCurrency(e.amount)} · ${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' – ' + escapeHtml(e.note) : ''} <span class="muted-xs">(${escapeHtml(modeTag)}${rcptTag})</span></span><button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger); padding:2px 7px; font-size:11px;" data-action="gh-reject-submission-expense" data-file="${escapeHtml(entry.fileName)}" data-exp-id="${escapeHtml(u.id)}" title="Diese Buchung ablehnen &amp; Teilnehmer informieren">❌ Ablehnen</button></li>`);
+      });
+      d.expenseDeletes.forEach(del => {
+        bullets.push(`<li>🗑️ <strong>Ausgabe löschen:</strong> ${formatCurrency(del.existing.amount)} · ${escapeHtml(del.existing.category || '')}${del.existing.note ? ' – ' + escapeHtml(del.existing.note) : ''}</li>`);
+      });
+      if (d.profileDiff) {
+        bullets.push(`<li>🪪 <strong>Eigene Daten geändert:</strong> ${escapeHtml(d.profileDiff.changedFields.join(', '))}</li>`);
+      }
+      d.shoppingChecks.forEach(c => {
+        bullets.push(`<li>🛒 <strong>Einkauf ${c.done ? 'erledigt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
+      });
+      d.packingChecks.forEach(c => {
+        bullets.push(`<li>🎒 <strong>Packliste ${c.done ? 'eingepackt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
+      });
 
-  const topActions = activeSubs.length > 0 ? `
-    <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
-      <button type="button" class="btn btn-settlement btn-sm" data-action="gh-accept-all-submissions-push">✅ Alle ${totalPendingChanges} Zuarbeiten übernehmen &amp; in Cloud hochladen</button>
-      <button type="button" class="btn btn-secondary btn-sm" data-action="gh-accept-all-submissions">📥 Alle nur lokal übernehmen</button>
-    </div>
-  ` : '';
+      return `
+        <div class="rc-sub-card">
+          <div class="flex-between" style="gap:6px; flex-wrap:wrap;">
+            <strong>👤 ${escapeHtml(p)} <span class="muted-xs">(${d.totalCount} Änderung${d.totalCount === 1 ? '' : 'en'}${updatedStr ? ' · ' + escapeHtml(updatedStr) : ''})</span></strong>
+            <div style="display:flex; gap:6px; flex-wrap:wrap;">
+              <button type="button" class="btn btn-primary btn-xs" data-action="gh-accept-submission-push" data-file="${escapeHtml(entry.fileName)}">✅ Übernehmen &amp; hochladen</button>
+              <button type="button" class="btn btn-secondary btn-xs" data-action="gh-accept-submission" data-file="${escapeHtml(entry.fileName)}">📥 Nur lokal</button>
+              <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="gh-discard-submission" data-file="${escapeHtml(entry.fileName)}" title="Gesamte Zuarbeit ablehnen &amp; Teilnehmer informieren">❌ Alle ablehnen</button>
+            </div>
+          </div>
+          <ul class="rc-sub-item-list">${bullets.join('')}</ul>
+        </div>
+      `;
+    }).join('');
 
-  listEl.innerHTML = topActions + cardsHtml;
+    const topActions = `
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-bottom:6px;">
+        <button type="button" class="btn btn-settlement btn-sm" data-action="gh-accept-all-submissions-push">✅ Alle ${totalPendingChanges} Zuarbeiten übernehmen &amp; in Cloud hochladen</button>
+        <button type="button" class="btn btn-secondary btn-sm" data-action="gh-accept-all-submissions">📥 Alle nur lokal übernehmen</button>
+      </div>
+    `;
+    contentHtml = topActions + cardsHtml;
+  }
+
+  if (listEl) listEl.innerHTML = contentHtml;
+  if (modalListEl) modalListEl.innerHTML = contentHtml;
 }
 
 async function checkRcClientSubmissions({ silent = false } = {}) {
