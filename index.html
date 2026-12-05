@@ -6502,6 +6502,7 @@ const LEGACY_STORAGE_KEYS = ['urlaubsausgaben_state_v2', 'urlaubsausgaben_state_
 const SNAPSHOTS_KEY = 'angelabrechnung_snapshots_v2';
 const LEGACY_SNAPSHOTS_KEY = 'urlaubsausgaben_snapshots_v2';
 const HISTORY_KEY = 'angelabrechnung_history_v1';
+const HISTORY_DELETED_KEY = 'angelabrechnung_history_deleted_v1';
 
 const CURRENCY_PRESETS = [
   { code: 'NOK', name: 'Norwegische Krone', ratePerEur: 11.50, flag: '🇳🇴' },
@@ -8321,6 +8322,7 @@ function loadState() {
     state.theme = 'dark';
   }
   sanitizeState();
+  syncTrackerResetFromState(state);
 }
 
 function applyParsedToState(parsed) {
@@ -8375,12 +8377,188 @@ function applyParsedToState(parsed) {
   state.mailRecipient = typeof parsed.mailRecipient === 'string' ? parsed.mailRecipient : '';
   state.savedRecipients = Array.isArray(parsed.savedRecipients) ? parsed.savedRecipients : [];
   state.categoryMigrationV2 = Boolean(parsed.categoryMigrationV2);
+  state.deletedItems = (parsed.deletedItems && typeof parsed.deletedItems === 'object' && !Array.isArray(parsed.deletedItems))
+    ? clone(parsed.deletedItems)
+    : {};
+  state.itemMeta = (parsed.itemMeta && typeof parsed.itemMeta === 'object' && !Array.isArray(parsed.itemMeta))
+    ? clone(parsed.itemMeta)
+    : {};
+  state.participantChanges = (parsed.participantChanges && typeof parsed.participantChanges === 'object' && !Array.isArray(parsed.participantChanges))
+    ? clone(parsed.participantChanges)
+    : {};
+  state.participantDetailsMeta = (parsed.participantDetailsMeta && typeof parsed.participantDetailsMeta === 'object' && !Array.isArray(parsed.participantDetailsMeta))
+    ? clone(parsed.participantDetailsMeta)
+    : {};
 
   if (parsed.selectedPayer) uiState.selectedPayer = parsed.selectedPayer;
   if (parsed.selectedCategory) uiState.selectedCategory = parsed.selectedCategory;
+  syncTrackerResetFromState(state);
+}
+
+// =========================================================
+// SYNC-TRACKER: AUTOMATISCHE LÖSCH-MARKIERUNGEN (TOMBSTONES)
+// UND ÄNDERUNGS-ZEITSTEMPEL (_updatedAt) FÜR ALLE BEREICHE
+// =========================================================
+
+let syncLastTracked = null;
+
+function getSyncTrackedCollections(st) {
+  const tp = (st && st.travelPlan && typeof st.travelPlan === 'object') ? st.travelPlan : {};
+  return [
+    { bucket: 'categories', getArr: () => st.categories, setArr: (a) => { st.categories = a; }, keyFn: (c) => c && c.id ? `id:${String(c.id).toLowerCase()}` : '' },
+    { bucket: 'subgroups', getArr: () => st.subgroups, setArr: (a) => { st.subgroups = a; }, keyFn: (g) => g && g.id ? `id:${String(g.id)}` : '' },
+    { bucket: 'expenses', getArr: () => st.expenses, setArr: (a) => { st.expenses = a; }, keyFn: (e) => getExpenseDedupKey(e) },
+    { bucket: 'receiptInbox', getArr: () => st.receiptInbox, setArr: (a) => { st.receiptInbox = a; }, keyFn: (i) => i && i.id ? `id:${String(i.id)}` : '' },
+    { bucket: 'deposits', getArr: () => st.deposits, setArr: (a) => { st.deposits = a; }, keyFn: (d) => getItemDedupKey(d, x => `${x.participant}|${x.date}|${x.amount}|${x.note || ''}`) },
+    { bucket: 'cautions', getArr: () => st.cautions, setArr: (a) => { st.cautions = a; }, keyFn: (c) => getItemDedupKey(c, x => `${x.payer}|${x.date}|${x.amount}|${x.purpose || ''}`) },
+    { bucket: 'settledPayments', getArr: () => st.settledPayments, setArr: (a) => { st.settledPayments = a; }, keyFn: (s) => getItemDedupKey(s, x => `${x.from}|${x.to}|${x.amount}|${x.paidAt || ''}|${x.label || ''}`) },
+    { bucket: 'shoppingList', getArr: () => st.shoppingList, setArr: (a) => { st.shoppingList = a; }, keyFn: (s) => getItemDedupKey(s, x => `${x.item}|${x.where || ''}|${x.assignee || ''}`) },
+    { bucket: 'packingList', getArr: () => st.packingList, setArr: (a) => { st.packingList = a; }, keyFn: (p) => getItemDedupKey(p, x => `${x.item}|${x.category || ''}|${x.assignee || ''}`) },
+    { bucket: 'mealPlan', getArr: () => st.mealPlan, setArr: (a) => { st.mealPlan = a; }, keyFn: (m) => m?.id ? `id:${String(m.id)}` : `date:${String(m?.date || '')}` },
+    { bucket: 'leaderChecklist', getArr: () => st.leaderChecklist, setArr: (a) => { st.leaderChecklist = a; }, keyFn: (c) => c && c.id ? `id:${String(c.id)}` : '' },
+    { bucket: 'tp_flights', getArr: () => tp.flights, setArr: (a) => { if (!st.travelPlan) st.travelPlan = clone(DEFAULT_TRAVEL_PLAN); st.travelPlan.flights = a; }, keyFn: (x) => getItemDedupKey(x, y => JSON.stringify(y)) },
+    { bucket: 'tp_cars', getArr: () => tp.cars, setArr: (a) => { if (!st.travelPlan) st.travelPlan = clone(DEFAULT_TRAVEL_PLAN); st.travelPlan.cars = a; }, keyFn: (x) => getItemDedupKey(x, y => JSON.stringify(y)) },
+    { bucket: 'tp_ferries', getArr: () => tp.ferries, setArr: (a) => { if (!st.travelPlan) st.travelPlan = clone(DEFAULT_TRAVEL_PLAN); st.travelPlan.ferries = a; }, keyFn: (x) => getItemDedupKey(x, y => JSON.stringify(y)) },
+    { bucket: 'tp_stopovers', getArr: () => tp.stopovers, setArr: (a) => { if (!st.travelPlan) st.travelPlan = clone(DEFAULT_TRAVEL_PLAN); st.travelPlan.stopovers = a; }, keyFn: (x) => getItemDedupKey(x, y => JSON.stringify(y)) },
+    { bucket: 'tp_offers', getArr: () => tp.offers, setArr: (a) => { if (!st.travelPlan) st.travelPlan = clone(DEFAULT_TRAVEL_PLAN); st.travelPlan.offers = a; }, keyFn: (x) => getItemDedupKey(x, y => JSON.stringify(y)) },
+    { bucket: 'tp_documents', getArr: () => tp.documents, setArr: (a) => { if (!st.travelPlan) st.travelPlan = clone(DEFAULT_TRAVEL_PLAN); st.travelPlan.documents = a; }, keyFn: (x) => getItemDedupKey(x, y => JSON.stringify(y)) }
+  ];
+}
+
+function stableItemContentHash(item) {
+  if (!item || typeof item !== 'object') return String(item);
+  const copy = { ...item };
+  delete copy._updatedAt;
+  return JSON.stringify(copy);
+}
+
+function buildSyncTrackedSnapshot(st) {
+  const buckets = {};
+  getSyncTrackedCollections(st).forEach(({ bucket, getArr, keyFn }) => {
+    const map = new Map();
+    const arr = Array.isArray(getArr()) ? getArr() : [];
+    arr.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const k = keyFn(item);
+      if (k) map.set(k, stableItemContentHash(item));
+    });
+    buckets[bucket] = map;
+  });
+
+  const activePax = new Map();
+  (Array.isArray(st.participants) ? st.participants : []).forEach(p => {
+    const clean = String(p || '').trim();
+    if (clean) activePax.set(clean.toLowerCase(), clean);
+  });
+  const inactivePax = new Map();
+  (Array.isArray(st.inactiveParticipants) ? st.inactiveParticipants : []).forEach(p => {
+    const clean = String(p || '').trim();
+    if (clean && !activePax.has(clean.toLowerCase())) inactivePax.set(clean.toLowerCase(), clean);
+  });
+  const paxDetails = new Map();
+  if (st.participantDetails && typeof st.participantDetails === 'object') {
+    Object.entries(st.participantDetails).forEach(([name, det]) => {
+      const low = String(name || '').trim().toLowerCase();
+      if (low && det && typeof det === 'object') {
+        paxDetails.set(low, JSON.stringify({
+          email: String(det.email || '').trim(),
+          phone: String(det.phone || '').trim(),
+          street: String(det.street || '').trim(),
+          zipCity: String(det.zipCity || '').trim()
+        }));
+      }
+    });
+  }
+  const paxWeights = new Map();
+  if (st.participantWeights && typeof st.participantWeights === 'object') {
+    Object.entries(st.participantWeights).forEach(([name, w]) => {
+      const low = String(name || '').trim().toLowerCase();
+      if (low && Number.isFinite(Number(w))) paxWeights.set(low, Number(w));
+    });
+  }
+
+  return { buckets, activePax, inactivePax, paxDetails, paxWeights };
+}
+
+function syncTrackerResetFromState(st = state) {
+  if (!st.deletedItems || typeof st.deletedItems !== 'object' || Array.isArray(st.deletedItems)) st.deletedItems = {};
+  if (!st.itemMeta || typeof st.itemMeta !== 'object' || Array.isArray(st.itemMeta)) st.itemMeta = {};
+  if (!st.participantChanges || typeof st.participantChanges !== 'object' || Array.isArray(st.participantChanges)) st.participantChanges = {};
+  if (!st.participantDetailsMeta || typeof st.participantDetailsMeta !== 'object' || Array.isArray(st.participantDetailsMeta)) st.participantDetailsMeta = {};
+  syncLastTracked = buildSyncTrackedSnapshot(st);
+}
+
+function trackStateSyncChanges(st = state) {
+  if (!st.deletedItems || typeof st.deletedItems !== 'object' || Array.isArray(st.deletedItems)) st.deletedItems = {};
+  if (!st.itemMeta || typeof st.itemMeta !== 'object' || Array.isArray(st.itemMeta)) st.itemMeta = {};
+  if (!st.participantChanges || typeof st.participantChanges !== 'object' || Array.isArray(st.participantChanges)) st.participantChanges = {};
+  if (!st.participantDetailsMeta || typeof st.participantDetailsMeta !== 'object' || Array.isArray(st.participantDetailsMeta)) st.participantDetailsMeta = {};
+
+  if (!syncLastTracked) {
+    syncLastTracked = buildSyncTrackedSnapshot(st);
+    return;
+  }
+
+  const now = Date.now();
+  const prev = syncLastTracked;
+  const cur = buildSyncTrackedSnapshot(st);
+
+  // 1. Track deletions & edits for all object collections (stored in itemMeta so sanitizeState never strips timestamps)
+  getSyncTrackedCollections(st).forEach(({ bucket }) => {
+    const prevMap = prev.buckets[bucket] || new Map();
+    const curMap = cur.buckets[bucket] || new Map();
+
+    // Removed keys -> record tombstone
+    prevMap.forEach((_hash, k) => {
+      if (!curMap.has(k)) {
+        if (!st.deletedItems[bucket] || typeof st.deletedItems[bucket] !== 'object') st.deletedItems[bucket] = {};
+        st.deletedItems[bucket][k] = now;
+      }
+    });
+
+    // Added or modified keys -> clear tombstone & stamp itemMeta[bucket][k]
+    curMap.forEach((curHash, k) => {
+      if (st.deletedItems[bucket] && st.deletedItems[bucket][k] !== undefined) {
+        delete st.deletedItems[bucket][k];
+      }
+      if (!prevMap.has(k) || prevMap.get(k) !== curHash) {
+        if (!st.itemMeta[bucket] || typeof st.itemMeta[bucket] !== 'object') st.itemMeta[bucket] = {};
+        st.itemMeta[bucket][k] = now;
+      }
+    });
+  });
+
+  // 2. Track participants (active / inactive / permanently deleted)
+  const allPaxKeys = new Set([
+    ...prev.activePax.keys(),
+    ...prev.inactivePax.keys(),
+    ...cur.activePax.keys(),
+    ...cur.inactivePax.keys()
+  ]);
+  allPaxKeys.forEach(low => {
+    const prevStatus = prev.activePax.has(low) ? 'active' : (prev.inactivePax.has(low) ? 'inactive' : 'none');
+    const curStatus = cur.activePax.has(low) ? 'active' : (cur.inactivePax.has(low) ? 'inactive' : 'deleted');
+    if (prevStatus !== curStatus && !(prevStatus === 'none' && curStatus === 'deleted')) {
+      const displayName = cur.activePax.get(low) || cur.inactivePax.get(low) || prev.activePax.get(low) || prev.inactivePax.get(low) || low;
+      st.participantChanges[low] = { name: displayName, status: curStatus, updatedAt: now };
+    }
+  });
+
+  // 3. Track participantDetails & participantWeights edits
+  const allDetKeys = new Set([...prev.paxDetails.keys(), ...cur.paxDetails.keys(), ...prev.paxWeights.keys(), ...cur.paxWeights.keys()]);
+  allDetKeys.forEach(low => {
+    const detChanged = prev.paxDetails.get(low) !== cur.paxDetails.get(low);
+    const weightChanged = prev.paxWeights.get(low) !== cur.paxWeights.get(low);
+    if (detChanged || weightChanged) {
+      st.participantDetailsMeta[low] = now;
+    }
+  });
+
+  syncLastTracked = cur;
 }
 
 function saveState() {
+  trackStateSyncChanges(state);
   const snapshotObj = {
     ...state,
     selectedPayer: uiState.selectedPayer,
@@ -8430,7 +8608,11 @@ function buildExportPayload() {
     selectedCategory: uiState.selectedCategory,
     mailRecipient: state.mailRecipient || '',
     savedRecipients: state.savedRecipients || [],
-    categoryMigrationV2: Boolean(state.categoryMigrationV2)
+    categoryMigrationV2: Boolean(state.categoryMigrationV2),
+    deletedItems: clone(state.deletedItems || {}),
+    itemMeta: clone(state.itemMeta || {}),
+    participantChanges: clone(state.participantChanges || {}),
+    participantDetailsMeta: clone(state.participantDetailsMeta || {})
   };
 }
 
@@ -8470,6 +8652,33 @@ function setTripHistory(list) {
   if (typeof rcSyncIdbSet === 'function') {
     rcSyncIdbSet('trip_history_mirror', clone(Array.isArray(list) ? list : [])).catch(() => {});
   }
+}
+
+function getDeletedTripHistoryMap() {
+  try {
+    const raw = localStorage.getItem(HISTORY_DELETED_KEY);
+    const parsed = raw ? JSON.parse(raw) : {};
+    return (parsed && typeof parsed === 'object' && !Array.isArray(parsed)) ? parsed : {};
+  } catch (_) {
+    return {};
+  }
+}
+
+function setDeletedTripHistoryMap(map) {
+  const clean = (map && typeof map === 'object' && !Array.isArray(map)) ? map : {};
+  try {
+    localStorage.setItem(HISTORY_DELETED_KEY, JSON.stringify(clean));
+  } catch (_) {}
+  if (typeof rcSyncIdbSet === 'function') {
+    rcSyncIdbSet('trip_history_deleted_mirror', clone(clean)).catch(() => {});
+  }
+}
+
+function recordDeletedTripHistoryId(histId) {
+  if (!histId) return;
+  const map = getDeletedTripHistoryMap();
+  map[String(histId)] = Date.now();
+  setDeletedTripHistoryMap(map);
 }
 
 function createHistoryEntry(settlement, reason = 'Manuell archiviert', targetState = state) {
@@ -27057,129 +27266,275 @@ function analyzeImportMerge(parsed, targetState = state) {
   };
 }
 
+function hasAnySyncTombstones(st = state) {
+  if (!st || typeof st !== 'object') return false;
+  if (st.deletedItems && typeof st.deletedItems === 'object') {
+    for (const bucketMap of Object.values(st.deletedItems)) {
+      if (bucketMap && typeof bucketMap === 'object' && Object.keys(bucketMap).length > 0) return true;
+    }
+  }
+  if (st.participantChanges && typeof st.participantChanges === 'object' && Object.keys(st.participantChanges).length > 0) {
+    return true;
+  }
+  return false;
+}
+
+function mergeDeletedItemsMaps(localDel, remoteDel) {
+  const merged = {};
+  [localDel, remoteDel].forEach(src => {
+    if (!src || typeof src !== 'object' || Array.isArray(src)) return;
+    Object.entries(src).forEach(([bucket, entries]) => {
+      if (!entries || typeof entries !== 'object') return;
+      if (!merged[bucket]) merged[bucket] = {};
+      Object.entries(entries).forEach(([k, ts]) => {
+        const numTs = Number(ts || 0);
+        if (!merged[bucket][k] || numTs > Number(merged[bucket][k] || 0)) {
+          merged[bucket][k] = numTs || Date.now();
+        }
+      });
+    });
+  });
+  return merged;
+}
+
+function isKeyTombstonedForItem(mergedDel, itemMetaMap, bucket, key, item) {
+  const delTs = Number(mergedDel?.[bucket]?.[key] || 0);
+  if (!delTs) return false;
+  const itemTs = Math.max(Number(itemMetaMap?.[bucket]?.[key] || 0), Number(item?._updatedAt || 0));
+  return delTs >= itemTs;
+}
+
 function mergeParsedIntoState(parsed, targetState = state) {
   const analysis = analyzeImportMerge(parsed, targetState);
 
-  // 1. Teilnehmer, Kontaktdaten & Gewichte (nur fehlende ergänzen)
+  // 0. Lösch-Markierungen (Tombstones) beider Seiten vereinen
+  const mergedDel = mergeDeletedItemsMaps(targetState.deletedItems, parsed.deletedItems);
+  targetState.deletedItems = mergedDel;
+
+  let deletedCount = 0;
+  let updatedCount = 0;
+
+  // 1. Teilnehmer-Status (aktiv / inaktiv / endgültig gelöscht) & Kontaktdaten per Zeitstempel zusammenführen
   if (!Array.isArray(targetState.participants)) targetState.participants = [];
+  if (!Array.isArray(targetState.inactiveParticipants)) targetState.inactiveParticipants = [];
+  if (!targetState.participantChanges || typeof targetState.participantChanges !== 'object') targetState.participantChanges = {};
+  if (!targetState.participantDetails || typeof targetState.participantDetails !== 'object') targetState.participantDetails = {};
+  if (!targetState.participantWeights || typeof targetState.participantWeights !== 'object') targetState.participantWeights = {};
+  if (!targetState.participantDetailsMeta || typeof targetState.participantDetailsMeta !== 'object') targetState.participantDetailsMeta = {};
+
+  const mergedPaxChanges = clone(targetState.participantChanges);
+  if (parsed.participantChanges && typeof parsed.participantChanges === 'object') {
+    Object.entries(parsed.participantChanges).forEach(([low, entry]) => {
+      if (!entry || typeof entry !== 'object') return;
+      const cur = mergedPaxChanges[low];
+      if (!cur || Number(entry.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+        mergedPaxChanges[low] = clone(entry);
+      }
+    });
+  }
+  targetState.participantChanges = mergedPaxChanges;
+
   analysis.newParticipants.forEach(p => {
+    const low = p.toLowerCase();
+    const ch = mergedPaxChanges[low];
+    if (ch && (ch.status === 'deleted' || ch.status === 'inactive')) return;
     targetState.participants.push(p);
-    if (Array.isArray(targetState.inactiveParticipants)) {
-      targetState.inactiveParticipants = targetState.inactiveParticipants.filter(x => x.toLowerCase() !== p.toLowerCase());
-    }
+    targetState.inactiveParticipants = targetState.inactiveParticipants.filter(x => x.toLowerCase() !== low);
   });
   if (Array.isArray(parsed.inactiveParticipants)) {
-    if (!Array.isArray(targetState.inactiveParticipants)) targetState.inactiveParticipants = [];
     const activeSet = new Set(targetState.participants.map(p => p.toLowerCase()));
     const inactSet = new Set(targetState.inactiveParticipants.map(p => p.toLowerCase()));
     parsed.inactiveParticipants.forEach(p => {
       const clean = String(p || '').trim();
-      if (clean && !activeSet.has(clean.toLowerCase()) && !inactSet.has(clean.toLowerCase())) {
+      const low = clean.toLowerCase();
+      const ch = mergedPaxChanges[low];
+      if (ch && ch.status === 'deleted') return;
+      if (clean && !activeSet.has(low) && !inactSet.has(low)) {
         targetState.inactiveParticipants.push(clean);
-        inactSet.add(clean.toLowerCase());
+        inactSet.add(low);
       }
     });
   }
+
+  // Explizite Teilnehmer-Statusänderungen (aktivieren / deaktivieren / löschen) anwenden
+  Object.entries(mergedPaxChanges).forEach(([low, ch]) => {
+    if (!ch || typeof ch !== 'object') return;
+    const findNameIn = (arr) => arr.find(x => String(x || '').trim().toLowerCase() === low);
+    const inActive = findNameIn(targetState.participants);
+    const inInactive = findNameIn(targetState.inactiveParticipants);
+    const displayName = inActive || inInactive || String(ch.name || '').trim();
+
+    if (ch.status === 'deleted') {
+      if (inActive) {
+        targetState.participants = targetState.participants.filter(x => String(x || '').trim().toLowerCase() !== low);
+        deletedCount++;
+      }
+      if (inInactive) {
+        targetState.inactiveParticipants = targetState.inactiveParticipants.filter(x => String(x || '').trim().toLowerCase() !== low);
+        deletedCount++;
+      }
+    } else if (ch.status === 'inactive') {
+      if (inActive) {
+        targetState.participants = targetState.participants.filter(x => String(x || '').trim().toLowerCase() !== low);
+        if (!inInactive && displayName) targetState.inactiveParticipants.push(displayName);
+        updatedCount++;
+      }
+    } else if (ch.status === 'active') {
+      if (!inActive && displayName) {
+        targetState.participants.push(displayName);
+        if (inInactive) {
+          targetState.inactiveParticipants = targetState.inactiveParticipants.filter(x => String(x || '').trim().toLowerCase() !== low);
+        }
+        updatedCount++;
+      }
+    }
+  });
+
+  // Kontaktdaten & Gewichte (neuere Bearbeitung via participantDetailsMeta gewinnt)
+  const incDetMeta = (parsed.participantDetailsMeta && typeof parsed.participantDetailsMeta === 'object') ? parsed.participantDetailsMeta : {};
   if (parsed.participantDetails && typeof parsed.participantDetails === 'object') {
-    if (!targetState.participantDetails || typeof targetState.participantDetails !== 'object') targetState.participantDetails = {};
     Object.entries(parsed.participantDetails).forEach(([pName, det]) => {
       if (!det || typeof det !== 'object') return;
+      const low = String(pName || '').trim().toLowerCase();
+      if (mergedPaxChanges[low]?.status === 'deleted') return;
+      const curTs = Number(targetState.participantDetailsMeta[low] || 0);
+      const incTs = Number(incDetMeta[low] || 0);
       const curDet = targetState.participantDetails[pName] || {};
       const merged = { ...curDet };
-      ['email', 'phone', 'street', 'zipCity'].forEach(f => {
-        if (!String(merged[f] || '').trim() && String(det[f] || '').trim()) {
-          merged[f] = String(det[f]).trim();
-        }
-      });
+      if (incTs > curTs) {
+        ['email', 'phone', 'street', 'zipCity'].forEach(f => {
+          merged[f] = String(det[f] || '').trim();
+        });
+        targetState.participantDetailsMeta[low] = incTs;
+        if (JSON.stringify(merged) !== JSON.stringify(curDet)) updatedCount++;
+      } else {
+        ['email', 'phone', 'street', 'zipCity'].forEach(f => {
+          if (!String(merged[f] || '').trim() && String(det[f] || '').trim()) {
+            merged[f] = String(det[f]).trim();
+          }
+        });
+      }
       targetState.participantDetails[pName] = merged;
     });
   }
   if (parsed.participantWeights && typeof parsed.participantWeights === 'object') {
-    if (!targetState.participantWeights || typeof targetState.participantWeights !== 'object') targetState.participantWeights = {};
     Object.entries(parsed.participantWeights).forEach(([pName, w]) => {
-      if (targetState.participantWeights[pName] === undefined && Number.isFinite(Number(w))) {
+      const low = String(pName || '').trim().toLowerCase();
+      if (mergedPaxChanges[low]?.status === 'deleted') return;
+      if (!Number.isFinite(Number(w))) return;
+      const curTs = Number(targetState.participantDetailsMeta[low] || 0);
+      const incTs = Number(incDetMeta[low] || 0);
+      if (targetState.participantWeights[pName] === undefined || incTs > curTs) {
+        if (targetState.participantWeights[pName] !== undefined && Number(targetState.participantWeights[pName]) !== Number(w)) {
+          updatedCount++;
+        }
         targetState.participantWeights[pName] = Number(w);
+        if (incTs > curTs) targetState.participantDetailsMeta[low] = incTs;
       }
     });
   }
 
-  // 2. Kategorien (neue vor "Sonstiges" einfügen)
-  if (analysis.newCategories.length > 0) {
-    if (!Array.isArray(targetState.categories)) targetState.categories = clone(DEFAULT_CATEGORIES);
-    const miscIdx = targetState.categories.findIndex(c => String(c.id || '').toLowerCase() === 'sonstiges');
-    const clones = analysis.newCategories.map(c => clone(c));
-    if (miscIdx >= 0) targetState.categories.splice(miscIdx, 0, ...clones);
-    else targetState.categories.push(...clones);
-  }
+  // 2. Einheitlicher Merge für alle ID-basierten Bereiche:
+  //    Tombstones anwenden (Löschungen) + neuere Bearbeitungen (itemMeta) übernehmen + neue Einträge ergänzen
+  if (!targetState.itemMeta || typeof targetState.itemMeta !== 'object') targetState.itemMeta = {};
+  const incItemMeta = (parsed.itemMeta && typeof parsed.itemMeta === 'object') ? parsed.itemMeta : {};
 
-  // 3. Kleingruppen
-  if (analysis.newSubgroups.length > 0) {
-    if (!Array.isArray(targetState.subgroups)) targetState.subgroups = [];
-    targetState.subgroups.push(...analysis.newSubgroups.map(g => clone(g)));
-  }
+  const incCollections = new Map();
+  getSyncTrackedCollections(parsed).forEach(col => incCollections.set(col.bucket, col));
 
-  // 4. Ausgaben (nur neue IDs ergänzen; fehlendes Belegfoto an bestehender ID nachziehen)
-  if (!Array.isArray(targetState.expenses)) targetState.expenses = [];
-  if (analysis.receiptsAttachedToExisting > 0) {
-    const curExpMap = new Map();
-    targetState.expenses.forEach(e => curExpMap.set(getExpenseDedupKey(e), e));
-    (parsed.expenses || []).forEach(incExp => {
-      const existing = curExpMap.get(getExpenseDedupKey(incExp));
-      if (existing && !existing.receiptId && incExp.receiptId && parsed.receipts && parsed.receipts[incExp.receiptId]) {
-        existing.receiptId = incExp.receiptId;
-        existing.receiptName = incExp.receiptName || 'Beleg.jpg';
-      }
-    });
-  }
-  if (analysis.newExpenses.length > 0) {
-    targetState.expenses.push(...analysis.newExpenses.map(e => clone(e)));
-  }
-
-  // 5. Beleg-Posteingang, Anzahlungen, Kautionen, ausgehakte Zahlungen
-  if (analysis.newInboxItems.length > 0) {
-    if (!Array.isArray(targetState.receiptInbox)) targetState.receiptInbox = [];
-    targetState.receiptInbox.push(...analysis.newInboxItems.map(i => clone(i)));
-  }
-  if (analysis.newDeposits.length > 0) {
-    if (!Array.isArray(targetState.deposits)) targetState.deposits = [];
-    targetState.deposits.push(...analysis.newDeposits.map(d => clone(d)));
-  }
-  if (analysis.newCautions.length > 0) {
-    if (!Array.isArray(targetState.cautions)) targetState.cautions = [];
-    targetState.cautions.push(...analysis.newCautions.map(c => clone(c)));
-  }
-  if (analysis.newSettled.length > 0) {
-    if (!Array.isArray(targetState.settledPayments)) targetState.settledPayments = [];
-    targetState.settledPayments.push(...analysis.newSettled.map(s => clone(s)));
-  }
-
-  // 6. Listen & Speiseplan
-  if (analysis.newShopping.length > 0) {
-    if (!Array.isArray(targetState.shoppingList)) targetState.shoppingList = [];
-    targetState.shoppingList.push(...analysis.newShopping.map(s => clone(s)));
-  }
-  if (analysis.newPacking.length > 0) {
-    if (!Array.isArray(targetState.packingList)) targetState.packingList = [];
-    targetState.packingList.push(...analysis.newPacking.map(p => clone(p)));
-  }
-  if (analysis.newMeals.length > 0) {
-    if (!Array.isArray(targetState.mealPlan)) targetState.mealPlan = [];
-    targetState.mealPlan.push(...analysis.newMeals.map(m => clone(m)));
-  }
-
-  // 7. Reiseplanung (Flüge, Autos, Fähren, Zwischenstopps, Angebote, Unterlagen)
-  if (analysis.newTravelCount > 0) {
-    if (!targetState.travelPlan || typeof targetState.travelPlan !== 'object') {
-      targetState.travelPlan = clone(DEFAULT_TRAVEL_PLAN);
+  const newCountsByBucket = {};
+  getSyncTrackedCollections(targetState).forEach(({ bucket, getArr, setArr, keyFn }) => {
+    const curArr = Array.isArray(getArr()) ? getArr().slice() : [];
+    const incCol = incCollections.get(bucket);
+    const incArr = (incCol && Array.isArray(incCol.getArr())) ? incCol.getArr() : [];
+    if (!targetState.itemMeta[bucket] || typeof targetState.itemMeta[bucket] !== 'object') {
+      targetState.itemMeta[bucket] = {};
     }
-    Object.entries(analysis.newTravelByKey).forEach(([k, items]) => {
-      if (items.length > 0) {
-        if (!Array.isArray(targetState.travelPlan[k])) targetState.travelPlan[k] = [];
-        targetState.travelPlan[k].push(...items.map(x => clone(x)));
+
+    // 2a) Lokal gelöschte / per Remote-Tombstone entfernte Einträge herausfiltern
+    const surviving = [];
+    const curIndexByKey = new Map();
+    curArr.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const k = keyFn(item);
+      if (k && isKeyTombstonedForItem(mergedDel, targetState.itemMeta, bucket, k, item)) {
+        deletedCount++;
+        return;
+      }
+      if (k) curIndexByKey.set(k, surviving.length);
+      surviving.push(item);
+    });
+
+    // 2b) Eingehende Einträge: Tombstones ignorieren, neuere Bearbeitungen übernehmen, fehlende ergänzen
+    let addedHere = 0;
+    incArr.forEach(incItem => {
+      if (!incItem || typeof incItem !== 'object') return;
+      const k = keyFn(incItem);
+      if (!k) return;
+      if (isKeyTombstonedForItem(mergedDel, incItemMeta, bucket, k, incItem)) return;
+
+      const curTs = Math.max(Number(targetState.itemMeta?.[bucket]?.[k] || 0), Number(surviving[curIndexByKey.get(k)]?._updatedAt || 0));
+      const incTs = Math.max(Number(incItemMeta?.[bucket]?.[k] || 0), Number(incItem?._updatedAt || 0));
+
+      if (curIndexByKey.has(k)) {
+        const idx = curIndexByKey.get(k);
+        const curItem = surviving[idx];
+        if (incTs > curTs) {
+          const nextItem = clone(incItem);
+          // Bestehendes Belegfoto nicht verlieren, falls eingehender Eintrag keines hat
+          if (bucket === 'expenses' && !nextItem.receiptId && curItem.receiptId) {
+            nextItem.receiptId = curItem.receiptId;
+            nextItem.receiptName = curItem.receiptName || 'Beleg.jpg';
+          }
+          surviving[idx] = nextItem;
+          targetState.itemMeta[bucket][k] = incTs;
+          updatedCount++;
+        } else if (bucket === 'expenses' && !curItem.receiptId && incItem.receiptId) {
+          curItem.receiptId = incItem.receiptId;
+          curItem.receiptName = incItem.receiptName || 'Beleg.jpg';
+        }
+      } else {
+        const copy = clone(incItem);
+        if (incTs > 0) targetState.itemMeta[bucket][k] = incTs;
+        if (bucket === 'categories') {
+          const miscIdx = surviving.findIndex(c => String(c?.id || '').toLowerCase() === 'sonstiges');
+          if (miscIdx >= 0) {
+            surviving.splice(miscIdx, 0, copy);
+            curIndexByKey.clear();
+            surviving.forEach((it, i) => { const kk = keyFn(it); if (kk) curIndexByKey.set(kk, i); });
+          } else {
+            curIndexByKey.set(k, surviving.length);
+            surviving.push(copy);
+          }
+        } else {
+          curIndexByKey.set(k, surviving.length);
+          surviving.push(copy);
+        }
+        addedHere++;
       }
     });
+
+    setArr(surviving);
+    newCountsByBucket[bucket] = addedHere;
+  });
+
+  // Analyse-Zähler an tatsächliches Merge-Ergebnis anpassen (inkl. Löschungen & Aktualisierungen)
+  analysis.deletedCount = deletedCount;
+  analysis.updatedCount = updatedCount;
+  if (newCountsByBucket.expenses !== undefined && newCountsByBucket.expenses < analysis.newExpenses.length) {
+    analysis.newExpenses = analysis.newExpenses.slice(0, newCountsByBucket.expenses);
+  }
+  if (newCountsByBucket.deposits !== undefined && newCountsByBucket.deposits < analysis.newDeposits.length) {
+    analysis.newDeposits = analysis.newDeposits.slice(0, newCountsByBucket.deposits);
+  }
+  if (newCountsByBucket.cautions !== undefined && newCountsByBucket.cautions < analysis.newCautions.length) {
+    analysis.newCautions = analysis.newCautions.slice(0, newCountsByBucket.cautions);
+  }
+  if (newCountsByBucket.settledPayments !== undefined && newCountsByBucket.settledPayments < analysis.newSettled.length) {
+    analysis.newSettled = analysis.newSettled.slice(0, newCountsByBucket.settledPayments);
   }
 
+  syncTrackerResetFromState(targetState);
   return analysis;
 }
 
@@ -27651,6 +28006,11 @@ function handleCreateNewTrip(e, onCompleted) {
   }
 
   applyNewTripToState({ tripName, keepParticipants, selectedParticipants, keepShoppingList, resetShoppingDone, keepPackingList, resetPackingDone, keepMealPlan, resetMealPlanCooks });
+  state.deletedItems = {};
+  state.itemMeta = {};
+  state.participantChanges = {};
+  state.participantDetailsMeta = {};
+  syncTrackerResetFromState(state);
   saveState();
   closeModal('new-trip-modal');
   onCompleted();
@@ -27781,6 +28141,7 @@ function deleteHistoryEntry(histId) {
     'Aus Reise-Historie entfernen',
     `Archivierte Reise „${entry.tripName}“ vom ${entry.archivedAt} endgültig aus der Historie löschen?`,
     () => {
+      recordDeletedTripHistoryId(histId);
       setTripHistory(getTripHistory().filter(h => h.id !== histId));
       renderTripHistoryList();
       showToast(`„${entry.tripName}“ aus Historie entfernt`);
@@ -31012,7 +31373,8 @@ function buildRcGhSyncPayload() {
     syncFormat: 1,
     exportedAt: new Date().toISOString(),
     state: buildExportPayload(),
-    tripHistory: getTripHistory()
+    tripHistory: getTripHistory(),
+    deletedHistoryIds: getDeletedTripHistoryMap()
   };
 }
 
@@ -31029,7 +31391,8 @@ function parseRcGhSyncPayload(rawInput) {
     return {
       exportedAt: parsed.exportedAt || parsed.state.exportedAt || null,
       state: parsed.state,
-      tripHistory: Array.isArray(parsed.tripHistory) ? parsed.tripHistory : []
+      tripHistory: Array.isArray(parsed.tripHistory) ? parsed.tripHistory : [],
+      deletedHistoryIds: (parsed.deletedHistoryIds && typeof parsed.deletedHistoryIds === 'object') ? parsed.deletedHistoryIds : {}
     };
   }
   // Kompatibilität: direktes ReiseCockpit JSON-Backup
@@ -31037,24 +31400,44 @@ function parseRcGhSyncPayload(rawInput) {
     return {
       exportedAt: parsed.exportedAt || null,
       state: parsed,
-      tripHistory: Array.isArray(parsed.tripHistory) ? parsed.tripHistory : []
+      tripHistory: Array.isArray(parsed.tripHistory) ? parsed.tripHistory : [],
+      deletedHistoryIds: (parsed.deletedHistoryIds && typeof parsed.deletedHistoryIds === 'object') ? parsed.deletedHistoryIds : {}
     };
   }
   throw new Error('Die Datei im Repo sieht nicht nach einer ReiseCockpit-Sicherung aus.');
 }
 
-function mergeRcTripHistory(remoteHistory) {
+function mergeRcTripHistory(remoteHistory, remoteDeletedMap = {}) {
   const localList = getTripHistory();
   const remoteList = Array.isArray(remoteHistory) ? remoteHistory : [];
+  const mergedDeleted = { ...getDeletedTripHistoryMap() };
+  if (remoteDeletedMap && typeof remoteDeletedMap === 'object') {
+    Object.entries(remoteDeletedMap).forEach(([id, ts]) => {
+      const n = Number(ts || 0);
+      if (!mergedDeleted[id] || n > Number(mergedDeleted[id] || 0)) {
+        mergedDeleted[id] = n || Date.now();
+      }
+    });
+  }
+  setDeletedTripHistoryMap(mergedDeleted);
+
   const byId = new Map();
+  let deleted = 0;
   localList.forEach(entry => {
-    if (entry && entry.id) byId.set(String(entry.id), entry);
+    if (!entry || !entry.id) return;
+    const id = String(entry.id);
+    if (mergedDeleted[id]) {
+      deleted++;
+      return;
+    }
+    byId.set(id, entry);
   });
   let added = 0;
   let updated = 0;
   remoteList.forEach(entry => {
     if (!entry || typeof entry !== 'object') return;
     const id = String(entry.id || makeId('hist'));
+    if (mergedDeleted[id]) return;
     const copy = clone({ ...entry, id });
     const existing = byId.get(id);
     if (!existing) {
@@ -31075,7 +31458,7 @@ function mergeRcTripHistory(remoteHistory) {
     return tb - ta;
   }).slice(0, 50);
   setTripHistory(merged);
-  return { added, updated, total: merged.length };
+  return { added, updated, deleted, total: merged.length };
 }
 
 function collectRcReferencedAttachmentIds(targetState = state, tripHistoryList = getTripHistory()) {
@@ -31224,9 +31607,15 @@ function summarizeRcMergeResult(stateRes, histRes, attachRes = {}) {
     if (stateRes.newSettled?.length > 0) parts.push(`+${stateRes.newSettled.length} Zahlungen`);
     const extraLists = (stateRes.newShopping?.length || 0) + (stateRes.newPacking?.length || 0) + (stateRes.newMeals?.length || 0) + (stateRes.newTravelCount || 0);
     if (extraLists > 0) parts.push(`+${extraLists} Listen/Planung`);
+    if (stateRes.updatedCount > 0) parts.push(`✏️ ${stateRes.updatedCount} aktualisiert`);
+    if (stateRes.deletedCount > 0) parts.push(`🗑️ ${stateRes.deletedCount} gelöscht`);
   }
-  if (histRes && (histRes.added > 0 || histRes.updated > 0)) {
-    parts.push(`Historie: +${histRes.added} neu${histRes.updated > 0 ? `, ${histRes.updated} akt.` : ''}`);
+  if (histRes && (histRes.added > 0 || histRes.updated > 0 || histRes.deleted > 0)) {
+    const hParts = [];
+    if (histRes.added > 0) hParts.push(`+${histRes.added} neu`);
+    if (histRes.updated > 0) hParts.push(`${histRes.updated} akt.`);
+    if (histRes.deleted > 0) hParts.push(`${histRes.deleted} gelöscht`);
+    parts.push(`Historie: ${hParts.join(', ')}`);
   }
   if (attachRes.pulledReceipts > 0) parts.push(`⬇️ +${attachRes.pulledReceipts} Belegfoto(s)`);
   if (attachRes.pulledDocs > 0) parts.push(`⬇️ +${attachRes.pulledDocs} PDF/Unterlage(n)`);
@@ -31307,11 +31696,11 @@ function confirmRcGhPullMerge() {
       <strong>Optionen:</strong> ${escapeHtml(optsLabel)}
     </div>
     <ul style="margin:0 0 10px; padding-left:18px;">
-      <li style="margin-bottom:5px;"><strong>Verlustfrei zusammenführen:</strong> Lädt den aktuellen Stand und die Reise-Historie aus GitHub und ergänzt auf diesem Gerät nur neue Einträge.</li>
+      <li style="margin-bottom:5px;"><strong>Intelligent zusammenführen:</strong> Lädt neue Einträge, <strong>neuere Bearbeitungen</strong> und <strong>Löschungen</strong> (Zahlungen, Teilnehmer, Pack-/Einkaufsliste, Speiseplan, Reiseplanung &amp; Historie) aus GitHub auf dieses Gerät.</li>
       <li style="margin-bottom:5px;"><strong>Inkrementelle Anhänge:</strong> Fehlende Belegfotos &amp; PDFs werden (sofern aktiviert) gezielt aus <code>attachments/</code> nachgeladen.</li>
       <li><strong>GitHub bleibt unverändert:</strong> Es werden hierbei keine Daten hochgeladen.</li>
     </ul>
-    <div class="muted-xs">Hinweis: Wenn auf GitHub Einträge bewusst gelöscht wurden, nutze stattdessen <em>„Remote komplett übernehmen“</em>.</div>
+    <div class="muted-xs">Tipp: Deine lokalen noch nicht hochgeladenen Einträge bleiben erhalten; per <em>↩️ Rückgängig</em> kannst du den Import jederzeit zurücknehmen.</div>
   `;
   openRcGhConfirmModal(
     '⬇️ Pull & Merge ausführen?',
@@ -31335,7 +31724,7 @@ async function syncRcGhPullMerge() {
       return;
     }
 
-    const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0;
+    const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0 || hasAnySyncTombstones(state);
     pushUndoSnapshot('GitHub Pull & Merge');
 
     let stateRes = null;
@@ -31353,7 +31742,7 @@ async function syncRcGhPullMerge() {
       stateRes = mergeParsedIntoState(remote.payload.state, state);
       sanitizeState();
     }
-    const histRes = mergeRcTripHistory(remote.payload.tripHistory);
+    const histRes = mergeRcTripHistory(remote.payload.tripHistory, remote.payload.deletedHistoryIds);
     saveState();
 
     // Legacy inline receipts/docs in main file fallback + incremental folder pull
@@ -31402,11 +31791,11 @@ function confirmRcGhMergePush() {
       <strong>Optionen:</strong> ${escapeHtml(optsLabel)}
     </div>
     <ul style="margin:0 0 10px; padding-left:18px;">
-      <li style="margin-bottom:5px;"><strong>1. Erst laden &amp; zusammenführen:</strong> Holt zuerst den aktuellen Stand inkl. Reise-Historie von GitHub und führt ihn lokal zusammen – <strong>auch von einem leeren oder älteren Gerät geht auf GitHub nichts verloren</strong>.</li>
-      <li style="margin-bottom:5px;"><strong>2. Sicher hochladen:</strong> Schreibt anschließend die kombinierte JSON-Datei als neuen Commit ins private Repo und lädt <strong>nur fehlende</strong> neue Belegfotos/PDFs (inkrementell) hoch.</li>
-      <li><strong>3. Schutz durch Git-Historie:</strong> Gleichzeitige Uploads werden per SHA-Prüfung abgefangen; ältere Stände bleiben in GitHub wiederherstellbar.</li>
+      <li style="margin-bottom:5px;"><strong>1. Erst laden &amp; zusammenführen:</strong> Holt zuerst den aktuellen Stand inkl. Reise-Historie von GitHub und führt neue Einträge, <strong>Bearbeitungen</strong> und <strong>Löschungen</strong> (Zahlungen, Teilnehmer, Pack-/Einkaufsliste, Speiseplan, Reiseplanung) sauber zusammen.</li>
+      <li style="margin-bottom:5px;"><strong>2. Sicher hochladen:</strong> Schreibt anschließend das kombinierte Ergebnis als neuen Commit ins private Repo (inkl. deiner lokalen Löschungen) und lädt <strong>nur fehlende</strong> neue Belegfotos/PDFs hoch.</li>
+      <li><strong>3. Schutz durch Git-Historie:</strong> Auch von einem leeren oder älteren Gerät geht auf GitHub nichts verloren; ältere Stände bleiben jederzeit als Git-Commit wiederherstellbar.</li>
     </ul>
-    <div class="muted-xs">Hinweis: Wurden auf einem anderen Gerät Einträge bewusst gelöscht, bringt Merge sie ggf. zurück – zum bewussten Überschreiben <em>„Lokal direkt überschreiben“</em> nutzen.</div>
+    <div class="muted-xs">Tipp: Bewusst gelöschte Einträge werden jetzt automatisch auf GitHub und beim nächsten Pull auf allen anderen Geräten mitgelöscht.</div>
   `;
   openRcGhConfirmModal(
     '⬆️ Merge & Push ausführen?',
@@ -31430,7 +31819,7 @@ async function syncRcGhMergePush() {
     let pullAttachRes = {};
 
     if (remote.exists) {
-      const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0;
+      const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0 || hasAnySyncTombstones(state);
       if (!currentHasData) {
         applyParsedToState(remote.payload.state);
         sanitizeState();
@@ -31438,7 +31827,7 @@ async function syncRcGhMergePush() {
         stateRes = mergeParsedIntoState(remote.payload.state, state);
         sanitizeState();
       }
-      histRes = mergeRcTripHistory(remote.payload.tripHistory);
+      histRes = mergeRcTripHistory(remote.payload.tripHistory, remote.payload.deletedHistoryIds);
       saveState();
       const refsAfterPull = collectRcReferencedAttachmentIds(state, getTripHistory());
       pullAttachRes = await syncRcPullMissingAttachments(cfg, refsAfterPull.receiptIds, refsAfterPull.docIds);
@@ -31507,6 +31896,7 @@ async function syncRcGhPullReplace() {
           applyParsedToState(remote.payload.state);
           sanitizeState();
           setTripHistory(remote.payload.tripHistory || []);
+          setDeletedTripHistoryMap(remote.payload.deletedHistoryIds || {});
           saveState();
           if (remote.payload.state.receipts) await ReceiptStore.importMap(remote.payload.state.receipts);
           if (remote.payload.state.documents) await DocumentStore.importMap(remote.payload.state.documents);

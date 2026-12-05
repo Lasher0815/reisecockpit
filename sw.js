@@ -1,5 +1,5 @@
 // ReiseCockpit Offline Service Worker (iOS / PWA)
-const CACHE_NAME = 'reisecockpit-pwa-20261205113637';
+const CACHE_NAME = 'reisecockpit-pwa-20261205130446';
 const OCR_CACHE_NAME = 'reisecockpit-ocr-v1';
 
 const APP_SHELL = [
