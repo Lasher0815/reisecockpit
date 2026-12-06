@@ -320,21 +320,63 @@
     .check-row.done .check-title { text-decoration: line-through; }
     .receipt-preview-box {
       display: flex;
-      align-items: center;
+      align-items: flex-start;
       gap: 10px;
-      padding: 8px;
+      padding: 9px;
       border-radius: 9px;
       border: 1px dashed var(--border);
       background: var(--bg-soft);
-      margin-top: 6px;
+      margin-top: 8px;
+      flex-wrap: wrap;
     }
     .receipt-thumb {
-      width: 56px;
-      height: 56px;
+      width: 64px;
+      height: 64px;
       object-fit: cover;
       border-radius: 6px;
       border: 1px solid var(--border);
+      cursor: zoom-in;
+      flex-shrink: 0;
+      background: #fff;
     }
+    .receipt-ocr-box {
+      flex: 1;
+      min-width: 190px;
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .receipt-ocr-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+      background: var(--success-light);
+      color: var(--success);
+      border: 1px solid rgba(5, 150, 105, 0.35);
+      border-radius: 10px;
+      padding: 4px 9px;
+      font-size: 12px;
+      font-weight: 700;
+      width: fit-content;
+      max-width: 100%;
+      word-break: break-word;
+    }
+    .ocr-chip-btn {
+      padding: 4px 8px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      color: var(--text-main);
+      font-size: 11.5px;
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .ocr-chip-btn.active {
+      background: var(--primary);
+      color: #fff;
+      border-color: var(--primary);
+    }
+    .ocr-chip-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .bottom-nav {
       position: fixed;
       left: 0;
@@ -495,6 +537,31 @@
       border-radius: 8px;
       display: block;
       margin: 0 auto;
+    }
+    .doc-pdf-preview {
+      width: 100%;
+      height: 54dvh;
+      min-height: 260px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: #fff;
+      display: block;
+      margin-top: 10px;
+    }
+    .doc-text-preview {
+      max-height: 54dvh;
+      overflow: auto;
+      padding: 10px;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      background: var(--bg-soft);
+      font-size: 12.5px;
+      white-space: pre-wrap;
+      word-break: break-word;
+      margin: 10px 0 0;
+    }
+    #preview-modal .modal-card {
+      max-width: 680px;
     }
     .help-ol {
       margin: 6px 0 0;
@@ -663,11 +730,14 @@
         <form id="expense-form">
           <input type="hidden" id="exp-edit-id" value="">
 
-          <!-- 1. Belegfoto (ganz oben wie im ReiseCockpit) -->
+          <!-- 1. Belegfoto & OCR (ganz oben wie im ReiseCockpit) -->
           <div class="form-group">
             <div class="receipt-bar">
               <div class="flex-between">
-                <span class="muted-xs fw-bold">📸 Belegfoto (optional)</span>
+                <div>
+                  <div class="muted-xs fw-bold">📸 Belegfoto &amp; OCR (optional)</div>
+                  <div class="muted-xs" id="exp-receipt-ocr-status">Foto aufnehmen oder aus Galerie wählen – OCR liest Betrag, Währung &amp; Kategorie automatisch aus.</div>
+                </div>
                 <div class="flex-row" style="gap:6px;">
                   <button type="button" class="btn btn-secondary btn-xs" data-action="exp-pick-camera">📸 Kamera</button>
                   <button type="button" class="btn btn-secondary btn-xs" data-action="exp-pick-gallery">🖼️ Galerie</button>
@@ -1261,8 +1331,13 @@
     expReceiptId: '',
     expReceiptName: '',
     expReceiptDataUrl: '',
+    expReceiptOcrText: '',
+    expReceiptParsed: null,
+    receiptOcrBusy: false,
+    receiptOcrStatus: '',
     busy: false,
-    pendingConfirmAction: null
+    pendingConfirmAction: null,
+    previewDoc: null
   };
 
   function isExpenseAcceptedByLeader(expId) {
@@ -1308,9 +1383,25 @@
     const el = document.getElementById(id);
     if (el) el.classList.add('open');
   }
+  function clearActivePreviewDoc(revokeDelayMs = 60000) {
+    const prev = ui.previewDoc;
+    ui.previewDoc = null;
+    if (prev && prev.blobUrl) {
+      const urlToRevoke = prev.blobUrl;
+      setTimeout(() => {
+        try { URL.revokeObjectURL(urlToRevoke); } catch (_) {}
+      }, revokeDelayMs);
+    }
+  }
+
   function closeModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove('open');
+    if (id === 'preview-modal') {
+      const body = document.getElementById('preview-body');
+      if (body) body.innerHTML = '';
+      clearActivePreviewDoc(60000);
+    }
   }
 
   function openConfirm(title, bodyHtml, okLabel, okClass, fn) {
@@ -2131,6 +2222,30 @@
         }
       }
 
+      // Fehlende Reiseunterlagen / PDFs für Offline-Nutzung vorladen
+      if (ghCfg.syncDocs !== false) {
+        const docIds = Array.from(new Set((remoteState.travelPlan?.documents || []).map(d => d && d.docBlobId).filter(Boolean)));
+        if (docIds.length > 0) {
+          try {
+            const docFolder = await ghListFolder(`${getAttachmentsDir()}/docs`);
+            for (const did of docIds) {
+              const localDoc = await idbStoreGet('docs', did);
+              if (localDoc && localDoc.dataUrl) continue;
+              const meta = docFolder.get(safeAttachmentFileName(did));
+              if (!meta) continue;
+              try {
+                const txt = await ghDownloadBlobText(meta.sha);
+                const rec = JSON.parse(txt);
+                if (rec && rec.dataUrl) {
+                  if (!rec.id) rec.id = did;
+                  await idbStorePut('docs', rec);
+                }
+              } catch (_) {}
+            }
+          } catch (_) {}
+        }
+      }
+
       ghCfg.lastSyncAt = new Date().toISOString();
       ghCfg.lastSyncAction = 'Aus Cloud abgerufen';
       saveGhCfg();
@@ -2331,6 +2446,793 @@
     });
   }
 
+  // --- Beleg-OCR (1:1 wie im ReiseCockpit: 4-Stufen-Betragslogik + Browser-OCR via Tesseract.js) ---
+  function parseReceiptAmountToken(raw) {
+    let s = String(raw || '').trim().replace(/\s+/g, '');
+    if (!s) return NaN;
+    s = s.replace(/,-$/, ',00').replace(/\.-$/, '.00');
+    const hasComma = s.includes(',');
+    const hasDot = s.includes('.');
+    if (hasComma && hasDot) {
+      if (s.lastIndexOf(',') > s.lastIndexOf('.')) {
+        s = s.replace(/\./g, '').replace(',', '.');
+      } else {
+        s = s.replace(/,/g, '');
+      }
+    } else if (/^\d{1,3}(?:\.\d{3})+$/.test(s)) {
+      s = s.replace(/\./g, '');
+    } else if (/^\d{1,3}(?:,\d{3})+$/.test(s)) {
+      s = s.replace(/,/g, '');
+    } else if (hasComma) {
+      s = s.replace(',', '.');
+    }
+    const val = Number(s);
+    return (Number.isFinite(val) && val > 0 && val < 1000000) ? Math.round(val * 100) / 100 : NaN;
+  }
+
+  function sanitizeReceiptTextLine(line) {
+    let s = String(line || '').trim();
+    if (!s) return '';
+    s = s.replace(/https?:\/\/\S+|www\.\S+|\S+@\S+\.\S+/gi, ' ');
+    s = s
+      .replace(/\b\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\b/g, ' ')
+      .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+      .replace(/\d+[.,]?\d*\s*%/g, ' ')
+      .replace(/\d{1,3}(?:[., ]\d{3})*[.,]\d{2}/g, ' ')
+      .replace(/\d+[.,]-/g, ' ');
+    s = s
+      .replace(/[€$£¥]/g, ' ')
+      .replace(/\b(?:EUR|EURO|NOK|NKR|SEK|DKK|CHF|SFR|USD|GBP|KR\.?)\b/gi, ' ');
+    s = s
+      .replace(/\b\d+\s*[xX×]\b|\b[xX×]\s*\d+\b/g, ' ')
+      .replace(/\S*\d\S*/g, ' ');
+    s = s.replace(/[^A-Za-zÄÖÜäöüßÆØÅæøåÉÈÊËÀÁÂÃÇÑÓÒÔÕÚÙÛÝéèêëàáâãçñóòôõúùûý\s&-]/g, ' ');
+    s = s
+      .replace(/(?:^|\s)-+(?=\s|$)/g, ' ')
+      .replace(/-{2,}/g, '-')
+      .replace(/\s+/g, ' ')
+      .trim();
+    if (!s) return '';
+
+    const rawTokens = s.split(' ');
+    const tokens = [];
+    for (let i = 0; i < rawTokens.length; i++) {
+      const tok = rawTokens[i].replace(/^-+|-+$/g, '');
+      if (!tok) continue;
+      if (tok === '&') {
+        if (tokens.length > 0 && i + 1 < rawTokens.length) tokens.push('&');
+        continue;
+      }
+      if (/^[Il|]{2,}$/.test(tok)) continue;
+      if (tok.length === 1) {
+        const prev = tokens[tokens.length - 1] || '';
+        if (/^circle$/i.test(prev) && /^k$/i.test(tok)) tokens.push(tok);
+        continue;
+      }
+      tokens.push(tok);
+    }
+    while (tokens.length > 0 && tokens[tokens.length - 1] === '&') tokens.pop();
+    return tokens.join(' ').trim();
+  }
+
+  function extractReceiptNoteText(lines) {
+    if (!Array.isArray(lines) || lines.length === 0) return '';
+    const skipWholeLineRe = /(?:ORG\.?\s*NR|UST-?ID|UID\b|STEUER-?NR|ST\.?\s*-?NR|\bTEL\.?\b|\bTLF\.?\b|\bTELEFON\b|\bFAX\b|\bIBAN\b|\bBIC\b|\bBLZ\b|\bKTO\b|\bKASSE\b|\bBEDIENER\b|\bKASSIERER\b|\bBON-?NR|\bBELEG-?NR|\bTRANS(?:AKTION)?-?NR|\bTRACE\b|\bTERMINAL|\bVU-?NR|\bKARTEN-?NR|\bTSE\b|\bSIGNATUR\b|\bPRÜFWERT\b|\bSERIEN-?NR|\bFISKAL\b|\bDATUM\b|\bUHRZEIT\b|\bÖFFNUNGSZEIT|\bVIELEN\s+DANK|\bHERZLICHEN\s+DANK|\bDANKE\s+FÜR|\bTAKK\s+FOR|\bVELKOMMEN\b|\bAUF\s+WIEDERSEHEN|\bGUTE\s+FAHRT|\bBESUCHEN\s+SIE|\bKUNDENBELEG\b|\bHÄNDLERBELEG\b|\bEC-?BELEG\b|\bKARTENBELEG\b|\bZAHLUNG\s+ERFOLGT|\bGENEHMIGT\b|\bAPPROVED\b|\bPIN\s+OK\b|\bUMTAUSCH\b|\bGARANTIE\b|WWW\.|HTTPS?:\/\/)/i;
+    const boilerplateWords = new Set([
+      'summe', 'gesamtsumme', 'gesamtbetrag', 'endsumme', 'endbetrag', 'rechnungsbetrag', 'zahlbetrag', 'gesamt', 'zwischensumme', 'subtotal', 'total', 'totalt',
+      'zu', 'zahlen', 'betrag', 'betale', 'betala', 'beløp', 'belop', 'betalt', 'bezahlt', 'zahlung',
+      'mwst', 'mva', 'ust', 'moms', 'mehrwertsteuer', 'umsatzsteuer', 'steuer', 'steuersatz', 'satz',
+      'netto', 'nettobetrag', 'brutto', 'bruttobetrag', 'inkl', 'exkl', 'incl', 'excl',
+      'bar', 'barzahlung', 'gegeben', 'erhalten', 'rückgeld', 'rueckgeld', 'wechselgeld', 'tilbake', 'kontant',
+      'ec', 'ec-karte', 'karte', 'girocard', 'debit', 'debitkarte', 'kreditkarte', 'mastercard', 'master', 'card',
+      'visa', 'amex', 'bankkort', 'kort', 'kartenzahlung', 'kontaktlos', 'kontaktlose',
+      'kassenbon', 'bon', 'quittung', 'kvittering', 'beleg', 'rechnung', 'duplikat', 'kopie', 'original',
+      'rabatt', 'ersparnis', 'spart', 'sparen', 'sie', 'nr', 'no', 'stk', 'stück', 'st', 'pos', 'art', 'artikel',
+      'preis', 'einzelpreis', 'gesamtpreis', 'menge', 'anzahl', 'uhr', 'zeit', 'datum',
+      'gmbh', 'ag', 'kg', 'ohg', 'ug', 'mbh', 'co', 'as', 'asa', 'ab', 'aps', 'ltd', 'inc'
+    ]);
+
+    const segments = [];
+    const seen = new Set();
+    const MAX_NOTE_LEN = 160;
+    const MAX_SEGMENTS = 8;
+
+    for (const rawLine of lines) {
+      if (skipWholeLineRe.test(rawLine)) continue;
+      const clean = sanitizeReceiptTextLine(rawLine);
+      if (!clean || clean.length < 3) continue;
+      const words = clean.split(' ').filter(w => w !== '&');
+      if (words.length === 0) continue;
+      const meaningfulWords = words.filter(w => {
+        const lw = w.toLowerCase();
+        if (boilerplateWords.has(lw)) return false;
+        return w.replace(/-/g, '').length >= 3 && /[AEIOUYÄÖÜÆØÅaeiouyäöüæøå]/.test(w);
+      });
+      if (meaningfulWords.length === 0) continue;
+      const key = clean.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      segments.push(clean);
+      if (segments.length >= MAX_SEGMENTS) break;
+    }
+
+    let out = '';
+    for (const seg of segments) {
+      const next = out ? `${out} · ${seg}` : seg;
+      if (next.length > MAX_NOTE_LEN) {
+        if (!out) out = seg.slice(0, MAX_NOTE_LEN).trim();
+        break;
+      }
+      out = next;
+    }
+    return out;
+  }
+
+  function detectCategoryForMerchant(merchantText, fullText, catsList, noteText = '') {
+    const cats = Array.isArray(catsList) && catsList.length > 0 ? catsList : NORWAY_CATEGORIES;
+    const primaryText = `${merchantText || ''} ${noteText || ''}`.toLowerCase();
+    const fullLower = `${primaryText} ${fullText || ''}`.toLowerCase();
+    const scores = new Map();
+
+    const addScore = (catId, pts) => {
+      if (!catId || pts <= 0) return;
+      scores.set(catId, (scores.get(catId) || 0) + pts);
+    };
+    const findCat = (patterns) => {
+      for (const p of patterns) {
+        const found = cats.find(c => `${c.id} ${c.label}`.toLowerCase().includes(p));
+        if (found) return found.id;
+      }
+      return '';
+    };
+    const escapeRe = (s) => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const countMatches = (hay, terms) => {
+      let hits = 0;
+      for (const term of terms) {
+        const re = new RegExp(`(?<![a-zäöüßæøå])${escapeRe(term)}(?![a-zäöüßæøå])`, 'i');
+        if (re.test(hay)) hits++;
+      }
+      return hits;
+    };
+
+    const genericCatWords = new Set(['sonstiges', 'sonstige', 'allgemein', 'kosten', 'ausgaben', 'reise', 'und', 'für']);
+    for (const cat of cats) {
+      const catWords = `${cat.id} ${cat.label}`
+        .toLowerCase()
+        .split(/[^a-zäöüßæøå]+/)
+        .filter(w => w.length >= 4 && !genericCatWords.has(w));
+      for (const w of catWords) {
+        const re = new RegExp(`(?<![a-zäöüßæøå])${escapeRe(w)}`, 'i');
+        if (re.test(primaryText)) addScore(cat.id, 6);
+        else if (re.test(fullLower)) addScore(cat.id, 3);
+      }
+    }
+
+    const rules = [
+      {
+        targets: ['fähre', 'ferry', 'tanken', 'fahrt', 'transport', 'maut'],
+        strong: [
+          'color line', 'fjord line', 'stena line', 'tt-line', 'scandlines', 'dfds', 'hurtigruten',
+          'havila', 'torghatten', 'fährticket', 'überfahrt', 'fähre', 'ferge', 'ferry'
+        ],
+        medium: ['fährhafen', 'einschiffung', 'kabine']
+      },
+      {
+        targets: ['boot', 'bootskraftstoff', 'tanken', 'fahrt'],
+        strong: [
+          'bootssprit', 'bootskraftstoff', 'bootsmiete', 'bootsverleih', 'bootscharter',
+          'marina', 'bootshafen', 'yachthafen', 'liegeplatz', 'slipgebühr', 'slipanlage',
+          'außenborder', 'motorboot', 'bootstankstelle', 'båthavn', 'båtutleie', 'båtbensin'
+        ],
+        medium: ['boot', 'båt', 'hafen', 'anker', 'steg', 'skipper']
+      },
+      {
+        targets: ['tanken', 'sprit', 'benzin', 'kraftstoff', 'maut', 'fahrt', 'transport'],
+        strong: [
+          'tankstelle', 'tanken', 'aral', 'shell', 'esso', 'totalenergies', 'total tankstelle',
+          'jet tankstelle', 'star tankstelle', 'avia', 'orlen', 'agip', 'omv', 'westfalen',
+          'circle k', 'uno-x', 'unox', 'okq8', 'preem', 'zapfsäule',
+          'ionity', 'fastned', 'supercharger', 'ladestation', 'ladesäule',
+          'autopass', 'epass24', 'bomstasjon', 'bompeng', 'asfinag', 'telepass', 'maut', 'vignette',
+          'parkhaus', 'parkschein', 'parkplatz', 'parkgebühr', 'parkering', 'apcoa', 'q-park', 'easypark',
+          'deutsche bahn', 'db fernverkehr', 'fahrkarte'
+        ],
+        medium: ['diesel', 'super e10', 'super e5', 'super plus', 'benzin', 'bensin', 'kraftstoff', 'drivstoff', 'adblue', 'lpg', 'taxi', 'uber', 'bolt', 'bahn', 'öpnv']
+      },
+      {
+        targets: ['einkauf', 'supermarkt', 'lebensmittel', 'drogerie', 'verpfleg'],
+        strong: [
+          'rewe', 'edeka', 'kaufland', 'lidl', 'aldi', 'penny', 'netto marken', 'norma', 'globus',
+          'marktkauf', 'tegut', 'famila', 'combi', 'alnatura', 'denns', 'dm-drogerie', 'dm drogerie',
+          'rossmann', 'budni', 'rema 1000', 'rema', 'kiwi', 'coop', 'meny', 'joker', 'bunnpris',
+          'eurospar', 'interspar', 'spar', 'billa', 'hofer', 'migros', 'ica', 'willys', 'føtex',
+          'fotex', 'bilka', 'superbrugsen', 'carrefour', 'mercadona', 'supermarkt', 'supermarket',
+          'lebensmittel', 'bäckerei', 'bäcker', 'backwerk', 'kamps', 'bakeri', 'metzgerei', 'fleischerei', 'feinkost'
+        ],
+        medium: [
+          'vollmilch', 'milch', 'melk', 'butter', 'käse', 'gulost', 'brunost', 'brötchen', 'brot', 'brød',
+          'eier', 'egg', 'joghurt', 'quark', 'sahne', 'wurst', 'schinken', 'salami', 'hackfleisch',
+          'hähnchen', 'lachs', 'laks', 'äpfel', 'bananen', 'tomaten', 'gurke', 'kartoffeln', 'zwiebeln',
+          'nudeln', 'reis', 'mehl', 'zucker', 'marmelade', 'müsli', 'toilettenpapier', 'küchenrolle',
+          'spülmittel', 'zahnpasta', 'duschgel', 'shampoo', 'pfand', 'leergut', 'tragetasche', 'einkauf', 'drogerie'
+        ]
+      },
+      {
+        targets: ['essen', 'restaurant', 'gastro', 'verpfleg'],
+        strong: [
+          'restaurant', 'gaststätte', 'wirtshaus', 'brauhaus', 'trattoria', 'osteria', 'pizzeria',
+          'ristorante', 'taverna', 'bistro', 'brasserie', 'steakhouse', 'grillhaus', 'imbiss',
+          'fischimbiss', 'hafen-imbiss', 'döner', 'kebab', 'mcdonald', 'burger king', 'kfc',
+          'subway', 'nordsee', 'hans im glück', 'café', 'cafe', 'starbucks', 'eisdiele',
+          'eiscafé', 'gelateria', 'konditorei', 'kantine', 'mensa', 'bewirtung', 'bewirtungsbeleg', 'gastronomie'
+        ],
+        medium: [
+          'pizza', 'pasta', 'spaghetti', 'lasagne', 'schnitzel', 'currywurst', 'pommes', 'burger',
+          'steak', 'gyros', 'fischbrötchen', 'matjes', 'backfisch', 'tagesgericht', 'hauptgang',
+          'vorspeise', 'dessert', 'nachspeise', 'tiramisu', 'frühstück', 'mittagstisch', 'abendessen',
+          'speisen', 'cappuccino', 'latte macchiato', 'espresso', 'kuchen', 'torte', 'waffel', 'eisbecher', 'kellner', 'tisch'
+        ]
+      },
+      {
+        targets: ['getränke', 'bar', 'kneipe', 'alkohol', 'drinks'],
+        strong: [
+          'cocktailbar', 'weinbar', 'sportsbar', 'strandbar', 'hotelbar', 'vinothek', 'irish pub',
+          'pub', 'kneipe', 'biergarten', 'lounge', 'nachtclub', 'vinmonopolet', 'systembolaget',
+          'getränkemarkt', 'getränkehandel', 'trinkgut', 'dursty', 'hol ab', 'alko'
+        ],
+        medium: [
+          'bier', 'pils', 'weizen', 'hefeweizen', 'kölsch', 'altbier', 'helles', 'fassbier',
+          'wein', 'rotwein', 'weißwein', 'prosecco', 'sekt', 'champagner', 'aperol', 'spritz',
+          'cocktail', 'mojito', 'caipirinha', 'gin tonic', 'whisky', 'whiskey', 'rum', 'wodka',
+          'vodka', 'tequila', 'schnaps', 'jägermeister', 'aquavit', 'akevitt', 'longdrink', 'drinks', 'getränke'
+        ]
+      },
+      {
+        targets: ['angel', 'ausrüstung', 'freizeit'],
+        strong: [
+          'angellizenz', 'angelschein', 'fischereischein', 'fiskekort', 'angelshop', 'angelladen',
+          'angelbedarf', 'angelausrüstung', 'köder', 'pilker', 'gummifisch', 'wobbler', 'angelrute',
+          'angelrolle', 'vorfach', 'drilling', 'filetiermesser', 'echolot', 'fischkiste',
+          'biltema', 'europris', 'jula', 'skitt fiske'
+        ],
+        medium: ['angel', 'angeln', 'fiske', 'fischen', 'rute', 'schnur', 'haken', 'kescher', 'ausrüstung']
+      }
+    ];
+
+    for (const rule of rules) {
+      const catId = findCat(rule.targets);
+      if (!catId) continue;
+      const strongPrimary = countMatches(primaryText, rule.strong);
+      const strongFull = countMatches(fullLower, rule.strong);
+      const medPrimary = countMatches(primaryText, rule.medium);
+      const medFull = countMatches(fullLower, rule.medium);
+      const pts = strongPrimary * 5 + Math.max(0, strongFull - strongPrimary) * 3
+        + medPrimary * 2 + Math.max(0, medFull - medPrimary) * 1;
+      if (pts > 0) addScore(catId, pts);
+    }
+
+    let bestCat = '';
+    let bestScore = 0;
+    for (const [catId, score] of scores.entries()) {
+      if (score > bestScore) {
+        bestScore = score;
+        bestCat = catId;
+      }
+    }
+    if (bestCat) return bestCat;
+    if (primaryText.trim()) {
+      const fallback = findCat(['sonstig', 'other', 'allgemein']);
+      if (fallback) return fallback;
+    }
+    return '';
+  }
+
+  function parseReceiptOcrText(rawText, currentState) {
+    const text = String(rawText || '').replace(/\r/g, '\n');
+    const lines = text.split('\n').map(l => l.trim()).filter(Boolean);
+    if (lines.length === 0) {
+      return { amount: null, amountCandidates: [], amountReason: '', currency: '', date: '', merchant: '', noteText: '', categoryId: '' };
+    }
+
+    const fullUpper = text.toUpperCase();
+
+    // 1. Währung erkennen
+    let currency = '';
+    if (/\bNOK\b|\bNKR\b|Å\s*BETALE|A\s*BETALE|KVITTERING|\bMVA\b|REMA\s*1000|\bKIWI\b|\bMENY\b|BUNNPRIS|VINMONOPOLET|UNO-?X|CIRCLE\s*K/i.test(text)) {
+      currency = 'NOK';
+    } else if (/\bSEK\b|ATT\s*BETALA|SYSTEMBOLAGET|\bICA\b/i.test(text)) {
+      currency = 'SEK';
+    } else if (/\bDKK\b|FØTEX|FOTEX/i.test(text)) {
+      currency = 'DKK';
+    } else if (/\bCHF\b|\bSFR\b/i.test(text)) {
+      currency = 'CHF';
+    } else if (/€|\bEUR\b|\bMWST\b|\bUST\b|ZU\s*ZAHLEN|\bSUMME\b/i.test(text)) {
+      currency = 'EUR';
+    } else if (/\bKR\b/i.test(text) && currentState?.currencySettings?.foreignCurrency && ['NOK', 'SEK', 'DKK'].includes(currentState.currencySettings.foreignCurrency)) {
+      currency = currentState.currencySettings.foreignCurrency;
+    }
+
+    // 2. Datum erkennen
+    let date = '';
+    const datePatterns = [
+      /\b(20\d{2})[-./](\d{1,2})[-./](\d{1,2})\b/,
+      /\b(\d{1,2})[./-](\d{1,2})[./-](20\d{2})\b/,
+      /\b(\d{1,2})[./-](\d{1,2})[./-](\d{2})\b/
+    ];
+    for (const line of lines) {
+      if (date) break;
+      let m = line.match(datePatterns[0]);
+      if (m) {
+        const y = Number(m[1]), mo = Number(m[2]), d = Number(m[3]);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+          date = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          break;
+        }
+      }
+      m = line.match(datePatterns[1]);
+      if (m) {
+        const d = Number(m[1]), mo = Number(m[2]), y = Number(m[3]);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31) {
+          date = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          break;
+        }
+      }
+      m = line.match(datePatterns[2]);
+      if (m) {
+        const d = Number(m[1]), mo = Number(m[2]), y = 2000 + Number(m[3]);
+        if (mo >= 1 && mo <= 12 && d >= 1 && d <= 31 && y >= 2020 && y <= 2040) {
+          date = `${y}-${String(mo).padStart(2, '0')}-${String(d).padStart(2, '0')}`;
+          break;
+        }
+      }
+    }
+
+    // 3. Rechnungsbetrag per 4-Stufen-Methode erkennen
+    const amountRegex = /(?<=^|[\s€$£(=:])((?:[1-9]\d{0,2}(?:\.\d{3})+,\d{2})|(?:[1-9]\d{0,2}(?:,\d{3})+\.\d{2})|(?:(?:0|[1-9]\d{0,5})[.,]\d{2})|(?:[1-9]\d{0,5}[.,]-))(?=$|[\s€$£)*;]|(?:EUR|eur|NOK|nok|NKR|nkr|SEK|sek|DKK|dkk|CHF|chf|SFR|sfr|KR|kr|Kr|[A-C])(?:\s|$))/g;
+    const currencyIntRegex = /(?:(?:€|\bEUR|\bNOK|\bNKR|\bSEK|\bDKK|\bCHF|\bSFR)\s*([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d{0,5})(?![\d.,])|(?<=^|[\s(=:])([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d{0,5})\s*(?:€|\bEUR\b|\bNOK\b|\bNKR\b|\bSEK\b|\bDKK\b|\bCHF\b|\bSFR\b|\bKR\.?\b))/gi;
+    const nonAmountMetaLineRe = /(?:ORG\.?\s*NR|UST-?ID|UID\b|STEUER-?NR|ST\.?\s*-?NR|\bTEL\.?\b|\bTLF\.?\b|\bFAX\b|\bIBAN\b|\bBIC\b|\bBLZ\b|\bKTO\b|\bBELEG-?NR|\bBON-?NR|\bTRANS(?:AKTION)?-?NR|\bTRACE-?NR|\bTERMINAL-?ID|\bVU-?NR|\bKARTEN-?NR|\bTSE\b|\bSIGNATUR\b|\bPRÜFWERT\b|\bSERIEN-?NR|WWW\.|HTTPS?:\/\/)/i;
+    const currencyOrTotalLineRe = /(€|\bEUR\b|\bNOK\b|\bNKR\b|\bSEK\b|\bDKK\b|\bCHF\b|\bKR\b|ZU\s*ZAHLEN|GESAMT|ENDSUMME|ENDBETRAG|RECHNUNGSBETRAG|ZAHLBETRAG|SUMME|TOTAL|BETALE|BETALA|BETRAG)/i;
+
+    const extractAmountsFromLine = (line) => {
+      if (nonAmountMetaLineRe.test(line) && !currencyOrTotalLineRe.test(line)) return { decimal: [], fallbackInt: [] };
+      const cleaned = line
+        .replace(/\b\d{1,2}\.\d{1,2}\.\s*20\d{2}\b/g, ' ')
+        .replace(/\b\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\b/g, ' ')
+        .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
+        .replace(/\d+[.,]?\d*\s*%/g, ' ')
+        .replace(/\b\d+(?:[.,]\d+)?\s*(?:€|eur|nok|kr|sek|dkk|chf)?\s*\/\s*(?:l|ltr|liter|kg|g|stk|h|std|tag|nacht|km)\b/gi, ' ')
+        .replace(/\b\d+(?:[.,]\d+)?\s*(?:kg|g|mg|ml|cl|dl|l|ltr|liter|stk\.?|stück|km|cm|mm|kwh|kw)\b/gi, ' ');
+      const decimal = [];
+      amountRegex.lastIndex = 0;
+      let match;
+      while ((match = amountRegex.exec(cleaned)) !== null) {
+        const val = parseReceiptAmountToken(match[1]);
+        if (!Number.isNaN(val) && val > 0) decimal.push(val);
+      }
+      const fallbackInt = [];
+      currencyIntRegex.lastIndex = 0;
+      while ((match = currencyIntRegex.exec(cleaned)) !== null) {
+        const token = match[1] || match[2];
+        const val = parseReceiptAmountToken(token);
+        if (!Number.isNaN(val) && val > 0) fallbackInt.push(val);
+      }
+      return { decimal, fallbackInt };
+    };
+
+    const changeLineRe = /\b(RÜCKGELD|RUECKGELD|WECHSELGELD|TILBAKE|KONTANT\s*TILBAKE|RESTGELD|CHANGE)\b/i;
+    const tenderedLineRe = /\b(BAR\s*GEGEBEN|GEGEBEN|ERHALTEN|TENDERED|KONTANT\s*MOTTATT|MOTTATT)\b/i;
+    const cashBarLineRe = /(?:^|\s)BAR(?:\s*ZAHLUNG|\s*GELD)?(?:\s+(?:EUR|€|NOK|CHF|SEK|DKK))?(?:\s*[:=]|\s+\d)/i;
+    const taxOrNetLineRe = /\b(MWST|MVA|UST\.?|MOMS|MEHRWERTSTEUER|UMSATZSTEUER|NETTO(?:BETRAG|SUMME)?|STEUER(?:SATZ|BETRAG)?)\b/i;
+    const discountLineRe = /\b(RABATT|ERSPARNIS|SPART|SIE\s*SPAREN|DISCOUNT|ABZUG|GUTSCHEIN)\b/i;
+    const subTotalLineRe = /\b(ZWISCHENSUMME|SUBTOTAL)\b/i;
+    const explicitTotalLineRe = /\b(ZU\s*ZAHLEN|GESAMTBETRAG|ENDSUMME|ENDBETRAG|RECHNUNGSBETRAG|ZAHLBETRAG|Å\s*BETALE|A\s*BETALE|ATT\s*BETALA)\b/i;
+    const generalTotalLineRe = /\b(GESAMT(?:SUMME)?|SUMME|TOTALT?|BELØP|BELOP|BETALT|EC-?KARTE|GIROCARD|KARTENZAHLUNG|BANKKORT|MASTER\s*CARD|MASTERCARD|VISA|KONTAKTLOSE?\s*ZAHLUNG|BRUTTO(?:BETRAG|SUMME)?)\b/i;
+
+    const rawEntries = lines.map((line, idx) => {
+      const extracted = extractAmountsFromLine(line);
+      return { idx, line, decimal: extracted.decimal, fallbackInt: extracted.fallbackInt };
+    });
+    const hasAnyDecimal = rawEntries.some(e => e.decimal.length > 0);
+    const lineEntries = rawEntries.map(e => ({
+      idx: e.idx,
+      line: e.line,
+      amounts: hasAnyDecimal ? e.decimal : e.fallbackInt,
+      isChange: changeLineRe.test(e.line),
+      isTenderedExplicit: tenderedLineRe.test(e.line),
+      isCashBar: cashBarLineRe.test(e.line),
+      isTaxOrNet: taxOrNetLineRe.test(e.line),
+      isDiscount: discountLineRe.test(e.line),
+      isSubTotal: subTotalLineRe.test(e.line),
+      isExplicitTotal: explicitTotalLineRe.test(e.line),
+      isGeneralTotal: generalTotalLineRe.test(e.line)
+    }));
+
+    const hasChangeLine = lineEntries.some(e => e.isChange && e.amounts.length > 0);
+    const round2 = (v) => Math.round(v * 100) / 100;
+    const approxEq = (a, b) => Math.abs(a - b) <= 0.021;
+
+    const candMap = new Map();
+    const ensureCand = (val) => {
+      const key = round2(val);
+      if (!Number.isFinite(key) || key <= 0) return null;
+      if (!candMap.has(key)) candMap.set(key, { val: key, score: 0, reasons: new Set(), penalized: false });
+      return candMap.get(key);
+    };
+    const addCandScore = (val, pts, reason = '') => {
+      const c = ensureCand(val);
+      if (!c) return;
+      c.score += pts;
+      if (reason) c.reasons.add(reason);
+    };
+
+    const strongTotalVals = [];
+    const taxNetVals = [];
+    const itemLineVals = [];
+
+    lineEntries.forEach((e, i) => {
+      const isTendered = e.isTenderedExplicit || (hasChangeLine && e.isCashBar && !e.isExplicitTotal);
+      const isTaxOnlyTotal = e.isTaxOrNet && !e.isExplicitTotal && !/\bBRUTTO/i.test(e.line);
+      const isStrongTotal = (e.isExplicitTotal || e.isGeneralTotal || (!hasChangeLine && e.isCashBar))
+        && !e.isSubTotal && !isTaxOnlyTotal && !e.isChange && !e.isDiscount && !isTendered;
+
+      e.amounts.forEach(v => ensureCand(v));
+
+      if (e.isChange) {
+        e.amounts.forEach(v => {
+          const c = ensureCand(v);
+          if (c) { c.score -= 55; c.penalized = true; c.reasons.add('Rückgeld'); }
+        });
+      } else if (isTendered) {
+        e.amounts.forEach(v => {
+          const c = ensureCand(v);
+          if (c) { c.score -= 25; c.penalized = true; c.reasons.add('Gegeben'); }
+        });
+      } else if (e.isDiscount) {
+        e.amounts.forEach(v => {
+          const c = ensureCand(v);
+          if (c) { c.score -= 35; c.penalized = true; c.reasons.add('Rabatt'); }
+        });
+      } else if (isStrongTotal) {
+        let targetVals = e.amounts;
+        if (targetVals.length === 0 && i + 1 < lineEntries.length) {
+          const nxt = lineEntries[i + 1];
+          if (!nxt.isChange && !nxt.isDiscount && !nxt.isTenderedExplicit && nxt.amounts.length > 0) {
+            targetVals = nxt.amounts;
+          }
+        }
+        if (targetVals.length > 0) {
+          const chosen = /\bBRUTTO/i.test(e.line) && e.isTaxOrNet
+            ? Math.max(...targetVals)
+            : targetVals[targetVals.length - 1];
+          strongTotalVals.push(chosen);
+          addCandScore(chosen, e.isExplicitTotal ? 50 : 40, 'Summenzeile');
+        }
+      } else if (e.isTaxOrNet) {
+        e.amounts.forEach(v => {
+          taxNetVals.push(v);
+          const c = ensureCand(v);
+          if (c) c.score -= 18;
+        });
+      } else if (!e.isSubTotal && e.amounts.length > 0) {
+        itemLineVals.push(e.amounts[e.amounts.length - 1]);
+      }
+    });
+
+    if (strongTotalVals.length > 0) {
+      addCandScore(Math.max(...strongTotalVals), 18, 'Höchster Summenbetrag');
+    }
+
+    const allUniqueVals = Array.from(candMap.keys());
+    const findApproxCandidate = (target) => {
+      let best = null;
+      let bestDiff = 0.025;
+      for (const v of allUniqueVals) {
+        const diff = Math.abs(v - target);
+        if (diff <= bestDiff) { bestDiff = diff; best = v; }
+      }
+      return best;
+    };
+
+    if (hasChangeLine) {
+      const changeVals = lineEntries.filter(e => e.isChange).flatMap(e => e.amounts);
+      const tenderedCandidates = lineEntries.filter(e => e.isTenderedExplicit || e.isCashBar).flatMap(e => e.amounts);
+      const possibleGiven = tenderedCandidates.length > 0 ? tenderedCandidates : allUniqueVals;
+      for (const chg of changeVals) {
+        for (const giv of possibleGiven) {
+          if (giv <= chg) continue;
+          const matched = findApproxCandidate(round2(giv - chg));
+          if (matched !== null && !approxEq(matched, chg)) {
+            addCandScore(matched, 85, 'Gegeben − Rückgeld');
+            const cg = ensureCand(giv);
+            if (cg) { cg.score -= 55; cg.penalized = true; cg.reasons.add('Bar gegeben'); }
+          }
+        }
+      }
+    }
+
+    if (taxNetVals.length >= 2) {
+      const limitedTax = taxNetVals.slice(0, 16);
+      for (let a = 0; a < limitedTax.length; a++) {
+        for (let b = a + 1; b < limitedTax.length; b++) {
+          const matched = findApproxCandidate(round2(limitedTax[a] + limitedTax[b]));
+          if (matched !== null && matched > limitedTax[a] && matched > limitedTax[b]) {
+            addCandScore(matched, 45, 'Netto + MwSt');
+          }
+        }
+      }
+    } else if (taxNetVals.length === 1) {
+      const tVal = taxNetVals[0];
+      for (const v of allUniqueVals) {
+        if (approxEq(v, tVal)) continue;
+        const matched = findApproxCandidate(round2(tVal + v));
+        if (matched !== null && matched > tVal && matched > v) {
+          addCandScore(matched, 40, 'Netto + MwSt');
+        }
+      }
+    }
+
+    if (itemLineVals.length >= 2 && itemLineVals.length <= 45) {
+      const matched = findApproxCandidate(round2(itemLineVals.reduce((acc, v) => acc + v, 0)));
+      if (matched !== null) addCandScore(matched, 55, 'Summe Einzelpositionen');
+    }
+
+    const unpenalizedDesc = Array.from(candMap.values()).filter(c => !c.penalized).sort((a, b) => b.val - a.val);
+    if (unpenalizedDesc.length > 0) unpenalizedDesc[0].score += 15;
+    if (unpenalizedDesc.length > 1) unpenalizedDesc[1].score += 7;
+    if (unpenalizedDesc.length > 2) unpenalizedDesc[2].score += 3;
+
+    const rankedCandidates = Array.from(candMap.values()).sort((a, b) => b.score - a.score || b.val - a.val);
+    const bestCandidate = rankedCandidates[0] || null;
+    const amount = bestCandidate ? bestCandidate.val : null;
+    let amountReason = '';
+    if (bestCandidate) {
+      if (bestCandidate.reasons.has('Gegeben − Rückgeld') || bestCandidate.reasons.has('Summe Einzelpositionen') || bestCandidate.reasons.has('Netto + MwSt')) {
+        amountReason = 'Rechenprobe bestätigt';
+      } else if (bestCandidate.reasons.has('Summenzeile')) {
+        amountReason = 'Summenzeile';
+      } else {
+        amountReason = 'Größter Betrag';
+      }
+    }
+    const amountCandidates = rankedCandidates.slice(0, 4).map(c => c.val);
+
+    // 4. Händler & reine Textinformationen für Bemerkung erkennen
+    const knownMerchants = [
+      'REMA 1000', 'KIWI', 'COOP EXTRA', 'COOP PRIX', 'COOP OBS', 'COOP', 'EXTRA', 'MENY', 'JOKER', 'SPAR', 'BUNNPRIS',
+      'CIRCLE K', 'UNO-X', 'SHELL', 'ESSO', 'ARAL', 'JET', 'TOTALENERGIES', 'TOTAL', 'VINMONOPOLET',
+      'BILTEMA', 'EUROPRIS', 'JULA', 'COLOR LINE', 'FJORD LINE', 'STENA LINE',
+      'LIDL', 'ALDI', 'REWE', 'EDEKA', 'KAUFLAND', 'NETTO', 'PENNY'
+    ];
+    const headerOnlyMerchants = new Set(['TOTAL', 'NETTO', 'EXTRA', 'SPAR', 'JET']);
+    const headerUpper = lines.slice(0, 4).join('\n').toUpperCase();
+    const hasWordMatch = (haystack, term) => {
+      const escaped = term.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      return new RegExp(`(?<![A-ZÄÖÜÆØÅ])${escaped}(?![A-ZÄÖÜÆØÅ])`).test(haystack);
+    };
+
+    let merchant = '';
+    for (const km of knownMerchants) {
+      const searchSpace = headerOnlyMerchants.has(km) ? headerUpper : fullUpper;
+      if (hasWordMatch(searchSpace, km)) {
+        if (km === 'NETTO' && /MWST|MVA|UST|%|BRUTTO/i.test(headerUpper)) continue;
+        if (km === 'TOTAL' && /TOTAL\s*[:=]?\s*\d/i.test(headerUpper)) continue;
+        merchant = km.split(' ').map(w => (w.length <= 2 || /^\d+$/.test(w)) ? w : w[0] + w.slice(1).toLowerCase()).join(' ');
+        break;
+      }
+    }
+
+    const noteText = extractReceiptNoteText(lines);
+    if (!merchant && noteText) merchant = noteText.split(' · ')[0];
+    const categoryId = detectCategoryForMerchant(merchant, text, NORWAY_CATEGORIES, noteText);
+    return { amount, amountCandidates, amountReason, currency, date, merchant, noteText, categoryId };
+  }
+
+  let tesseractScriptPromise = null;
+  let browserOcrWorkerPromise = null;
+  let browserOcrProgressCb = null;
+
+  function loadTesseractScript() {
+    if (typeof window !== 'undefined' && window.Tesseract && typeof window.Tesseract.createWorker === 'function') {
+      return Promise.resolve(window.Tesseract);
+    }
+    if (tesseractScriptPromise) return tesseractScriptPromise;
+    const urls = [
+      'https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js',
+      'https://unpkg.com/tesseract.js@5/dist/tesseract.min.js'
+    ];
+    const tryLoad = (idx) => new Promise((resolve, reject) => {
+      if (idx >= urls.length) { reject(new Error('TESSERACT_LOAD_FAILED')); return; }
+      const script = document.createElement('script');
+      script.src = urls[idx];
+      script.async = true;
+      script.crossOrigin = 'anonymous';
+      script.onload = () => {
+        if (window.Tesseract && typeof window.Tesseract.createWorker === 'function') resolve(window.Tesseract);
+        else tryLoad(idx + 1).then(resolve, reject);
+      };
+      script.onerror = () => { script.remove(); tryLoad(idx + 1).then(resolve, reject); };
+      document.head.appendChild(script);
+    });
+    tesseractScriptPromise = tryLoad(0).catch((err) => { tesseractScriptPromise = null; throw err; });
+    return tesseractScriptPromise;
+  }
+
+  function preprocessReceiptForOcr(dataUrl) {
+    return new Promise((resolve) => {
+      if (typeof Image === 'undefined' || !dataUrl) { resolve(dataUrl); return; }
+      const img = new Image();
+      img.onerror = () => resolve(dataUrl);
+      img.onload = () => {
+        try {
+          const w = img.naturalWidth || img.width;
+          const h = img.naturalHeight || img.height;
+          if (!w || !h) { resolve(dataUrl); return; }
+          const canvas = document.createElement('canvas');
+          canvas.width = w;
+          canvas.height = h;
+          const ctx = canvas.getContext('2d');
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(0, 0, w, h);
+          ctx.drawImage(img, 0, 0, w, h);
+          const imgData = ctx.getImageData(0, 0, w, h);
+          const d = imgData.data;
+          const contrast = 1.35;
+          const intercept = 128 * (1 - contrast);
+          for (let i = 0; i < d.length; i += 4) {
+            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+            const adj = Math.max(0, Math.min(255, gray * contrast + intercept));
+            d[i] = d[i + 1] = d[i + 2] = adj;
+          }
+          ctx.putImageData(imgData, 0, 0);
+          resolve(canvas.toDataURL('image/jpeg', 0.85));
+        } catch (_) {
+          resolve(dataUrl);
+        }
+      };
+      img.src = dataUrl;
+    });
+  }
+
+  async function getBrowserOcrWorker() {
+    if (browserOcrWorkerPromise) return browserOcrWorkerPromise;
+    browserOcrWorkerPromise = (async () => {
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
+      if (typeof browserOcrProgressCb === 'function') browserOcrProgressCb('⏳ Lade Browser-OCR (Tesseract.js) …');
+      const Tesseract = await loadTesseractScript();
+      const worker = await Tesseract.createWorker('deu+eng', 1, {
+        workerBlobURL: true,
+        logger: (m) => {
+          if (typeof browserOcrProgressCb !== 'function' || !m) return;
+          const pct = Number.isFinite(m.progress) ? Math.round(m.progress * 100) : null;
+          if (m.status === 'recognizing text' && pct !== null) {
+            browserOcrProgressCb(`⏳ Browser-OCR liest Beleg … ${pct} %`);
+          } else if (m.status && (m.status.includes('loading') || m.status.includes('initializing'))) {
+            browserOcrProgressCb(pct !== null ? `⏳ Lade OCR-Sprachdaten … ${pct} %` : '⏳ Lade OCR-Sprachdaten …');
+          }
+        }
+      });
+      return worker;
+    })().catch((err) => { browserOcrWorkerPromise = null; throw err; });
+    return browserOcrWorkerPromise;
+  }
+
+  async function runBrowserOcrOnDataUrl(dataUrl, onProgress) {
+    if (!dataUrl) return '';
+    browserOcrProgressCb = typeof onProgress === 'function' ? onProgress : null;
+    try {
+      const worker = await getBrowserOcrWorker();
+      const prepared = await preprocessReceiptForOcr(dataUrl);
+      const res = await worker.recognize(prepared);
+      return String(res?.data?.text || '').trim();
+    } finally {
+      browserOcrProgressCb = null;
+    }
+  }
+
+  function applyParsedReceiptToForm(parsed, options = {}) {
+    if (!parsed || typeof parsed !== 'object') return false;
+    const force = Boolean(options.force);
+    const st = getEffectiveState();
+    const applied = [];
+
+    const tripForeign = st?.currencySettings?.foreignCurrency || '';
+    const rate = Number(st?.currencySettings?.ratePerEur || 0);
+    if (parsed.currency && parsed.currency !== 'EUR' && tripForeign === parsed.currency && rate > 0) {
+      ui.expCurrency = parsed.currency;
+      applied.push(parsed.currency);
+    } else if (parsed.currency === 'EUR') {
+      ui.expCurrency = 'EUR';
+    }
+
+    const amtEl = document.getElementById('exp-amount');
+    if (amtEl && parsed.amount && (force || !amtEl.value.trim())) {
+      amtEl.value = Number(parsed.amount).toFixed(2).replace('.', ',');
+      applied.push(`${Number(parsed.amount).toFixed(2).replace('.', ',')} ${ui.expCurrency}`);
+    }
+
+    const dateEl = document.getElementById('exp-date');
+    if (dateEl && parsed.date && (force || !dateEl.value || dateEl.value === todayISO())) {
+      dateEl.value = parsed.date;
+    }
+
+    const noteEl = document.getElementById('exp-note');
+    const ocrNoteText = parsed.noteText || sanitizeReceiptTextLine(parsed.merchant || '');
+    if (noteEl && ocrNoteText && (force || !noteEl.value.trim())) {
+      noteEl.value = ocrNoteText;
+      applied.push(ocrNoteText);
+    }
+
+    if (parsed.categoryId && NORWAY_CATEGORIES.some(c => c.id === parsed.categoryId)) {
+      ui.expCategory = parsed.categoryId;
+      const catMeta = NORWAY_CATEGORIES.find(c => c.id === parsed.categoryId);
+      if (catMeta) applied.push(`${catMeta.icon || ''} ${catMeta.label || catMeta.id}`.trim());
+    }
+
+    renderExpensesTab(st, appData.identity);
+    return applied.length > 0;
+  }
+
+  async function runBrowserOcrForReceiptId(receiptId, options = {}) {
+    const rec = await idbStoreGet('receipts', receiptId);
+    if (!rec || !rec.dataUrl) {
+      if (!options.silent) showToast('Belegfoto nicht gefunden.');
+      return null;
+    }
+    if (ui.receiptOcrBusy) return null;
+    ui.receiptOcrBusy = true;
+    ui.receiptOcrStatus = '⏳ Starte Browser-OCR …';
+    renderExpenseReceiptPreview();
+
+    try {
+      const ocrText = await runBrowserOcrOnDataUrl(rec.dataUrl, (msg) => {
+        ui.receiptOcrStatus = msg;
+        const statusEl = document.getElementById('exp-receipt-ocr-status');
+        if (statusEl) statusEl.textContent = msg;
+      });
+      const updatedRec = { ...rec, ocrText: String(ocrText || '').slice(0, 10000) };
+      await idbStorePut('receipts', updatedRec);
+
+      const st = getEffectiveState();
+      const parsed = parseReceiptOcrText(ocrText, st);
+
+      if (ui.expReceiptId === receiptId) {
+        ui.expReceiptOcrText = updatedRec.ocrText;
+        ui.expReceiptParsed = parsed;
+        applyParsedReceiptToForm(parsed, { force: Boolean(options.forceApply) });
+      }
+
+      ui.receiptOcrBusy = false;
+      ui.receiptOcrStatus = '';
+      renderExpenseReceiptPreview();
+
+      if (!options.silent) {
+        const catMeta = parsed?.categoryId ? NORWAY_CATEGORIES.find(c => c.id === parsed.categoryId) : null;
+        const catLabel = catMeta ? ` · ${catMeta.icon || ''} ${catMeta.label || catMeta.id}`.trim() : '';
+        if (parsed?.amount) {
+          showToast(`🔍 OCR erkannt: ${Number(parsed.amount).toFixed(2).replace('.', ',')} ${parsed.currency || ui.expCurrency}${parsed.merchant ? ' · ' + parsed.merchant : ''}${catLabel} ✓`);
+        } else if (ocrText) {
+          showToast(`🔍 Text erkannt${catLabel ? ' (' + catLabel.replace(/^ · /, '') + ')' : ''} – Betrag bitte kurz prüfen/eintragen.`);
+        } else {
+          showToast('⚠️ Auf dem Beleg konnte kein Text erkannt werden (Foto ggf. zu unscharf/dunkel).');
+        }
+      }
+      return { rec: updatedRec, parsed };
+    } catch (err) {
+      ui.receiptOcrBusy = false;
+      ui.receiptOcrStatus = '';
+      renderExpenseReceiptPreview();
+      if (!options.silentIfOffline) {
+        const isOff = err && err.message === 'OFFLINE';
+        showToast(
+          isOff
+            ? '📡 Browser-OCR benötigt beim ersten Laden Internet – Foto bleibt gespeichert und kann manuell abgetippt werden.'
+            : '⚠️ Browser-OCR konnte nicht geladen werden (Internet/CDN prüfen). Foto bleibt gespeichert.'
+        );
+      }
+      return null;
+    }
+  }
+
   async function handleReceiptFileInput(file) {
     if (!file) return;
     try {
@@ -2341,8 +3243,15 @@
       ui.expReceiptId = id;
       ui.expReceiptName = rec.fileName;
       ui.expReceiptDataUrl = rec.dataUrl;
+      ui.expReceiptOcrText = '';
+      ui.expReceiptParsed = null;
       renderExpenseReceiptPreview();
-      showToast('📸 Belegfoto angehängt ✓');
+      if (navigator.onLine !== false) {
+        showToast('📸 Belegfoto angehängt – OCR liest Beleg aus …');
+        await runBrowserOcrForReceiptId(id, { forceApply: false, silentIfOffline: true });
+      } else {
+        showToast('📸 Belegfoto angehängt ✓ (Offline: Betrag bitte kurz abtippen)');
+      }
     } catch (err) {
       showToast(`❌ ${err.message}`);
     }
@@ -2886,21 +3795,73 @@
   }
 
   function renderExpenseReceiptPreview() {
+    const statusEl = document.getElementById('exp-receipt-ocr-status');
+    if (statusEl) {
+      statusEl.textContent = ui.receiptOcrBusy
+        ? (ui.receiptOcrStatus || '⏳ Verarbeite Beleg & Texterkennung …')
+        : (ui.expReceiptId
+            ? 'Beleg angehängt – OCR-Werte lassen sich direkt übernehmen oder neu scannen.'
+            : 'Foto aufnehmen oder aus Galerie wählen – OCR liest Betrag, Währung & Kategorie automatisch aus.');
+    }
+
     const box = document.getElementById('exp-receipt-preview');
     if (!ui.expReceiptId) {
       box.classList.add('hidden');
       box.innerHTML = '';
       return;
     }
+
+    const parsed = ui.expReceiptParsed;
+    const summaryParts = [];
+    if (parsed?.amount) {
+      const amtFmt = `${Number(parsed.amount).toFixed(2).replace('.', ',')} ${parsed.currency || ui.expCurrency || '€'}`;
+      summaryParts.push(parsed.amountReason ? `${amtFmt} (${parsed.amountReason})` : amtFmt);
+    }
+    const summaryText = parsed?.noteText || parsed?.merchant || '';
+    if (summaryText) summaryParts.push(summaryText.length > 60 ? summaryText.slice(0, 57) + '…' : summaryText);
+    if (parsed?.categoryId) {
+      const catMeta = NORWAY_CATEGORIES.find(c => c.id === parsed.categoryId);
+      if (catMeta) summaryParts.push(`${catMeta.icon || ''} ${catMeta.label || catMeta.id}`.trim());
+    }
+    if (parsed?.date) summaryParts.push(formatDateDE(parsed.date));
+
+    const amountCandidates = Array.isArray(parsed?.amountCandidates)
+      ? parsed.amountCandidates.filter(v => Number.isFinite(v) && v > 0)
+      : [];
+    const rawFormAmt = document.getElementById('exp-amount')?.value || '';
+    const currentFormAmt = rawFormAmt ? parseGermanAmount(rawFormAmt) : NaN;
+    const chipCur = parsed?.currency || ui.expCurrency || '€';
+    const amountChipsHtml = amountCandidates.length > 1 ? `
+      <div class="flex-row" style="gap:5px; margin-top:2px;">
+        <span class="muted-xs">Betrag wählen:</span>
+        ${amountCandidates.map((cand, idx) => {
+          const fmt = Number(cand).toFixed(2).replace('.', ',');
+          const isSelected = Number.isFinite(currentFormAmt) && Math.abs(Math.abs(currentFormAmt) - cand) < 0.005;
+          const title = idx === 0 && parsed?.amountReason ? `Empfohlen (${parsed.amountReason})` : 'Diesen erkannten Betrag übernehmen';
+          return `<button type="button" class="ocr-chip-btn ${isSelected ? 'active' : ''}" data-action="exp-pick-ocr-amount" data-amount="${cand}" title="${escapeHtml(title)}">${isSelected ? '✓ ' : ''}${escapeHtml(fmt)} ${escapeHtml(chipCur)}</button>`;
+        }).join('')}
+      </div>
+    ` : '';
+
     box.classList.remove('hidden');
     box.innerHTML = `
       <div class="receipt-preview-box">
-        ${ui.expReceiptDataUrl ? `<img class="receipt-thumb" src="${ui.expReceiptDataUrl}" alt="Beleg">` : '<span>📸</span>'}
-        <div style="flex:1; min-width:0;">
-          <div class="fw-bold" style="font-size:13px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">${escapeHtml(ui.expReceiptName || 'Beleg.jpg')}</div>
-          <div class="muted-xs">Belegfoto angehängt</div>
+        ${ui.expReceiptDataUrl
+          ? `<img class="receipt-thumb" src="${ui.expReceiptDataUrl}" alt="Beleg" data-action="view-receipt" data-id="${escapeHtml(ui.expReceiptId)}" title="Zum Vergrößern antippen">`
+          : '<span style="font-size:26px;">🧾</span>'}
+        <div class="receipt-ocr-box">
+          <div class="fw-bold" style="font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🧾 ${escapeHtml(ui.expReceiptName || 'Beleg.jpg')}</div>
+          ${summaryParts.length > 0
+            ? `<div class="receipt-ocr-pill">🔍 OCR erkannt: ${escapeHtml(summaryParts.join(' · '))}</div>`
+            : `<div class="muted-xs">${ui.receiptOcrBusy ? escapeHtml(ui.receiptOcrStatus || '⏳ OCR läuft …') : (ui.expReceiptOcrText ? '🔍 Text erkannt – Betrag bitte kurz prüfen/eintragen.' : '📸 Beleg bereit – tippe auf „🔍 OCR erkennen“ oder lies den Betrag ab.')}</div>`}
+          ${amountChipsHtml}
+          <div class="flex-row" style="gap:5px; margin-top:2px;">
+            <button type="button" class="ocr-chip-btn" data-action="view-receipt" data-id="${escapeHtml(ui.expReceiptId)}">🔍 Großansicht</button>
+            ${summaryParts.length > 0 ? '<button type="button" class="ocr-chip-btn" data-action="exp-apply-ocr">🔄 OCR übernehmen</button>' : ''}
+            <button type="button" class="ocr-chip-btn" data-action="exp-run-ocr" ${ui.receiptOcrBusy ? 'disabled' : ''}>${ui.expReceiptOcrText ? '🔍 Neu scannen' : '🔍 OCR erkennen'}</button>
+            <button type="button" class="ocr-chip-btn" style="color:var(--danger);" data-action="exp-remove-receipt">✕ Entfernen</button>
+          </div>
         </div>
-        <button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="exp-remove-receipt">✕ Entfernen</button>
       </div>
     `;
   }
@@ -2923,6 +3884,8 @@
     ui.expReceiptId = '';
     ui.expReceiptName = '';
     ui.expReceiptDataUrl = '';
+    ui.expReceiptOcrText = '';
+    ui.expReceiptParsed = null;
     renderAll();
   }
 
@@ -3035,9 +3998,15 @@
     ui.expReceiptId = e.receiptId || '';
     ui.expReceiptName = e.receiptName || '';
     ui.expReceiptDataUrl = '';
+    ui.expReceiptOcrText = '';
+    ui.expReceiptParsed = null;
     if (e.receiptId) {
       const rec = await idbStoreGet('receipts', e.receiptId);
-      if (rec && rec.dataUrl) ui.expReceiptDataUrl = rec.dataUrl;
+      if (rec && rec.dataUrl) {
+        ui.expReceiptDataUrl = rec.dataUrl;
+        ui.expReceiptOcrText = rec.ocrText || '';
+        ui.expReceiptParsed = rec.ocrText ? parseReceiptOcrText(rec.ocrText, st) : null;
+      }
     }
 
     renderAll();
@@ -3530,7 +4499,150 @@
     }
   }
 
-  // --- Belegfoto / Dokument öffnen ---
+  // --- Belegfoto / Dokument öffnen (iOS-Safari, iPhone-PWA, Android & Desktop) ---
+  function inferMimeTypeFromName(fileName, fallback = 'application/octet-stream') {
+    const ext = String(fileName || '').toLowerCase().split('.').pop();
+    const map = {
+      pdf: 'application/pdf',
+      png: 'image/png',
+      jpg: 'image/jpeg',
+      jpeg: 'image/jpeg',
+      webp: 'image/webp',
+      gif: 'image/gif',
+      heic: 'image/heic',
+      txt: 'text/plain',
+      csv: 'text/csv',
+      doc: 'application/msword',
+      docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+      xls: 'application/vnd.ms-excel',
+      xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+    };
+    return map[ext] || fallback;
+  }
+
+  function dataUrlToBlob(dataUrl, fallbackMime = 'application/octet-stream') {
+    const str = String(dataUrl || '');
+    const commaIdx = str.indexOf(',');
+    if (commaIdx === -1) {
+      return new Blob([str], { type: fallbackMime || 'application/octet-stream' });
+    }
+    const header = str.slice(0, commaIdx);
+    const payload = str.slice(commaIdx + 1);
+    const mimeMatch = /^data:([^;,]+)/i.exec(header);
+    const headerMime = mimeMatch ? mimeMatch[1].trim() : '';
+    const mime = (headerMime && headerMime !== 'application/octet-stream')
+      ? headerMime
+      : (fallbackMime || headerMime || 'application/octet-stream');
+    if (/;base64/i.test(header)) {
+      const bin = atob(payload.replace(/\s+/g, ''));
+      const bytes = new Uint8Array(bin.length);
+      for (let i = 0; i < bin.length; i++) bytes[i] = bin.charCodeAt(i);
+      return new Blob([bytes], { type: mime });
+    }
+    return new Blob([decodeURIComponent(payload)], { type: mime });
+  }
+
+  function createFileFromBlob(blob, fileName, mimeType) {
+    try {
+      return new File([blob], fileName, { type: mimeType || blob.type || 'application/octet-stream' });
+    } catch (_) {
+      return null;
+    }
+  }
+
+  function canNativeShareFile(file) {
+    if (!file || typeof navigator === 'undefined' || typeof navigator.share !== 'function') return false;
+    if (typeof navigator.canShare === 'function') {
+      try { return navigator.canShare({ files: [file] }); } catch (_) { return false; }
+    }
+    return isIosOrIpadOs();
+  }
+
+  function shareActivePreviewDoc() {
+    const doc = ui.previewDoc;
+    if (!doc || !doc.file || typeof navigator.share !== 'function') {
+      showToast('Teilen wird auf diesem Gerät nicht unterstützt – bitte „Herunterladen“ nutzen.');
+      return;
+    }
+    // WICHTIG für iOS: navigator.share muss synchron direkt im Klick-Handler gestartet werden
+    navigator.share({ files: [doc.file], title: doc.fileName }).catch((err) => {
+      if (err && err.name === 'AbortError') return;
+      showToast('⚠️ Konnte nicht direkt geteilt werden – bitte „Vollbild“ oder „Herunterladen“ nutzen.');
+    });
+  }
+
+  function renderPreviewDocumentModal({ titlePrefix, fileName, dataUrl, mimeTypeHint, ocrText = '' }) {
+    clearActivePreviewDoc(60000);
+    const safeName = String(fileName || 'Dokument').trim() || 'Dokument';
+    const guessedMime = inferMimeTypeFromName(safeName, 'application/octet-stream');
+    const prefMime = (mimeTypeHint && mimeTypeHint !== 'application/octet-stream') ? mimeTypeHint : guessedMime;
+    const blob = dataUrlToBlob(dataUrl, prefMime);
+    const effectiveMime = (blob.type && blob.type !== 'application/octet-stream') ? blob.type : prefMime;
+    const typedBlob = (blob.type === effectiveMime) ? blob : new Blob([blob], { type: effectiveMime });
+    const blobUrl = URL.createObjectURL(typedBlob);
+    const file = createFileFromBlob(typedBlob, safeName, effectiveMime);
+    ui.previewDoc = { blobUrl, blob: typedBlob, file, fileName: safeName, mimeType: effectiveMime };
+
+    const canShare = canNativeShareFile(file);
+    const ios = isIosOrIpadOs();
+    const standalone = isStandalonePwa();
+    const isImg = effectiveMime.startsWith('image/');
+    const isPdf = effectiveMime === 'application/pdf' || /\.pdf$/i.test(safeName);
+    const isText = effectiveMime.startsWith('text/') || /\.(txt|csv)$/i.test(safeName);
+    const sizeKb = Math.max(1, Math.round(typedBlob.size / 1024));
+
+    const actions = [];
+    if (canShare) {
+      actions.push(`<button type="button" class="btn btn-primary btn-sm" data-action="preview-share">📤 ${ios ? 'Öffnen / In Dateien sichern' : 'Teilen / Öffnen'}</button>`);
+    }
+    if (!(ios && standalone && canShare)) {
+      actions.push(`<a href="${blobUrl}" target="_blank" rel="noopener noreferrer" class="btn ${canShare ? 'btn-secondary' : 'btn-primary'} btn-sm">🔍 Im Browser öffnen</a>`);
+    }
+    actions.push(`<a href="${blobUrl}" download="${escapeHtml(safeName)}" class="btn btn-secondary btn-sm">⬇️ Herunterladen</a>`);
+
+    let hintHtml = '';
+    if (ios && !isImg) {
+      if (standalone && canShare) {
+        hintHtml = '<div class="banner" style="margin:8px 0 0; font-size:12.5px;">📱 <strong>iPhone-Hinweis:</strong> Tippe oben auf <strong>📤 Öffnen / In Dateien sichern</strong>, um das Dokument direkt in <em>Dateien</em>, <em>Bücher</em> oder einer anderen App zu öffnen.</div>';
+      } else if (canShare) {
+        hintHtml = '<div class="banner" style="margin:8px 0 0; font-size:12.5px;">📱 <strong>iPhone-Hinweis:</strong> Über <strong>🔍 Im Browser öffnen</strong> siehst du alle Seiten im Vollbild; über <strong>📤 Öffnen / In Dateien sichern</strong> kannst du die Datei direkt speichern oder teilen.</div>';
+      }
+    }
+
+    let previewHtml = '';
+    if (isImg) {
+      previewHtml = `<img class="doc-img-preview mt-sm" src="${blobUrl}" alt="${escapeHtml(safeName)}">`;
+    } else if (isPdf) {
+      previewHtml = `<iframe class="doc-pdf-preview" src="${blobUrl}" title="${escapeHtml(safeName)}"></iframe>`
+        + (ios ? '<div class="muted-xs mt-sm">ℹ️ Die eingebettete Vorschau zeigt auf dem iPhone ggf. nur Seite 1 – für alle Seiten bitte oben auf <strong>Öffnen</strong> tippen.</div>' : '');
+    } else if (isText) {
+      previewHtml = '<pre id="preview-text-box" class="doc-text-preview">Lade Textvorschau …</pre>';
+    } else {
+      previewHtml = `<div class="item-card mt-sm"><div class="fw-bold">📄 ${escapeHtml(safeName)}</div><div class="muted-xs mt-sm">Dateigröße: ca. ${sizeKb} KB · Bitte über die Buttons oben öffnen oder speichern.</div></div>`;
+    }
+
+    const ocrBlockHtml = String(ocrText || '').trim()
+      ? `<details class="acc mt-sm"><summary>🔍 Erkannter Beleg-Text (OCR)</summary><pre class="doc-text-preview" style="max-height:180px;">${escapeHtml(ocrText)}</pre></details>`
+      : '';
+
+    document.getElementById('preview-title').textContent = `${titlePrefix} ${safeName}`;
+    document.getElementById('preview-body').innerHTML = `
+      <div class="muted-xs mb-xs">${escapeHtml(safeName)} · ca. ${sizeKb} KB</div>
+      <div class="flex-row">${actions.join('')}</div>
+      ${hintHtml}
+      ${previewHtml}
+      ${ocrBlockHtml}
+    `;
+    openModal('preview-modal');
+
+    if (isText) {
+      typedBlob.text().then(txt => {
+        const pre = document.getElementById('preview-text-box');
+        if (pre) pre.textContent = txt.slice(0, 100000);
+      }).catch(() => {});
+    }
+  }
+
   async function openReceiptPreview(receiptId) {
     let rec = await idbStoreGet('receipts', receiptId);
     if ((!rec || !rec.dataUrl) && navigator.onLine && isGhConfigured()) {
@@ -3547,9 +4659,13 @@
       showToast('Belegfoto nicht lokal vorhanden (bitte online aus Cloud abrufen).');
       return;
     }
-    document.getElementById('preview-title').textContent = `📸 ${rec.fileName || 'Belegfoto'}`;
-    document.getElementById('preview-body').innerHTML = `<img class="doc-img-preview" src="${rec.dataUrl}" alt="Belegfoto">`;
-    openModal('preview-modal');
+    renderPreviewDocumentModal({
+      titlePrefix: '📸',
+      fileName: rec.fileName || 'Belegfoto.jpg',
+      dataUrl: rec.dataUrl,
+      mimeTypeHint: rec.mimeType || 'image/jpeg',
+      ocrText: rec.ocrText || ''
+    });
   }
 
   async function openTravelDocument(docBlobId, fileName) {
@@ -3562,7 +4678,10 @@
         if (meta) {
           const text = await ghDownloadBlobText(meta.sha);
           rec = JSON.parse(text);
-          if (rec && rec.id && rec.dataUrl) await idbStorePut('docs', rec);
+          if (rec && rec.dataUrl) {
+            if (!rec.id) rec.id = docBlobId;
+            await idbStorePut('docs', rec);
+          }
         }
       } catch (err) {
         showToast(`❌ Dokument konnte nicht geladen werden: ${err.message}`);
@@ -3573,19 +4692,14 @@
       showToast('Dokument nicht verfügbar (bitte online abrufen).');
       return;
     }
-    if ((rec.mimeType || '').startsWith('image/')) {
-      document.getElementById('preview-title').textContent = `🖼️ ${fileName}`;
-      document.getElementById('preview-body').innerHTML = `<img class="doc-img-preview" src="${rec.dataUrl}" alt="${escapeHtml(fileName)}">`;
-      openModal('preview-modal');
-    } else {
-      const a = document.createElement('a');
-      a.href = rec.dataUrl;
-      a.download = fileName || rec.fileName || 'Reiseunterlage.pdf';
-      document.body.appendChild(a);
-      a.click();
-      a.remove();
-      showToast(`📄 ${fileName} wird geöffnet/gespeichert`);
-    }
+    const finalName = fileName || rec.fileName || 'Reiseunterlage.pdf';
+    const isImg = (rec.mimeType || inferMimeTypeFromName(finalName)).startsWith('image/');
+    renderPreviewDocumentModal({
+      titlePrefix: isImg ? '🖼️' : '📄',
+      fileName: finalName,
+      dataUrl: rec.dataUrl,
+      mimeTypeHint: rec.mimeType || inferMimeTypeFromName(finalName, 'application/pdf')
+    });
   }
 
   // --- Einrichtungslink übernehmen (Hash & Einfügen) ---
@@ -3765,13 +4879,39 @@
       case 'exp-pick-gallery': document.getElementById('exp-gallery-input').click(); break;
       case 'exp-remove-receipt':
         ui.expReceiptId = ''; ui.expReceiptName = ''; ui.expReceiptDataUrl = '';
+        ui.expReceiptOcrText = ''; ui.expReceiptParsed = null;
         renderExpenseReceiptPreview();
         break;
+      case 'exp-run-ocr':
+        if (ui.expReceiptId) {
+          await runBrowserOcrForReceiptId(ui.expReceiptId, { forceApply: true });
+        }
+        break;
+      case 'exp-apply-ocr':
+        if (ui.expReceiptParsed) {
+          applyParsedReceiptToForm(ui.expReceiptParsed, { force: true });
+          showToast('🔍 Erkannte Belegdaten ins Formular übernommen ✓');
+        }
+        break;
+      case 'exp-pick-ocr-amount': {
+        const picked = Number(btn.dataset.amount);
+        if (Number.isFinite(picked) && picked > 0) {
+          const amtEl = document.getElementById('exp-amount');
+          if (amtEl) {
+            amtEl.value = picked.toFixed(2).replace('.', ',');
+            renderExpenseLivePreview(getEffectiveState());
+            renderExpenseReceiptPreview();
+            showToast(`💶 Betrag auf ${picked.toFixed(2).replace('.', ',')} ${ui.expCurrency || '€'} gesetzt ✓`);
+          }
+        }
+        break;
+      }
       case 'exp-cancel-edit': resetExpenseForm(); break;
       case 'exp-edit': await startEditExpense(btn.dataset.id); break;
       case 'exp-delete': confirmDeleteExpense(btn.dataset.id); break;
       case 'view-receipt': await openReceiptPreview(btn.dataset.id); break;
       case 'open-doc': await openTravelDocument(btn.dataset.blob, btn.dataset.name); break;
+      case 'preview-share': shareActivePreviewDoc(); break;
       case 'toggle-all-shopping': ui.showAllShopping = !ui.showAllShopping; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-all-packing': ui.showAllPacking = !ui.showAllPacking; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-all-meals': ui.showAllMeals = !ui.showAllMeals; renderTripTab(getEffectiveState(), appData.identity); break;
@@ -3837,7 +4977,10 @@
   });
 
   document.addEventListener('input', (e) => {
-    if (e.target.id === 'exp-amount') renderExpenseLivePreview(getEffectiveState());
+    if (e.target.id === 'exp-amount') {
+      renderExpenseLivePreview(getEffectiveState());
+      if (ui.expReceiptParsed?.amountCandidates?.length > 1) renderExpenseReceiptPreview();
+    }
     if (e.target.dataset?.splitMember) {
       ui.expSplitValues[e.target.dataset.splitMember] = e.target.value;
     }
