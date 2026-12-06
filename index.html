@@ -6951,6 +6951,7 @@ const DEFAULT_PACKING_TEMPLATES = [
 const DEFAULT_CURRENCY_SETTINGS = {
   foreignCurrency: '',
   ratePerEur: 1,
+  currencies: [],
   lastUpdatedDate: '',
   rateSource: '',
   cachedRates: {}
@@ -7248,6 +7249,65 @@ function convertForeignToEur(foreignAmount, ratePerEur) {
   const rate = Number(ratePerEur);
   if (!Number.isFinite(amt) || !Number.isFinite(rate) || rate <= 0) return NaN;
   return Math.round((amt / rate) * 100) / 100;
+}
+
+function getCurrencyFlag(code) {
+  const up = String(code || '').trim().toUpperCase();
+  if (up === 'EUR') return '🇪🇺';
+  const preset = (typeof CURRENCY_PRESETS !== 'undefined' ? CURRENCY_PRESETS : []).find(p => p.code === up);
+  return preset && preset.flag ? preset.flag : '💱';
+}
+
+function getActiveForeignCurrencies(curSettings = state.currencySettings) {
+  const cs = (curSettings && typeof curSettings === 'object') ? curSettings : DEFAULT_CURRENCY_SETTINGS;
+  const list = [];
+  const seen = new Set();
+  if (Array.isArray(cs.currencies)) {
+    cs.currencies.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const code = String(item.code || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+      const rate = Number(item.ratePerEur);
+      if (code && code !== 'EUR' && !seen.has(code) && Number.isFinite(rate) && rate > 0) {
+        seen.add(code);
+        list.push({ code, ratePerEur: Math.round(rate * 10000) / 10000 });
+      }
+    });
+  } else {
+    const legacyCode = String(cs.foreignCurrency || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    const legacyRate = Number(cs.ratePerEur);
+    if (legacyCode && legacyCode !== 'EUR' && Number.isFinite(legacyRate) && legacyRate > 0) {
+      list.push({ code: legacyCode, ratePerEur: Math.round(legacyRate * 10000) / 10000 });
+    }
+  }
+  return list;
+}
+
+function getForeignCurrencyRate(code, curSettings = state.currencySettings) {
+  const up = String(code || '').trim().toUpperCase();
+  if (!up || up === 'EUR') return 1;
+  const found = getActiveForeignCurrencies(curSettings).find(c => c.code === up);
+  return found ? found.ratePerEur : 0;
+}
+
+function buildCurrencySettingsWithList(prevSettings, currenciesList) {
+  const prev = (prevSettings && typeof prevSettings === 'object') ? prevSettings : clone(DEFAULT_CURRENCY_SETTINGS);
+  const clean = [];
+  const seen = new Set();
+  (Array.isArray(currenciesList) ? currenciesList : []).forEach(item => {
+    if (!item || typeof item !== 'object') return;
+    const code = String(item.code || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    const rate = Number(item.ratePerEur);
+    if (code && code !== 'EUR' && !seen.has(code) && Number.isFinite(rate) && rate > 0) {
+      seen.add(code);
+      clean.push({ code, ratePerEur: Math.round(rate * 10000) / 10000 });
+    }
+  });
+  return {
+    ...prev,
+    currencies: clean,
+    foreignCurrency: clean[0] ? clean[0].code : '',
+    ratePerEur: clean[0] ? clean[0].ratePerEur : 1
+  };
 }
 
 function logActivity(text, icon = '📝', targetState = state) {
@@ -7637,12 +7697,10 @@ function sanitizeState(targetState = state, targetUi = uiState) {
   });
   targetState.participantWeights = cleanWeights;
 
-  // Fremdwährungs-Einstellungen bereinigen
+  // Fremdwährungs-Einstellungen bereinigen (Mehrfachwährungen + Rückwärtskompatibilität)
   const rawCur = (targetState.currencySettings && typeof targetState.currencySettings === 'object')
     ? targetState.currencySettings
     : {};
-  const curCode = String(rawCur.foreignCurrency || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
-  const curRate = Number(rawCur.ratePerEur);
   const cleanCachedRates = {};
   if (rawCur.cachedRates && typeof rawCur.cachedRates === 'object' && !Array.isArray(rawCur.cachedRates)) {
     Object.entries(rawCur.cachedRates).forEach(([k, v]) => {
@@ -7653,9 +7711,29 @@ function sanitizeState(targetState = state, targetUi = uiState) {
       }
     });
   }
+  const cleanCurrencies = [];
+  const seenCurCodes = new Set();
+  if (Array.isArray(rawCur.currencies)) {
+    rawCur.currencies.forEach(item => {
+      if (!item || typeof item !== 'object') return;
+      const code = String(item.code || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+      const rate = Number(item.ratePerEur);
+      if (code && code !== 'EUR' && !seenCurCodes.has(code) && Number.isFinite(rate) && rate > 0) {
+        seenCurCodes.add(code);
+        cleanCurrencies.push({ code, ratePerEur: Math.round(rate * 10000) / 10000 });
+      }
+    });
+  } else {
+    const curCode = String(rawCur.foreignCurrency || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    const curRate = Number(rawCur.ratePerEur);
+    if (curCode && curCode !== 'EUR' && Number.isFinite(curRate) && curRate > 0) {
+      cleanCurrencies.push({ code: curCode, ratePerEur: Math.round(curRate * 10000) / 10000 });
+    }
+  }
   targetState.currencySettings = {
-    foreignCurrency: (curCode && curCode !== 'EUR' && Number.isFinite(curRate) && curRate > 0) ? curCode : '',
-    ratePerEur: (curCode && curCode !== 'EUR' && Number.isFinite(curRate) && curRate > 0) ? Math.round(curRate * 10000) / 10000 : 1,
+    foreignCurrency: cleanCurrencies[0] ? cleanCurrencies[0].code : '',
+    ratePerEur: cleanCurrencies[0] ? cleanCurrencies[0].ratePerEur : 1,
+    currencies: cleanCurrencies,
     lastUpdatedDate: typeof rawCur.lastUpdatedDate === 'string' ? rawCur.lastUpdatedDate.slice(0, 32) : '',
     rateSource: typeof rawCur.rateSource === 'string' ? rawCur.rateSource.slice(0, 40) : '',
     cachedRates: cleanCachedRates
@@ -8497,7 +8575,8 @@ function sanitizeState(targetState = state, targetUi = uiState) {
     if (!targetUi.selectedTravelParticipant || !targetState.participants.includes(targetUi.selectedTravelParticipant)) {
       targetUi.selectedTravelParticipant = targetState.participants[0] || '';
     }
-    if (targetUi.selectedExpenseCurrency !== 'EUR' && targetUi.selectedExpenseCurrency !== targetState.currencySettings.foreignCurrency) {
+    const activeCurCodes = getActiveForeignCurrencies(targetState.currencySettings).map(c => c.code);
+    if (targetUi.selectedExpenseCurrency !== 'EUR' && !activeCurCodes.includes(targetUi.selectedExpenseCurrency)) {
       targetUi.selectedExpenseCurrency = 'EUR';
     }
     if (!targetUi.selectedCautionPayer || !targetState.participants.includes(targetUi.selectedCautionPayer)) {
@@ -8514,7 +8593,7 @@ function sanitizeState(targetState = state, targetUi = uiState) {
       if (!targetUi.selectedCautionSubgroupId) targetUi.selectedCautionLiabilityMode = 'ALL';
     }
     targetUi.selectedCautionBeneficiaries = (targetUi.selectedCautionBeneficiaries || []).filter(p => targetState.participants.includes(p));
-    if (targetUi.selectedCautionCurrency !== 'EUR' && targetUi.selectedCautionCurrency !== targetState.currencySettings.foreignCurrency) {
+    if (targetUi.selectedCautionCurrency !== 'EUR' && !activeCurCodes.includes(targetUi.selectedCautionCurrency)) {
       targetUi.selectedCautionCurrency = 'EUR';
     }
     if (!['ALL', 'open', 'refunded', 'withheld'].includes(targetUi.cautionFilter)) {
@@ -11057,10 +11136,10 @@ function getEffectiveExpenseEurAmount() {
   const rawVal = parseGermanAmount(document.getElementById('expense-amount')?.value || '');
   if (Number.isNaN(rawVal)) return { rawVal: NaN, eurAmount: NaN, isForeign: false, currency: 'EUR', rate: 1 };
   const cur = uiState.selectedExpenseCurrency || 'EUR';
-  const tripCur = state.currencySettings?.foreignCurrency || '';
-  if (cur !== 'EUR' && tripCur && cur === tripCur) {
+  const defaultRate = getForeignCurrencyRate(cur, state.currencySettings);
+  if (cur !== 'EUR' && defaultRate > 0) {
     const rateInputVal = parseGermanAmount(uiState.selectedExpenseRate || '');
-    const rate = (!Number.isNaN(rateInputVal) && rateInputVal > 0) ? rateInputVal : Number(state.currencySettings.ratePerEur || 1);
+    const rate = (!Number.isNaN(rateInputVal) && rateInputVal > 0) ? rateInputVal : defaultRate;
     const eurAmount = convertForeignToEur(rawVal, rate);
     return { rawVal, eurAmount, isForeign: true, currency: cur, rate };
   }
@@ -11121,31 +11200,42 @@ function renderCustomSplitEditorHtml(members) {
 function renderCurrencyBar() {
   const bar = document.getElementById('expense-currency-bar');
   if (!bar) return;
-  const fCur = state.currencySettings?.foreignCurrency || '';
-  const fRate = Number(state.currencySettings?.ratePerEur || 1);
-  if (!fCur) {
+  const activeCurrencies = getActiveForeignCurrencies(state.currencySettings);
+  if (activeCurrencies.length === 0) {
     uiState.selectedExpenseCurrency = 'EUR';
     bar.innerHTML = `
       <div class="flex-between">
         <span class="muted-xs">Währung: <strong>EUR (€)</strong></span>
-        <button type="button" class="chip-add-btn xs" data-action="goto-budget-currency">💱 Fremdwährung (z.B. NOK) einstellen</button>
+        <button type="button" class="chip-add-btn xs" data-action="goto-budget-currency">💱 Fremdwährungen (z.B. NOK, SEK) einstellen</button>
       </div>
     `;
+    const amtLabel = document.getElementById('expense-amount-label-cur');
+    if (amtLabel) amtLabel.textContent = '€';
     return;
   }
 
-  const isForeign = uiState.selectedExpenseCurrency === fCur;
+  const activeEntry = activeCurrencies.find(c => c.code === uiState.selectedExpenseCurrency) || null;
+  if (!activeEntry) uiState.selectedExpenseCurrency = 'EUR';
+  const isForeign = Boolean(activeEntry);
+  const fCur = activeEntry ? activeEntry.code : '';
+  const fRate = activeEntry ? activeEntry.ratePerEur : 1;
   const rateDisplay = (uiState.selectedExpenseRate !== '' && uiState.selectedExpenseRate !== undefined)
     ? uiState.selectedExpenseRate
     : String(fRate).replace('.', ',');
+
+  const foreignPillsHtml = activeCurrencies.map(c => {
+    const isSel = uiState.selectedExpenseCurrency === c.code;
+    const flag = getCurrencyFlag(c.code);
+    return `<button type="button" class="select-pill ${isSel ? 'active' : ''}" data-action="select-expense-currency" data-currency="${escapeHtml(c.code)}">${escapeHtml(flag)} ${escapeHtml(c.code)} (1 € = ${formatRate(c.ratePerEur)})</button>`;
+  }).join('');
 
   bar.innerHTML = `
     <div class="flex-between">
       <div class="pill-selector">
         <button type="button" class="select-pill ${!isForeign ? 'active' : ''}" data-action="select-expense-currency" data-currency="EUR">🇪🇺 EUR (€)</button>
-        <button type="button" class="select-pill ${isForeign ? 'active' : ''}" data-action="select-expense-currency" data-currency="${escapeHtml(fCur)}">💱 ${escapeHtml(fCur)} (1 € = ${formatRate(fRate)})</button>
+        ${foreignPillsHtml}
       </div>
-      <button type="button" class="chip-add-btn xs" data-action="goto-budget-currency" title="Reise-Währung & Kurs ändern">⚙️ Kurs</button>
+      <button type="button" class="chip-add-btn xs" data-action="goto-budget-currency" title="Reise-Währungen & Kurse ändern">⚙️ Kurse</button>
     </div>
     ${isForeign ? `
       <div class="flex-row mt-xs" style="align-items:center;">
@@ -11376,8 +11466,11 @@ function renderFormSelectors() {
 
 function selectExpenseCurrency(cur) {
   uiState.selectedExpenseCurrency = cur || 'EUR';
-  if (cur !== 'EUR' && state.currencySettings?.foreignCurrency === cur) {
-    uiState.selectedExpenseRate = String(state.currencySettings.ratePerEur || 1).replace('.', ',');
+  const rate = getForeignCurrencyRate(cur, state.currencySettings);
+  if (cur !== 'EUR' && rate > 0) {
+    uiState.selectedExpenseRate = String(rate).replace('.', ',');
+  } else {
+    uiState.selectedExpenseRate = '';
   }
   renderCurrencyBar();
   updateSplitHintLive();
@@ -12188,8 +12281,9 @@ function parseReceiptOcrText(rawText, currentState = state) {
     currency = 'CHF';
   } else if (/€|\bEUR\b|\bMWST\b|\bUST\b|ZU\s*ZAHLEN|\bSUMME\b/i.test(text)) {
     currency = 'EUR';
-  } else if (/\bKR\b/i.test(text) && currentState?.currencySettings?.foreignCurrency && ['NOK', 'SEK', 'DKK'].includes(currentState.currencySettings.foreignCurrency)) {
-    currency = currentState.currencySettings.foreignCurrency;
+  } else if (/\bKR\b/i.test(text)) {
+    const activeScandi = getActiveForeignCurrencies(currentState?.currencySettings).find(c => ['NOK', 'SEK', 'DKK'].includes(c.code));
+    if (activeScandi) currency = activeScandi.code;
   }
 
   // 2. Datum erkennen
@@ -12510,20 +12604,18 @@ function applyParsedReceiptToForm(parsed, options = {}) {
   const applied = [];
 
   // Währung umschalten, wenn erkannt und passend
-  const tripForeign = state.currencySettings?.foreignCurrency || '';
+  const activeCurs = getActiveForeignCurrencies(state.currencySettings);
   if (parsed.currency && parsed.currency !== 'EUR') {
-    if (tripForeign === parsed.currency) {
-      uiState.selectedExpenseCurrency = parsed.currency;
-      applied.push(parsed.currency);
-    } else if (!tripForeign && parsed.currency) {
+    const activeMatch = activeCurs.find(c => c.code === parsed.currency);
+    if (activeMatch) {
+      uiState.selectedExpenseCurrency = activeMatch.code;
+      uiState.selectedExpenseRate = String(activeMatch.ratePerEur).replace('.', ',');
+      applied.push(activeMatch.code);
+    } else if (activeCurs.length === 0) {
       const preset = CURRENCY_PRESETS.find(p => p.code === parsed.currency);
       if (preset) {
         const effRate = getEffectivePresetRate(preset);
-        state.currencySettings = {
-          ...(state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS)),
-          foreignCurrency: preset.code,
-          ratePerEur: effRate
-        };
+        state.currencySettings = buildCurrencySettingsWithList(state.currencySettings, [{ code: preset.code, ratePerEur: effRate }]);
         uiState.selectedExpenseCurrency = preset.code;
         uiState.selectedExpenseRate = String(effRate).replace('.', ',');
         applied.push(preset.code);
@@ -13411,9 +13503,10 @@ function editExpense(id, switchToEnterTab) {
   if (!exp) return;
   const info = getExpenseSplitInfo(exp);
   document.getElementById('edit-expense-id').value = exp.id;
-  if (exp.originalCurrency && exp.originalCurrency === state.currencySettings?.foreignCurrency && Number.isFinite(Number(exp.originalAmount))) {
+  const activeEditRate = exp.originalCurrency ? getForeignCurrencyRate(exp.originalCurrency, state.currencySettings) : 0;
+  if (exp.originalCurrency && activeEditRate > 0 && Number.isFinite(Number(exp.originalAmount))) {
     uiState.selectedExpenseCurrency = exp.originalCurrency;
-    uiState.selectedExpenseRate = String(exp.exchangeRate || state.currencySettings.ratePerEur || 1).replace('.', ',');
+    uiState.selectedExpenseRate = String(exp.exchangeRate || activeEditRate || 1).replace('.', ',');
     document.getElementById('expense-amount').value = Number(exp.originalAmount).toFixed(2).replace('.', ',');
   } else {
     uiState.selectedExpenseCurrency = 'EUR';
@@ -13471,8 +13564,11 @@ function resetExpenseForm() {
   uiState.activeReceiptOcrText = '';
   uiState.activeReceiptParsed = null;
   uiState.activeReceiptInboxItemId = '';
-  if (state.currencySettings?.foreignCurrency) {
-    uiState.selectedExpenseRate = String(state.currencySettings.ratePerEur || 1).replace('.', ',');
+  const resetCurRate = getForeignCurrencyRate(uiState.selectedExpenseCurrency, state.currencySettings);
+  if (uiState.selectedExpenseCurrency !== 'EUR' && resetCurRate > 0) {
+    uiState.selectedExpenseRate = String(resetCurRate).replace('.', ',');
+  } else {
+    uiState.selectedExpenseRate = '';
   }
 
   const titleEl = document.getElementById('form-card-title');
@@ -15207,11 +15303,10 @@ function renderParticipantOpenCautionsChipHtml(name, targetState = state) {
 function renderCautionCurrencyBar() {
   const barEl = document.getElementById('caution-currency-bar');
   const labelEl = document.getElementById('caution-amount-label');
-  const cs = state.currencySettings || DEFAULT_CURRENCY_SETTINGS;
-  const fc = cs.foreignCurrency;
+  const activeCurrencies = getActiveForeignCurrencies(state.currencySettings);
 
   if (!barEl) return;
-  if (!fc || !cs.ratePerEur || cs.ratePerEur <= 0) {
+  if (activeCurrencies.length === 0) {
     uiState.selectedCautionCurrency = 'EUR';
     barEl.classList.add('hidden');
     barEl.innerHTML = '';
@@ -15220,19 +15315,23 @@ function renderCautionCurrencyBar() {
     return;
   }
 
-  const isForeign = uiState.selectedCautionCurrency === fc;
-  const preset = (typeof CURRENCY_PRESETS !== 'undefined' ? CURRENCY_PRESETS : []).find(p => p.code === fc);
-  const icon = preset && preset.flag ? preset.flag : '💱';
+  const activeEntry = activeCurrencies.find(c => c.code === uiState.selectedCautionCurrency) || null;
+  if (!activeEntry) uiState.selectedCautionCurrency = 'EUR';
+  const isForeign = Boolean(activeEntry);
   barEl.classList.remove('hidden');
   barEl.innerHTML = `
     <label class="field-label">Währung</label>
     <div class="pill-selector">
       <button type="button" class="select-pill ${!isForeign ? 'active' : ''}" data-action="select-caution-currency" data-currency="EUR">💶 Euro (€)</button>
-      <button type="button" class="select-pill ${isForeign ? 'active' : ''}" data-action="select-caution-currency" data-currency="${escapeHtml(fc)}">${escapeHtml(icon)} ${escapeHtml(fc)} (1 € = ${formatRate(cs.ratePerEur)} ${escapeHtml(fc)})</button>
+      ${activeCurrencies.map(c => {
+        const icon = getCurrencyFlag(c.code);
+        const sel = uiState.selectedCautionCurrency === c.code;
+        return `<button type="button" class="select-pill ${sel ? 'active' : ''}" data-action="select-caution-currency" data-currency="${escapeHtml(c.code)}">${escapeHtml(icon)} ${escapeHtml(c.code)} (1 € = ${formatRate(c.ratePerEur)} ${escapeHtml(c.code)})</button>`;
+      }).join('')}
     </div>
   `;
   if (labelEl) {
-    labelEl.textContent = isForeign ? `Kautionsbetrag (${fc}) *` : 'Kautionsbetrag (€) *';
+    labelEl.textContent = isForeign ? `Kautionsbetrag (${activeEntry.code}) *` : 'Kautionsbetrag (€) *';
   }
   updateCautionCurrencyPreview();
 }
@@ -15241,9 +15340,9 @@ function updateCautionCurrencyPreview() {
   const prevEl = document.getElementById('caution-currency-preview');
   const inp = document.getElementById('caution-amount');
   if (!prevEl || !inp) return;
-  const cs = state.currencySettings || DEFAULT_CURRENCY_SETTINGS;
-  const fc = cs.foreignCurrency;
-  if (!fc || uiState.selectedCautionCurrency !== fc || !cs.ratePerEur || cs.ratePerEur <= 0) {
+  const fc = uiState.selectedCautionCurrency || 'EUR';
+  const fRate = getForeignCurrencyRate(fc, state.currencySettings);
+  if (fc === 'EUR' || !fRate || fRate <= 0) {
     prevEl.classList.add('hidden');
     prevEl.textContent = '';
     return;
@@ -15254,9 +15353,9 @@ function updateCautionCurrencyPreview() {
     prevEl.textContent = '';
     return;
   }
-  const eur = Math.round((val / cs.ratePerEur) * 100) / 100;
+  const eur = Math.round((val / fRate) * 100) / 100;
   prevEl.classList.remove('hidden');
-  prevEl.textContent = `≈ ${formatCurrency(eur)} (bei 1 € = ${formatRate(cs.ratePerEur)} ${fc})`;
+  prevEl.textContent = `≈ ${formatCurrency(eur)} (bei 1 € = ${formatRate(fRate)} ${fc})`;
 }
 
 function renderCautionsView() {
@@ -15491,11 +15590,11 @@ function handleCautionSubmit(e, onUpdated) {
     return;
   }
 
-  const cs = state.currencySettings || DEFAULT_CURRENCY_SETTINGS;
-  const fc = cs.foreignCurrency;
-  const isForeign = Boolean(fc && uiState.selectedCautionCurrency === fc && cs.ratePerEur > 0);
+  const fc = uiState.selectedCautionCurrency || 'EUR';
+  const fRate = getForeignCurrencyRate(fc, state.currencySettings);
+  const isForeign = Boolean(fc !== 'EUR' && fRate > 0);
   const eurAmount = isForeign
-    ? Math.round((rawAmt / cs.ratePerEur) * 100) / 100
+    ? Math.round((rawAmt / fRate) * 100) / 100
     : Math.round(rawAmt * 100) / 100;
   if (eurAmount < 0.01) {
     showToast('Der umgerechnete EUR-Betrag ist zu klein!');
@@ -15533,7 +15632,7 @@ function handleCautionSubmit(e, onUpdated) {
   if (isForeign) {
     basePayload.originalCurrency = fc;
     basePayload.originalAmount = Math.round(rawAmt * 100) / 100;
-    basePayload.exchangeRate = Math.round(cs.ratePerEur * 10000) / 10000;
+    basePayload.exchangeRate = Math.round(fRate * 10000) / 10000;
   }
 
   if (editId) {
@@ -15612,8 +15711,8 @@ function editCaution(id, switchToCautionsTab) {
   document.getElementById('caution-date').value = c.date || getTodayISO();
   document.getElementById('caution-note').value = c.note || '';
 
-  const cs = state.currencySettings || DEFAULT_CURRENCY_SETTINGS;
-  if (c.originalCurrency && c.originalCurrency === cs.foreignCurrency && Number.isFinite(Number(c.originalAmount))) {
+  const activeEditCautionRate = c.originalCurrency ? getForeignCurrencyRate(c.originalCurrency, state.currencySettings) : 0;
+  if (c.originalCurrency && activeEditCautionRate > 0 && Number.isFinite(Number(c.originalAmount))) {
     uiState.selectedCautionCurrency = c.originalCurrency;
     document.getElementById('caution-amount').value = Number(c.originalAmount).toFixed(2).replace('.', ',');
   } else {
@@ -17321,19 +17420,41 @@ function renderBudgetAndCurrencyView(settlement) {
     </div>
   ` : '';
 
+  const activeCurrencies = getActiveForeignCurrencies(cur);
+  const activeCodeSet = new Set(activeCurrencies.map(c => c.code));
+
   const presetPillsHtml = CURRENCY_PRESETS.map(p => {
-    const active = cur.foreignCurrency === p.code;
-    const effRate = getEffectivePresetRate(p);
+    const active = activeCodeSet.has(p.code);
+    const activeEntry = activeCurrencies.find(c => c.code === p.code);
+    const effRate = activeEntry ? activeEntry.ratePerEur : getEffectivePresetRate(p);
     return `
-      <button type="button" class="select-pill ${active ? 'active' : ''}" data-action="apply-currency-preset" data-code="${p.code}" data-rate="${effRate}">
-        ${p.flag} ${p.code} (${formatRate(effRate)})
+      <button type="button" class="select-pill ${active ? 'active' : ''}" data-action="apply-currency-preset" data-code="${p.code}" data-rate="${effRate}" title="${active ? 'Klicken zum Deaktivieren' : 'Klicken zum Aktivieren'}">
+        ${active ? '✓ ' : ''}${p.flag} ${p.code} (${formatRate(effRate)})
       </button>
     `;
   }).join('') + `
-    <button type="button" class="select-pill ${!cur.foreignCurrency ? 'active' : ''}" data-action="disable-foreign-currency">
+    <button type="button" class="select-pill ${activeCurrencies.length === 0 ? 'active' : ''}" data-action="disable-foreign-currency">
       🇪🇺 Nur EUR
     </button>
   `;
+
+  const activeCurrenciesRowsHtml = activeCurrencies.length > 0 ? `
+    <div class="mb-sm">
+      <div class="field-label mb-xs">Aktive Fremdwährungen dieser Reise (${activeCurrencies.length})</div>
+      <div class="split-values-grid">
+        ${activeCurrencies.map(c => `
+          <div class="split-value-row">
+            <label class="fw-bold" style="font-size:12.5px;">${escapeHtml(getCurrencyFlag(c.code))} ${escapeHtml(c.code)}</label>
+            <div class="flex-row" style="flex-wrap:nowrap; gap:6px;">
+              <span class="muted-xs nowrap">1 € =</span>
+              <input type="text" inputmode="decimal" class="input-field input-compact split-value-input active-currency-rate-input" data-currency-code="${escapeHtml(c.code)}" value="${escapeHtml(String(c.ratePerEur).replace('.', ','))}" style="width:90px;">
+              <button type="button" class="chip-add-btn xs" data-action="remove-foreign-currency" data-code="${escapeHtml(c.code)}" title="${escapeHtml(c.code)} deaktivieren" style="color:var(--danger);">✕</button>
+            </div>
+          </div>
+        `).join('')}
+      </div>
+    </div>
+  ` : '';
 
   const rateUpdatedLabel = cur.lastUpdatedDate
     ? `✅ Live-Kurse aktualisiert (${escapeHtml(cur.rateSource || 'EZB')} · Stand: ${escapeHtml(formatDateDE(cur.lastUpdatedDate) || cur.lastUpdatedDate)})`
@@ -17394,28 +17515,29 @@ function renderBudgetAndCurrencyView(settlement) {
 
     <form class="panel-box" id="currency-settings-card" data-submit="save-currency-settings">
       <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap;">
-        <div class="section-label" style="margin-bottom:0;">💱 Reise-Fremdwährung &amp; Umrechnungskurs</div>
+        <div class="section-label" style="margin-bottom:0;">💱 Reise-Fremdwährungen &amp; Umrechnungskurse</div>
         <button type="button" class="btn btn-secondary btn-sm" id="fetch-live-rates-btn" data-action="fetch-live-rates" ${uiState.fetchingRates ? 'disabled' : ''}>
           ${uiState.fetchingRates ? '⏳ Lade Kurse …' : '🔄 Live-Kurse laden'}
         </button>
       </div>
       <p class="muted-xs mb-xs" style="margin-top:0;">
-        Aktiviere eine Fremdwährung für diese Reise (z. B. NOK für Norwegen). Beim Erfassen von Ausgaben kannst du dann direkt in der Fremdwährung eingeben – die App rechnet automatisch in Euro um. Bereits gebuchte Ausgaben behalten ihren ursprünglichen Kurs.
+        Aktiviere eine oder mehrere Fremdwährungen für diese Reise (z. B. NOK, SEK und DKK für die Anreise nach Norwegen). Alle aktiven Währungen stehen bei Ausgaben im ReiseCockpit und im ReiseClient zur Auswahl. Bereits gebuchte Ausgaben behalten ihren ursprünglichen Kurs.
       </p>
       <div class="muted-xs mb-sm" id="currency-rate-status">${uiState.fetchingRates ? '⏳ Rufe aktuelle Wechselkurse aus dem Internet ab …' : rateUpdatedLabel}</div>
       <div class="pill-selector mb-sm">${presetPillsHtml}</div>
+      ${activeCurrenciesRowsHtml}
       <div class="form-grid">
         <div class="form-group">
-          <label class="field-label" for="currency-code-input">Währungscode (3 Buchstaben, leer = nur EUR)</label>
-          <input type="text" id="currency-code-input" class="input-field input-compact" maxlength="5" value="${escapeHtml(cur.foreignCurrency || '')}" placeholder="z.B. NOK, SEK, DKK, CHF">
+          <label class="field-label" for="currency-code-input">Weitere Währung hinzufügen (3 Buchstaben, optional)</label>
+          <input type="text" id="currency-code-input" class="input-field input-compact" maxlength="5" value="" placeholder="z.B. ISK, CAD, JPY">
         </div>
         <div class="form-group">
           <label class="field-label" for="currency-rate-input">Wechselkurs: 1,00 € entspricht …</label>
-          <input type="text" inputmode="decimal" id="currency-rate-input" class="input-field input-compact" value="${cur.foreignCurrency ? String(cur.ratePerEur).replace('.', ',') : ''}" placeholder="z.B. 11,50">
+          <input type="text" inputmode="decimal" id="currency-rate-input" class="input-field input-compact" value="" placeholder="z.B. 149,50">
         </div>
       </div>
       <div class="flex-end mt-sm">
-        <button type="submit" class="btn btn-primary btn-md">💾 Währung &amp; Kurs speichern</button>
+        <button type="submit" class="btn btn-primary btn-md">💾 Währungen &amp; Kurse speichern</button>
       </div>
     </form>
   `;
@@ -17543,9 +17665,10 @@ async function handleFetchLiveExchangeRates(onUpdated, options = {}) {
       if (result.rates[p.code]) nextCached[p.code] = result.rates[p.code];
     });
 
+    const activeList = getActiveForeignCurrencies(cur);
     const typedCode = options.forExpenseBar
-      ? (cur.foreignCurrency || '')
-      : ((document.getElementById('currency-code-input')?.value || cur.foreignCurrency || '')
+      ? ((uiState.selectedExpenseCurrency && uiState.selectedExpenseCurrency !== 'EUR') ? uiState.selectedExpenseCurrency : (activeList[0]?.code || ''))
+      : ((document.getElementById('currency-code-input')?.value || '')
           .trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5));
 
     if (typedCode && typedCode !== 'EUR' && result.rates[typedCode]) {
@@ -17554,37 +17677,43 @@ async function handleFetchLiveExchangeRates(onUpdated, options = {}) {
 
     pushUndoSnapshot('Live-Wechselkurse laden');
 
-    let updatedActiveCode = '';
-    let updatedActiveRate = 0;
-
-    if (typedCode && typedCode !== 'EUR' && result.rates[typedCode]) {
-      updatedActiveCode = typedCode;
-      updatedActiveRate = result.rates[typedCode];
-      state.currencySettings = {
-        ...cur,
-        foreignCurrency: typedCode,
-        ratePerEur: updatedActiveRate,
-        lastUpdatedDate: result.date,
-        rateSource: result.source,
-        cachedRates: nextCached
-      };
-      if (uiState.selectedExpenseCurrency === typedCode || options.forExpenseBar) {
-        uiState.selectedExpenseCurrency = typedCode;
-        uiState.selectedExpenseRate = String(updatedActiveRate).replace('.', ',');
+    const updatedSummary = [];
+    const nextList = activeList.map(c => {
+      if (result.rates[c.code]) {
+        const nr = result.rates[c.code];
+        nextCached[c.code] = nr;
+        updatedSummary.push(`${c.code} ${formatRate(nr)}`);
+        return { code: c.code, ratePerEur: nr };
       }
-    } else {
-      state.currencySettings = {
-        ...cur,
-        lastUpdatedDate: result.date,
-        rateSource: result.source,
-        cachedRates: nextCached
-      };
+      return c;
+    });
+
+    if (!options.forExpenseBar && typedCode && typedCode !== 'EUR' && result.rates[typedCode] && !nextList.some(c => c.code === typedCode)) {
+      const nr = result.rates[typedCode];
+      nextList.push({ code: typedCode, ratePerEur: nr });
+      updatedSummary.push(`${typedCode} ${formatRate(nr)}`);
+    }
+
+    state.currencySettings = {
+      ...buildCurrencySettingsWithList(cur, nextList),
+      lastUpdatedDate: result.date,
+      rateSource: result.source,
+      cachedRates: nextCached
+    };
+
+    const focusedCode = (uiState.selectedExpenseCurrency && uiState.selectedExpenseCurrency !== 'EUR')
+      ? uiState.selectedExpenseCurrency
+      : (options.forExpenseBar ? (nextList[0]?.code || '') : '');
+    const focusedRate = focusedCode ? getForeignCurrencyRate(focusedCode, state.currencySettings) : 0;
+    if (focusedCode && focusedRate > 0) {
+      uiState.selectedExpenseCurrency = focusedCode;
+      uiState.selectedExpenseRate = String(focusedRate).replace('.', ',');
     }
 
     const dateLabel = formatDateDE(result.date) || result.date;
     logActivity(
-      updatedActiveCode
-        ? `Live-Kurs geladen (${result.source} · ${dateLabel}): 1 € = ${formatRate(updatedActiveRate)} ${updatedActiveCode}`
+      updatedSummary.length > 0
+        ? `Live-Kurse geladen (${result.source} · ${dateLabel}): ${updatedSummary.join(', ')}`
         : `Live-Wechselkurse aktualisiert (${result.source} · ${dateLabel})`,
       '💱'
     );
@@ -17597,8 +17726,10 @@ async function handleFetchLiveExchangeRates(onUpdated, options = {}) {
       updateSplitHintLive();
     }
 
-    if (updatedActiveCode) {
-      showToast(`💱 Live-Kurs geladen: 1 € = ${formatRate(updatedActiveRate)} ${updatedActiveCode} (${result.source} · ${dateLabel})`, { undoable: true });
+    if (options.forExpenseBar && focusedCode && focusedRate > 0) {
+      showToast(`💱 Live-Kurs geladen: 1 € = ${formatRate(focusedRate)} ${focusedCode} (${result.source} · ${dateLabel})`, { undoable: true });
+    } else if (updatedSummary.length > 0) {
+      showToast(`💱 Live-Kurse aktualisiert: ${updatedSummary.join(' · ')} (${result.source} · ${dateLabel})`, { undoable: true });
     } else if (typedCode && typedCode !== 'EUR' && !result.rates[typedCode]) {
       showToast(`⚠️ Währung „${typedCode}“ wurde nicht gefunden – Preset-Kurse wurden aktualisiert (${result.source}).`);
     } else {
@@ -17617,67 +17748,120 @@ async function handleFetchLiveExchangeRates(onUpdated, options = {}) {
 }
 
 function applyCurrencyPreset(code, rate, onUpdated) {
-  pushUndoSnapshot(`Währung ${code} aktivieren`);
+  const up = String(code || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+  if (!up || up === 'EUR') return;
   const prev = state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS);
-  state.currencySettings = {
-    ...prev,
-    foreignCurrency: String(code || '').toUpperCase(),
-    ratePerEur: Number(rate || 1)
-  };
-  uiState.selectedExpenseCurrency = state.currencySettings.foreignCurrency;
-  uiState.selectedExpenseRate = String(state.currencySettings.ratePerEur).replace('.', ',');
-  logActivity(`Fremdwährung aktiviert: ${state.currencySettings.foreignCurrency} (1 € = ${formatRate(state.currencySettings.ratePerEur)})`, '💱');
+  const currentList = getActiveForeignCurrencies(prev);
+  const exists = currentList.some(c => c.code === up);
+
+  if (exists) {
+    removeForeignCurrency(up, onUpdated);
+    return;
+  }
+
+  const numRate = (Number.isFinite(Number(rate)) && Number(rate) > 0) ? Math.round(Number(rate) * 10000) / 10000 : 1;
+  pushUndoSnapshot(`Währung ${up} aktivieren`);
+  const nextList = [...currentList, { code: up, ratePerEur: numRate }];
+  state.currencySettings = buildCurrencySettingsWithList(prev, nextList);
+  uiState.selectedExpenseCurrency = up;
+  uiState.selectedExpenseRate = String(numRate).replace('.', ',');
+  logActivity(`Fremdwährung aktiviert: ${up} (1 € = ${formatRate(numRate)})`, '💱');
   sanitizeState();
   saveState();
   onUpdated();
-  showToast(`💱 ${state.currencySettings.foreignCurrency} (1 € = ${formatRate(state.currencySettings.ratePerEur)}) aktiviert ✓`, { undoable: true });
+  showToast(`💱 ${up} (1 € = ${formatRate(numRate)}) aktiviert ✓`, { undoable: true });
+}
+
+function removeForeignCurrency(code, onUpdated) {
+  const up = String(code || '').trim().toUpperCase();
+  const prev = state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS);
+  const currentList = getActiveForeignCurrencies(prev);
+  if (!currentList.some(c => c.code === up)) return;
+
+  pushUndoSnapshot(`Währung ${up} deaktivieren`);
+  const nextList = currentList.filter(c => c.code !== up);
+  state.currencySettings = buildCurrencySettingsWithList(prev, nextList);
+  if (uiState.selectedExpenseCurrency === up) {
+    uiState.selectedExpenseCurrency = 'EUR';
+    uiState.selectedExpenseRate = '';
+  }
+  if (uiState.selectedCautionCurrency === up) {
+    uiState.selectedCautionCurrency = 'EUR';
+  }
+  logActivity(`Fremdwährung deaktiviert: ${up}`, '💱');
+  sanitizeState();
+  saveState();
+  onUpdated();
+  showToast(`💱 ${up} deaktiviert`, { undoable: true });
 }
 
 function disableForeignCurrency(onUpdated) {
-  pushUndoSnapshot('Fremdwährung deaktivieren');
+  pushUndoSnapshot('Fremdwährungen deaktivieren');
   const prev = state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS);
-  state.currencySettings = {
-    ...prev,
-    foreignCurrency: '',
-    ratePerEur: 1
-  };
+  state.currencySettings = buildCurrencySettingsWithList(prev, []);
   uiState.selectedExpenseCurrency = 'EUR';
   uiState.selectedExpenseRate = '';
-  logActivity('Fremdwährung deaktiviert (nur EUR)', '💱');
+  uiState.selectedCautionCurrency = 'EUR';
+  logActivity('Alle Fremdwährungen deaktiviert (nur EUR)', '💱');
   sanitizeState();
   saveState();
   onUpdated();
-  showToast('🇪🇺 Fremdwährung deaktiviert (nur EUR)', { undoable: true });
+  showToast('🇪🇺 Fremdwährungen deaktiviert (nur EUR)', { undoable: true });
 }
 
 function handleSaveCurrencySettings(e, onUpdated) {
   e.preventDefault();
-  const code = (document.getElementById('currency-code-input')?.value || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
-  const rate = parseGermanAmount(document.getElementById('currency-rate-input')?.value || '');
-
-  if (!code || code === 'EUR') {
-    disableForeignCurrency(onUpdated);
-    return;
-  }
-  if (Number.isNaN(rate) || rate <= 0) {
-    showToast('Bitte einen gültigen Wechselkurs > 0 eingeben (z. B. 11,50)!');
-    return;
-  }
-
-  pushUndoSnapshot(`Währung ${code} speichern`);
   const prev = state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS);
-  state.currencySettings = {
-    ...prev,
-    foreignCurrency: code,
-    ratePerEur: Math.round(rate * 10000) / 10000
-  };
-  uiState.selectedExpenseCurrency = code;
-  uiState.selectedExpenseRate = String(state.currencySettings.ratePerEur).replace('.', ',');
-  logActivity(`Fremdwährung gespeichert: ${code} (1 € = ${formatRate(state.currencySettings.ratePerEur)})`, '💱');
+  const updatedList = [];
+
+  // 1. Bestehende aktive Währungen mit ggf. geänderten Kursen übernehmen
+  const rateInputs = document.querySelectorAll('.active-currency-rate-input');
+  for (const inp of rateInputs) {
+    const cCode = String(inp.dataset.currencyCode || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+    const cRate = parseGermanAmount(inp.value || '');
+    if (!cCode || cCode === 'EUR') continue;
+    if (Number.isNaN(cRate) || cRate <= 0) {
+      showToast(`Bitte für ${cCode} einen gültigen Wechselkurs > 0 eingeben!`);
+      return;
+    }
+    updatedList.push({ code: cCode, ratePerEur: Math.round(cRate * 10000) / 10000 });
+  }
+
+  // 2. Optional neu eingetragene eigene Währung hinzufügen / aktualisieren
+  const newCode = (document.getElementById('currency-code-input')?.value || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+  const rawNewRate = (document.getElementById('currency-rate-input')?.value || '').trim();
+  if (newCode && newCode !== 'EUR') {
+    const parsedNewRate = parseGermanAmount(rawNewRate);
+    const fallbackCached = Number(prev.cachedRates?.[newCode] || 0);
+    const presetObj = CURRENCY_PRESETS.find(p => p.code === newCode);
+    const effRate = (!Number.isNaN(parsedNewRate) && parsedNewRate > 0)
+      ? Math.round(parsedNewRate * 10000) / 10000
+      : (fallbackCached > 0 ? fallbackCached : (presetObj ? presetObj.ratePerEur : NaN));
+    if (Number.isNaN(effRate) || effRate <= 0) {
+      showToast(`Bitte für ${newCode} einen gültigen Wechselkurs > 0 eingeben (oder zuerst „Live-Kurse laden“)!`);
+      return;
+    }
+    const existingIdx = updatedList.findIndex(c => c.code === newCode);
+    if (existingIdx !== -1) updatedList[existingIdx].ratePerEur = effRate;
+    else updatedList.push({ code: newCode, ratePerEur: effRate });
+  }
+
+  pushUndoSnapshot('Währungen & Kurse speichern');
+  state.currencySettings = buildCurrencySettingsWithList(prev, updatedList);
+  if (newCode && newCode !== 'EUR') {
+    uiState.selectedExpenseCurrency = newCode;
+    uiState.selectedExpenseRate = String(getForeignCurrencyRate(newCode, state.currencySettings)).replace('.', ',');
+  } else if (uiState.selectedExpenseCurrency !== 'EUR') {
+    const selRate = getForeignCurrencyRate(uiState.selectedExpenseCurrency, state.currencySettings);
+    if (selRate > 0) uiState.selectedExpenseRate = String(selRate).replace('.', ',');
+    else { uiState.selectedExpenseCurrency = 'EUR'; uiState.selectedExpenseRate = ''; }
+  }
+  const summary = updatedList.map(c => `${c.code} (${formatRate(c.ratePerEur)})`).join(', ') || 'nur EUR';
+  logActivity(`Fremdwährungen gespeichert: ${summary}`, '💱');
   sanitizeState();
   saveState();
   onUpdated();
-  showToast(`💱 ${code} (1 € = ${formatRate(state.currencySettings.ratePerEur)}) gespeichert ✓`, { undoable: true });
+  showToast(`💱 Gespeichert: ${summary} ✓`, { undoable: true });
 }
 
 // =====================================================================
@@ -30095,6 +30279,9 @@ function bindEvents() {
       case 'apply-currency-preset':
         applyCurrencyPreset(d.code, Number(d.rate), renderApp);
         break;
+      case 'remove-foreign-currency':
+        removeForeignCurrency(d.code, renderApp);
+        break;
       case 'disable-foreign-currency':
         disableForeignCurrency(renderApp);
         break;
@@ -31391,17 +31578,9 @@ function handleSaveOnboarding(e) {
   if (chosenCode && chosenCode !== 'EUR') {
     const preset = CURRENCY_PRESETS.find(p => p.code === chosenCode);
     const rate = preset ? preset.ratePerEur : 1;
-    state.currencySettings = {
-      ...(state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS)),
-      foreignCurrency: chosenCode,
-      ratePerEur: rate
-    };
+    state.currencySettings = buildCurrencySettingsWithList(state.currencySettings, [{ code: chosenCode, ratePerEur: rate }]);
   } else {
-    state.currencySettings = {
-      ...(state.currencySettings || clone(DEFAULT_CURRENCY_SETTINGS)),
-      foreignCurrency: '',
-      ratePerEur: 1
-    };
+    state.currencySettings = buildCurrencySettingsWithList(state.currencySettings, []);
   }
 
   uiState.isFirstLaunch = false;
