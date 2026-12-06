@@ -2565,8 +2565,8 @@
     }
   }
 
-  // --- Belegfoto komprimieren (max 1280px JPEG wie ReiseCockpit) ---
-  function compressImageFile(file) {
+  // --- Belegfoto komprimieren (1280px JPEG für Speicher; bis 2200px für hochauflösende OCR) ---
+  function compressImageFile(file, maxDim = 1280, quality = 0.78) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();
       reader.onerror = () => reject(new Error('Foto konnte nicht gelesen werden.'));
@@ -2574,7 +2574,6 @@
         const img = new Image();
         img.onerror = () => reject(new Error('Ungültiges Bildformat.'));
         img.onload = () => {
-          const maxDim = 1280;
           let w = img.width, h = img.height;
           if (w > maxDim || h > maxDim) {
             if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
@@ -2587,7 +2586,7 @@
           ctx.fillStyle = '#ffffff';
           ctx.fillRect(0, 0, w, h);
           ctx.drawImage(img, 0, 0, w, h);
-          const dataUrl = canvas.toDataURL('image/jpeg', 0.78);
+          const dataUrl = canvas.toDataURL('image/jpeg', quality);
           resolve({ dataUrl, fileName: (file.name || 'Beleg.jpg').replace(/\.[^.]+$/, '') + '.jpg', sizeBytes: dataUrl.length });
         };
         img.src = reader.result;
@@ -2938,17 +2937,24 @@
       }
     }
 
-    // 3. Rechnungsbetrag per 4-Stufen-Methode erkennen
-    const amountRegex = /(?<=^|[\s€$£(=:])((?:[1-9]\d{0,2}(?:\.\d{3})+,\d{2})|(?:[1-9]\d{0,2}(?:,\d{3})+\.\d{2})|(?:(?:0|[1-9]\d{0,5})[.,]\d{2})|(?:[1-9]\d{0,5}[.,]-))(?=$|[\s€$£)*;]|(?:EUR|eur|NOK|nok|NKR|nkr|SEK|sek|DKK|dkk|CHF|chf|SFR|sfr|KR|kr|Kr|[A-C])(?:\s|$))/g;
-    const currencyIntRegex = /(?:(?:€|\bEUR|\bNOK|\bNKR|\bSEK|\bDKK|\bCHF|\bSFR)\s*([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d{0,5})(?![\d.,])|(?<=^|[\s(=:])([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d{0,5})\s*(?:€|\bEUR\b|\bNOK\b|\bNKR\b|\bSEK\b|\bDKK\b|\bCHF\b|\bSFR\b|\bKR\.?\b))/gi;
-    const nonAmountMetaLineRe = /(?:ORG\.?\s*NR|UST-?ID|UID\b|STEUER-?NR|ST\.?\s*-?NR|\bTEL\.?\b|\bTLF\.?\b|\bFAX\b|\bIBAN\b|\bBIC\b|\bBLZ\b|\bKTO\b|\bBELEG-?NR|\bBON-?NR|\bTRANS(?:AKTION)?-?NR|\bTRACE-?NR|\bTERMINAL-?ID|\bVU-?NR|\bKARTEN-?NR|\bTSE\b|\bSIGNATUR\b|\bPRÜFWERT\b|\bSERIEN-?NR|WWW\.|HTTPS?:\/\/)/i;
-    const currencyOrTotalLineRe = /(€|\bEUR\b|\bNOK\b|\bNKR\b|\bSEK\b|\bDKK\b|\bCHF\b|\bKR\b|ZU\s*ZAHLEN|GESAMT|ENDSUMME|ENDBETRAG|RECHNUNGSBETRAG|ZAHLBETRAG|SUMME|TOTAL|BETALE|BETALA|BETRAG)/i;
+    // 3. Rechnungsbetrag per 4-Stufen-Methode erkennen (mit strengem Anti-Geisterzahlen-Filter)
+    const amountRegex = /(?<=^|[\s€$£(=:])((?:[1-9]\d{0,2}(?:\.\d{3})+,\d{2})|(?:[1-9]\d{0,2}(?:,\d{3})+\.\d{2})|(?:(?:0|[1-9]\d{0,4})[.,]\d{2})|(?:[1-9]\d{0,4}[.,]-))(?=$|[\s€$£)*;]|(?:EUR|eur|NOK|nok|NKR|nkr|SEK|sek|DKK|dkk|CHF|chf|SFR|sfr|KR|kr|Kr|[A-C])(?:\s|$))/g;
+    const currencyIntRegex = /(?:(?:€|\bEUR|\bNOK|\bNKR|\bSEK|\bDKK|\bCHF|\bSFR)\s*([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d{0,4})(?![\d.,])|(?<=^|[\s(=:])([1-9]\d{0,2}(?:\.\d{3})+|[1-9]\d{0,4})\s*(?:€|\bEUR\b|\bNOK\b|\bNKR\b|\bSEK\b|\bDKK\b|\bCHF\b|\bSFR\b|\bKR\.?\b))/gi;
+    const nonAmountMetaLineRe = /(?:ORG\.?\s*NR|UST-?ID|UID\b|STEUER-?NR|ST\.?\s*-?NR|\bTEL\.?\b|\bTLF\.?\b|\bFAX\b|\bIBAN\b|\bBIC\b|\bBLZ\b|\bKTO\b|\bBELEG-?NR|\bBON-?NR|\bTRANS(?:AKTION)?-?NR|\bTRACE-?NR|\bTERMINAL-?ID|\bVU-?NR|\bKARTEN-?NR|\bTSE\b|\bSIGNATUR\b|\bPRÜFWERT\b|\bSERIEN-?NR|\bEAN\b|\bGTIN\b|\bART\.?-?NR|\bPLU\b|\bFILIALE?\b|\bKASSE\b|\bBEDIENER\b|\bKASSIERER\b|\bDATUM\b|\bUHRZEIT\b|\bZEIT\b|\bAUTH\b|\bAID\b|\bPAN\b|\bREF\.?-?NR|\bQUITTUNGS-?NR|\bMANDAT\b|\bKUNDEN-?NR|\bMITGLIED\b|\bBONPUNKTE|\bPUNKTE\b|\bPAYBACK\b|\bTRUMF\b|\bPOSTNR\b|\bPLZ\b|WWW\.|HTTPS?:\/\/)/i;
+    const currencyOrTotalLineRe = /(€|\bEUR\b|\bNOK\b|\bNKR\b|\bSEK\b|\bDKK\b|\bCHF\b|\bKR\b|ZU\s*ZAHLEN|GESAM[T7]|ENDSUMME|ENDBETRAG|RECHNUNGSBETRAG|ZAHLBETRAG|S[UV][MN]M[E3]|SLIMME|T[O0]TAL|BETALE|BETALA|BETRAG)/i;
 
     const extractAmountsFromLine = (line) => {
-      if (nonAmountMetaLineRe.test(line) && !currencyOrTotalLineRe.test(line)) return { decimal: [], fallbackInt: [] };
+      if (nonAmountMetaLineRe.test(line) && !currencyOrTotalLineRe.test(line)) return { decimal: [], fallbackInt: [], hasCurrency: false };
+      // Lange Ziffernfolgen (Barcodes / EAN / Kartennummern / TSE) ohne Summenbezug ignorieren
+      if (/\d{7,}/.test(line.replace(/\s+/g, '')) && !currencyOrTotalLineRe.test(line)) return { decimal: [], fallbackInt: [], hasCurrency: false };
+      const hasCurrency = /(€|\bEUR\b|\bNOK\b|\bNKR\b|\bSEK\b|\bDKK\b|\bCHF\b|\bSFR\b|\bKR\.?\b)/i.test(line);
       const cleaned = line
+        // Datum + dahinter verlesene Uhrzeit (z. B. "06.12.2026 21.54" oder "06.12.26 14,30")
+        .replace(/\b\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\s+\d{1,2}[.,:]\d{2}(?:[.,:]\d{2})?\b/g, ' ')
         .replace(/\b\d{1,2}\.\d{1,2}\.\s*20\d{2}\b/g, ' ')
         .replace(/\b\d{1,4}[./-]\d{1,2}[./-]\d{1,4}\b/g, ' ')
+        // Abgeschnittene Datumsfragmente wie "06.12."
+        .replace(/\b[0-3]?\d\.[01]?\d\.(?=\s|$)/g, ' ')
         .replace(/\b\d{1,2}:\d{2}(?::\d{2})?\b/g, ' ')
         .replace(/\d+[.,]?\d*\s*%/g, ' ')
         .replace(/\b\d+(?:[.,]\d+)?\s*(?:€|eur|nok|kr|sek|dkk|chf)?\s*\/\s*(?:l|ltr|liter|kg|g|stk|h|std|tag|nacht|km)\b/gi, ' ')
@@ -2958,16 +2964,16 @@
       let match;
       while ((match = amountRegex.exec(cleaned)) !== null) {
         const val = parseReceiptAmountToken(match[1]);
-        if (!Number.isNaN(val) && val > 0) decimal.push(val);
+        if (!Number.isNaN(val) && val > 0 && val < 100000) decimal.push(val);
       }
       const fallbackInt = [];
       currencyIntRegex.lastIndex = 0;
       while ((match = currencyIntRegex.exec(cleaned)) !== null) {
         const token = match[1] || match[2];
         const val = parseReceiptAmountToken(token);
-        if (!Number.isNaN(val) && val > 0) fallbackInt.push(val);
+        if (!Number.isNaN(val) && val > 0 && val < 100000) fallbackInt.push(val);
       }
-      return { decimal, fallbackInt };
+      return { decimal, fallbackInt, hasCurrency };
     };
 
     const changeLineRe = /\b(RÜCKGELD|RUECKGELD|WECHSELGELD|TILBAKE|KONTANT\s*TILBAKE|RESTGELD|CHANGE)\b/i;
@@ -2976,18 +2982,19 @@
     const taxOrNetLineRe = /\b(MWST|MVA|UST\.?|MOMS|MEHRWERTSTEUER|UMSATZSTEUER|NETTO(?:BETRAG|SUMME)?|STEUER(?:SATZ|BETRAG)?)\b/i;
     const discountLineRe = /\b(RABATT|ERSPARNIS|SPART|SIE\s*SPAREN|DISCOUNT|ABZUG|GUTSCHEIN)\b/i;
     const subTotalLineRe = /\b(ZWISCHENSUMME|SUBTOTAL)\b/i;
-    const explicitTotalLineRe = /\b(ZU\s*ZAHLEN|GESAMTBETRAG|ENDSUMME|ENDBETRAG|RECHNUNGSBETRAG|ZAHLBETRAG|Å\s*BETALE|A\s*BETALE|ATT\s*BETALA)\b/i;
-    const generalTotalLineRe = /\b(GESAMT(?:SUMME)?|SUMME|TOTALT?|BELØP|BELOP|BETALT|EC-?KARTE|GIROCARD|KARTENZAHLUNG|BANKKORT|MASTER\s*CARD|MASTERCARD|VISA|KONTAKTLOSE?\s*ZAHLUNG|BRUTTO(?:BETRAG|SUMME)?)\b/i;
+    const explicitTotalLineRe = /\b(ZU\s*ZAHLEN|GESAM[T7]BETRAG|ENDSUMME|ENDBETRAG|RECHNUNGSBETRAG|ZAHLBETRAG|Å\s*BETALE|A\s*BETALE|ATT\s*BETALA)\b/i;
+    const generalTotalLineRe = /\b(GESAM[T7](?:S[UV][MN]M[E3])?|S[UV][MN]M[E3]|SLIMME|T[O0]TALT?|BELØP|BELOP|BETALT|SUM\s*(?:EUR|NOK|SEK|DKK|CHF|KR|€)|EC-?KARTE|GIROCARD|KARTENZAHLUNG|BANKKORT|MASTER\s*CARD|MASTERCARD|VISA|KONTAKTLOSE?\s*ZAHLUNG|BRUTTO(?:BETRAG|SUMME)?)\b/i;
 
     const rawEntries = lines.map((line, idx) => {
       const extracted = extractAmountsFromLine(line);
-      return { idx, line, decimal: extracted.decimal, fallbackInt: extracted.fallbackInt };
+      return { idx, line, decimal: extracted.decimal, fallbackInt: extracted.fallbackInt, hasCurrency: extracted.hasCurrency };
     });
     const hasAnyDecimal = rawEntries.some(e => e.decimal.length > 0);
     const lineEntries = rawEntries.map(e => ({
       idx: e.idx,
       line: e.line,
       amounts: hasAnyDecimal ? e.decimal : e.fallbackInt,
+      hasCurrency: e.hasCurrency,
       isChange: changeLineRe.test(e.line),
       isTenderedExplicit: tenderedLineRe.test(e.line),
       isCashBar: cashBarLineRe.test(e.line),
@@ -3026,7 +3033,14 @@
       const isStrongTotal = (e.isExplicitTotal || e.isGeneralTotal || (!hasChangeLine && e.isCashBar))
         && !e.isSubTotal && !isTaxOnlyTotal && !e.isChange && !e.isDiscount && !isTendered;
 
-      e.amounts.forEach(v => ensureCand(v));
+      e.amounts.forEach(v => {
+        ensureCand(v);
+        if (e.hasCurrency) addCandScore(v, 10, 'Währungszeile');
+        if (v >= 10000 && !isStrongTotal && !e.hasCurrency) {
+          const c = ensureCand(v);
+          if (c) c.score -= 30;
+        }
+      });
 
       if (e.isChange) {
         e.amounts.forEach(v => {
@@ -3136,13 +3150,20 @@
     const bestCandidate = rankedCandidates[0] || null;
     const amount = bestCandidate ? bestCandidate.val : null;
     let amountReason = '';
+    let amountConfidence = 'low';
     if (bestCandidate) {
       if (bestCandidate.reasons.has('Gegeben − Rückgeld') || bestCandidate.reasons.has('Summe Einzelpositionen') || bestCandidate.reasons.has('Netto + MwSt')) {
         amountReason = 'Rechenprobe bestätigt';
+        amountConfidence = 'high';
       } else if (bestCandidate.reasons.has('Summenzeile')) {
         amountReason = 'Summenzeile';
+        amountConfidence = 'high';
+      } else if (bestCandidate.reasons.has('Währungszeile') && !bestCandidate.penalized) {
+        amountReason = 'Währungszeile';
+        amountConfidence = 'medium';
       } else {
-        amountReason = 'Größter Betrag';
+        amountReason = 'Unsicher – bitte prüfen';
+        amountConfidence = 'low';
       }
     }
     const amountCandidates = rankedCandidates.slice(0, 4).map(c => c.val);
@@ -3175,7 +3196,7 @@
     const noteText = extractReceiptNoteText(lines);
     if (!merchant && noteText) merchant = noteText.split(' · ')[0];
     const categoryId = detectCategoryForMerchant(merchant, text, NORWAY_CATEGORIES, noteText);
-    return { amount, amountCandidates, amountReason, currency, date, merchant, noteText, categoryId };
+    return { amount, amountCandidates, amountReason, amountConfidence, currency, date, merchant, noteText, categoryId };
   }
 
   let tesseractScriptPromise = null;
@@ -3215,9 +3236,20 @@
       img.onerror = () => resolve(dataUrl);
       img.onload = () => {
         try {
-          const w = img.naturalWidth || img.width;
-          const h = img.naturalHeight || img.height;
+          let w = img.naturalWidth || img.width;
+          let h = img.naturalHeight || img.height;
           if (!w || !h) { resolve(dataUrl); return; }
+          // Kleine Bilder leicht hochskalieren, sehr große auf 2200px begrenzen
+          const maxDim = 2200;
+          if (w > maxDim || h > maxDim) {
+            if (w >= h) { h = Math.round((h * maxDim) / w); w = maxDim; }
+            else { w = Math.round((w * maxDim) / h); h = maxDim; }
+          } else if (w < 900 && h < 1400) {
+            const scale = Math.min(1.5, 1100 / Math.max(w, 1));
+            w = Math.round(w * scale);
+            h = Math.round(h * scale);
+          }
+
           const canvas = document.createElement('canvas');
           canvas.width = w;
           canvas.height = h;
@@ -3227,15 +3259,55 @@
           ctx.drawImage(img, 0, 0, w, h);
           const imgData = ctx.getImageData(0, 0, w, h);
           const d = imgData.data;
-          const contrast = 1.35;
-          const intercept = 128 * (1 - contrast);
-          for (let i = 0; i < d.length; i += 4) {
-            const gray = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
-            const adj = Math.max(0, Math.min(255, gray * contrast + intercept));
-            d[i] = d[i + 1] = d[i + 2] = adj;
+          const nPx = w * h;
+          const grayBuf = new Uint8Array(nPx);
+          const hist = new Uint32Array(256);
+
+          for (let i = 0, p = 0; i < d.length; i += 4, p++) {
+            const g = Math.round(0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2]);
+            grayBuf[p] = g;
+            hist[g]++;
+          }
+
+          // Adaptive Perzentil-Kontraststreckung (2% bis 98%) gegen Schatten & graues Thermopapier
+          const loTarget = Math.floor(nPx * 0.02);
+          const hiTarget = Math.floor(nPx * 0.98);
+          let acc = 0, lo = 0, hi = 255;
+          for (let v = 0; v < 256; v++) {
+            acc += hist[v];
+            if (acc >= loTarget) { lo = v; break; }
+          }
+          acc = 0;
+          for (let v = 0; v < 256; v++) {
+            acc += hist[v];
+            if (acc >= hiTarget) { hi = v; break; }
+          }
+          const span = Math.max(20, hi - lo);
+          const normBuf = new Uint8Array(nPx);
+          for (let p = 0; p < nPx; p++) {
+            let v = ((grayBuf[p] - lo) * 255) / span;
+            v = (v - 128) * 1.18 + 128;
+            normBuf[p] = v < 0 ? 0 : (v > 255 ? 255 : Math.round(v));
+          }
+
+          // Sanftes Schärfen (3x3 Unsharp-Kernel) für klare Ziffern & Kommas
+          for (let y = 0; y < h; y++) {
+            const row = y * w;
+            for (let x = 0; x < w; x++) {
+              const p = row + x;
+              let val = normBuf[p];
+              if (x > 0 && x < w - 1 && y > 0 && y < h - 1) {
+                const sharp = 5 * normBuf[p] - normBuf[p - 1] - normBuf[p + 1] - normBuf[p - w] - normBuf[p + w];
+                val = Math.round(normBuf[p] * 0.65 + sharp * 0.35);
+                if (val < 0) val = 0;
+                else if (val > 255) val = 255;
+              }
+              const i = p * 4;
+              d[i] = d[i + 1] = d[i + 2] = val;
+            }
           }
           ctx.putImageData(imgData, 0, 0);
-          resolve(canvas.toDataURL('image/jpeg', 0.85));
+          resolve(canvas.toDataURL('image/png'));
         } catch (_) {
           resolve(dataUrl);
         }
@@ -3262,9 +3334,48 @@
           }
         }
       });
+      try {
+        await worker.setParameters({
+          tessedit_pageseg_mode: '6',
+          preserve_interword_spaces: '1'
+        });
+      } catch (_) {}
       return worker;
     })().catch((err) => { browserOcrWorkerPromise = null; throw err; });
     return browserOcrWorkerPromise;
+  }
+
+  function filterOcrResultByConfidence(res) {
+    const lines = res?.data?.lines;
+    if (!Array.isArray(lines) || lines.length === 0) {
+      return String(res?.data?.text || '').trim();
+    }
+    const cleanLines = [];
+    for (const line of lines) {
+      if (!line) continue;
+      const lineConf = Number(line.confidence);
+      if (Number.isFinite(lineConf) && lineConf < 38) continue;
+      if (Array.isArray(line.words) && line.words.length > 0) {
+        const kept = [];
+        for (const w of line.words) {
+          const txt = String(w?.text || '').trim();
+          if (!txt) continue;
+          const conf = Number(w?.confidence);
+          const hasDigit = /\d/.test(txt);
+          // Numerische Tokens (mögliche Geister-Beträge aus Barcodes/Schatten) strenger filtern
+          if (Number.isFinite(conf)) {
+            if (hasDigit && conf < 55) continue;
+            if (!hasDigit && conf < 35) continue;
+          }
+          kept.push(txt);
+        }
+        if (kept.length > 0) cleanLines.push(kept.join(' '));
+      } else {
+        const fallbackLine = String(line.text || '').trim();
+        if (fallbackLine) cleanLines.push(fallbackLine);
+      }
+    }
+    return cleanLines.join('\n').trim();
   }
 
   async function runBrowserOcrOnDataUrl(dataUrl, onProgress) {
@@ -3274,7 +3385,7 @@
       const worker = await getBrowserOcrWorker();
       const prepared = await preprocessReceiptForOcr(dataUrl);
       const res = await worker.recognize(prepared);
-      return String(res?.data?.text || '').trim();
+      return filterOcrResultByConfidence(res);
     } finally {
       browserOcrProgressCb = null;
     }
@@ -3298,7 +3409,8 @@
     }
 
     const amtEl = document.getElementById('exp-amount');
-    if (amtEl && parsed.amount && (force || !amtEl.value.trim())) {
+    const amountConfident = parsed.amountConfidence !== 'low';
+    if (amtEl && parsed.amount && (force || (amountConfident && !amtEl.value.trim()))) {
       amtEl.value = Number(parsed.amount).toFixed(2).replace('.', ',');
       applied.push(`${Number(parsed.amount).toFixed(2).replace('.', ',')} ${ui.expCurrency}`);
     }
@@ -3337,7 +3449,8 @@
     renderExpenseReceiptPreview();
 
     try {
-      const ocrText = await runBrowserOcrOnDataUrl(rec.dataUrl, (msg) => {
+      const ocrInputUrl = options.sourceDataUrl || rec.dataUrl;
+      const ocrText = await runBrowserOcrOnDataUrl(ocrInputUrl, (msg) => {
         ui.receiptOcrStatus = msg;
         const statusEl = document.getElementById('exp-receipt-ocr-status');
         if (statusEl) statusEl.textContent = msg;
@@ -3361,8 +3474,10 @@
       if (!options.silent) {
         const catMeta = parsed?.categoryId ? NORWAY_CATEGORIES.find(c => c.id === parsed.categoryId) : null;
         const catLabel = catMeta ? ` · ${catMeta.icon || ''} ${catMeta.label || catMeta.id}`.trim() : '';
-        if (parsed?.amount) {
+        if (parsed?.amount && parsed.amountConfidence !== 'low') {
           showToast(`🔍 OCR erkannt: ${Number(parsed.amount).toFixed(2).replace('.', ',')} ${parsed.currency || ui.expCurrency}${parsed.merchant ? ' · ' + parsed.merchant : ''}${catLabel} ✓`);
+        } else if (parsed?.amount) {
+          showToast('🔍 Betrag unsicher erkannt – bitte Vorschläge prüfen oder Betrag kurz eintippen.');
         } else if (ocrText) {
           showToast(`🔍 Text erkannt${catLabel ? ' (' + catLabel.replace(/^ · /, '') + ')' : ''} – Betrag bitte kurz prüfen/eintragen.`);
         } else {
@@ -3389,7 +3504,7 @@
   async function handleReceiptFileInput(file) {
     if (!file) return;
     try {
-      const res = await compressImageFile(file);
+      const res = await compressImageFile(file, 1280, 0.78);
       const id = makeId('rcpt_cl');
       const rec = { id, dataUrl: res.dataUrl, fileName: res.fileName, ocrText: '', sizeBytes: res.sizeBytes, createdAt: Date.now() };
       await idbStorePut('receipts', rec);
@@ -3401,7 +3516,13 @@
       renderExpenseReceiptPreview();
       if (navigator.onLine !== false) {
         showToast('📸 Belegfoto angehängt – OCR liest Beleg aus …');
-        await runBrowserOcrForReceiptId(id, { forceApply: false, silentIfOffline: true });
+        // Hochauflösende Version direkt vom Originalfoto nur für OCR verwenden
+        let ocrDataUrl = res.dataUrl;
+        try {
+          const hiRes = await compressImageFile(file, 2200, 0.92);
+          if (hiRes && hiRes.dataUrl) ocrDataUrl = hiRes.dataUrl;
+        } catch (_) {}
+        await runBrowserOcrForReceiptId(id, { forceApply: false, silentIfOffline: true, sourceDataUrl: ocrDataUrl });
       } else {
         showToast('📸 Belegfoto angehängt ✓ (Offline: Betrag bitte kurz abtippen)');
       }
@@ -4030,9 +4151,9 @@
     const rawFormAmt = document.getElementById('exp-amount')?.value || '';
     const currentFormAmt = rawFormAmt ? parseGermanAmount(rawFormAmt) : NaN;
     const chipCur = parsed?.currency || ui.expCurrency || '€';
-    const amountChipsHtml = amountCandidates.length > 1 ? `
+    const amountChipsHtml = (amountCandidates.length > 1 || (amountCandidates.length === 1 && parsed?.amountConfidence === 'low')) ? `
       <div class="flex-row" style="gap:5px; margin-top:2px;">
-        <span class="muted-xs">Betrag wählen:</span>
+        <span class="muted-xs">${parsed?.amountConfidence === 'low' ? 'Mögliche Beträge:' : 'Betrag wählen:'}</span>
         ${amountCandidates.map((cand, idx) => {
           const fmt = Number(cand).toFixed(2).replace('.', ',');
           const isSelected = Number.isFinite(currentFormAmt) && Math.abs(Math.abs(currentFormAmt) - cand) < 0.005;
@@ -4041,6 +4162,10 @@
         }).join('')}
       </div>
     ` : '';
+
+    const rawOcrDetailsHtml = String(ui.expReceiptOcrText || '').trim()
+      ? `<details class="mt-sm" style="font-size:12px;"><summary class="muted-xs fw-bold" style="cursor:pointer;">📄 Erkannter OCR-Rohtext anzeigen</summary><pre class="doc-text-preview" style="max-height:130px; margin-top:4px; font-size:11.5px;">${escapeHtml(ui.expReceiptOcrText)}</pre></details>`
+      : '';
 
     box.classList.remove('hidden');
     box.innerHTML = `
@@ -4051,7 +4176,7 @@
         <div class="receipt-ocr-box">
           <div class="fw-bold" style="font-size:12.5px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">🧾 ${escapeHtml(ui.expReceiptName || 'Beleg.jpg')}</div>
           ${summaryParts.length > 0
-            ? `<div class="receipt-ocr-pill">🔍 OCR erkannt: ${escapeHtml(summaryParts.join(' · '))}</div>`
+            ? `<div class="receipt-ocr-pill">${parsed?.amountConfidence === 'low' ? '⚠️ OCR-Vorschlag: ' : '🔍 OCR erkannt: '}${escapeHtml(summaryParts.join(' · '))}</div>`
             : `<div class="muted-xs">${ui.receiptOcrBusy ? escapeHtml(ui.receiptOcrStatus || '⏳ OCR läuft …') : (ui.expReceiptOcrText ? '🔍 Text erkannt – Betrag bitte kurz prüfen/eintragen.' : '📸 Beleg bereit – tippe auf „🔍 OCR erkennen“ oder lies den Betrag ab.')}</div>`}
           ${amountChipsHtml}
           <div class="flex-row" style="gap:5px; margin-top:2px;">
@@ -4060,6 +4185,7 @@
             <button type="button" class="ocr-chip-btn" data-action="exp-run-ocr" ${ui.receiptOcrBusy ? 'disabled' : ''}>${ui.expReceiptOcrText ? '🔍 Neu scannen' : '🔍 OCR erkennen'}</button>
             <button type="button" class="ocr-chip-btn" style="color:var(--danger);" data-action="exp-remove-receipt">✕ Entfernen</button>
           </div>
+          ${rawOcrDetailsHtml}
         </div>
       </div>
     `;
