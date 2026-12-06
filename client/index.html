@@ -1075,18 +1075,27 @@
 <!-- MODAL: Willkommen & Einrichtungslink -->
 <div class="modal-overlay" id="welcome-modal">
   <div class="modal-card">
-    <h2 style="margin:0 0 8px;">👋 Willkommen bei ReiseClient</h2>
-    <p class="muted-sm" style="margin:0 0 12px;">
-      Verbinde die App einmalig mit dem <strong>vertraulichen Einrichtungslink</strong> deines Reiseleiters. Danach wählst du aus, wer du bist – alle Daten werden dann auf dich zugeschnitten.
-    </p>
-    <div class="form-group">
-      <label class="form-label" for="welcome-link-input">🔗 Einrichtungslink hier einfügen</label>
-      <input type="text" id="welcome-link-input" class="input-field" placeholder="https://...#ghsync=..." autocomplete="off" autocapitalize="none" spellcheck="false">
+    <div class="flex-between mb-xs">
+      <h2 style="margin:0;">👋 Willkommen bei ReiseClient</h2>
+      <button type="button" class="btn btn-secondary btn-xs" data-action="close-modal" data-modal="welcome-modal" title="Später einrichten">✕</button>
     </div>
-    <div id="welcome-error" class="banner err hidden"></div>
-    <div class="flex-row mt-sm">
-      <button type="button" class="btn btn-primary" style="flex:1;" id="welcome-connect-btn" data-action="welcome-apply-link">✅ Verbinden &amp; Daten laden</button>
-      <button type="button" class="btn btn-secondary" data-action="close-modal" data-modal="welcome-modal">Später</button>
+    <p class="muted-sm" style="margin:0 0 10px;">
+      Verbinde die App einmalig mit deiner Reisegruppe. Danach wählst du deinen Namen aus – alle Daten werden dann auf dich zugeschnitten.
+    </p>
+    <div class="banner" style="margin:0 0 12px; font-size:12.5px;">
+      💬 <strong>Hinweis:</strong> Den vertraulichen <strong>Einrichtungslink</strong> hast du per <strong>WhatsApp</strong> vom Reiseleiter erhalten – einfach den Link (oder die komplette Nachricht) dort kopieren und hier einfügen. Die Einrichtung &amp; der Datenabruf starten danach automatisch.
+    </div>
+    <div class="form-group">
+      <label class="form-label" for="welcome-link-input">🔗 Einrichtungslink aus WhatsApp einfügen</label>
+      <input type="text" id="welcome-link-input" class="input-field" placeholder="https://...#ghsync=... hier einfügen" autocomplete="off" autocapitalize="none" spellcheck="false">
+    </div>
+    <div id="welcome-status" class="banner hidden"></div>
+    <div class="grid-2 keep-2 mt-sm">
+      <button type="button" class="btn btn-primary btn-sm" id="welcome-connect-btn" data-action="welcome-apply-link">✅ Verbinden &amp; einrichten</button>
+      <button type="button" class="btn btn-secondary btn-sm" id="welcome-paste-btn" data-action="welcome-paste-link">📋 Aus Zwischenablage</button>
+    </div>
+    <div class="flex-row mt-sm" style="justify-content:flex-end;">
+      <button type="button" class="btn btn-secondary btn-xs" data-action="close-modal" data-modal="welcome-modal">Später</button>
     </div>
   </div>
 </div>
@@ -4896,7 +4905,117 @@
     });
   }
 
-  // --- Einrichtungslink übernehmen (Hash & Einfügen) ---
+  // --- Einrichtungslink übernehmen (Hash, Willkommens-Dialog & Einfügen) ---
+  let welcomeSetupRunning = false;
+
+  function setWelcomeStatus(msg, type = 'info') {
+    const el = document.getElementById('welcome-status');
+    if (!el) return;
+    if (!msg) {
+      el.className = 'banner hidden';
+      el.textContent = '';
+      return;
+    }
+    el.className = type === 'err' ? 'banner err' : (type === 'ok' ? 'banner ok' : 'banner');
+    el.textContent = msg;
+  }
+
+  function setWelcomeBusy(busy) {
+    ['welcome-link-input', 'welcome-connect-btn', 'welcome-paste-btn'].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.disabled = Boolean(busy);
+    });
+  }
+
+  function openWelcomeModal() {
+    const inp = document.getElementById('welcome-link-input');
+    if (inp) inp.value = '';
+    setWelcomeStatus('');
+    setWelcomeBusy(false);
+    openModal('welcome-modal');
+    if (inp) {
+      setTimeout(() => { try { inp.focus(); } catch (_) {} }, 60);
+    }
+  }
+
+  async function pasteAndApplyWelcomeLink() {
+    if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+      setWelcomeStatus('ℹ️ Bitte den Link direkt ins Eingabefeld einfügen.', 'err');
+      const inp = document.getElementById('welcome-link-input');
+      if (inp) { try { inp.focus(); } catch (_) {} }
+      return;
+    }
+    try {
+      const clipText = await navigator.clipboard.readText();
+      if (!clipText || !clipText.trim()) {
+        setWelcomeStatus('ℹ️ Die Zwischenablage ist leer – bitte zuerst den Link aus WhatsApp kopieren.', 'err');
+        return;
+      }
+      const inp = document.getElementById('welcome-link-input');
+      if (inp) inp.value = clipText.trim();
+      await handleWelcomeApplyLink(clipText);
+    } catch (_) {
+      setWelcomeStatus('ℹ️ Zugriff auf die Zwischenablage nicht erlaubt – bitte den Link direkt ins Eingabefeld einfügen.', 'err');
+      const inp = document.getElementById('welcome-link-input');
+      if (inp) { try { inp.focus(); } catch (_) {} }
+    }
+  }
+
+  async function handleWelcomeApplyLink(overrideText = null) {
+    if (welcomeSetupRunning) return;
+    const inp = document.getElementById('welcome-link-input');
+    const rawText = overrideText !== null ? String(overrideText) : (inp ? inp.value : '');
+
+    let data;
+    try {
+      data = parseSetupLinkText(rawText);
+    } catch (err) {
+      setWelcomeStatus(`❌ ${err.message}`, 'err');
+      return;
+    }
+
+    welcomeSetupRunning = true;
+    setWelcomeBusy(true);
+    const prevCfg = clone(ghCfg);
+    try {
+      ghCfg = { ...ghCfg, ...data, lastSyncAt: null, lastSyncAction: '' };
+      saveGhCfg();
+      renderAll();
+
+      if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+        setWelcomeStatus('✅ Zugangsdaten gespeichert (offline) – der automatische Abruf startet beim nächsten Online-Start.', 'ok');
+        showToast('✅ Cloud-Zugang gespeichert (offline)');
+        setTimeout(() => closeModal('welcome-modal'), 1400);
+        return;
+      }
+
+      setWelcomeStatus('⏳ Verbinde mit Cloud & lade Reisedaten …', 'info');
+      const ok = await pullFromCloud({ silent: true });
+      if (!ok) {
+        // Fehlerhafte Verbindung -> vorherige Konfiguration wiederherstellen, damit kein kaputter Zugang gespeichert bleibt
+        ghCfg = prevCfg;
+        saveGhCfg();
+        renderAll();
+        const logTxt = (document.getElementById('sync-log')?.textContent || '').trim();
+        setWelcomeStatus(logTxt || '❌ Verbindung fehlgeschlagen – bitte Einrichtungslink prüfen.', 'err');
+        return;
+      }
+
+      if (inp) inp.value = '';
+      setWelcomeStatus('✅ Cloud-Sync eingerichtet & Reisedaten geladen!', 'ok');
+      showToast('✅ ReiseClient verbunden & Daten geladen ✓');
+      closeModal('welcome-modal');
+    } catch (err) {
+      ghCfg = prevCfg;
+      saveGhCfg();
+      renderAll();
+      setWelcomeStatus(`❌ Einrichtung fehlgeschlagen: ${err.message}`, 'err');
+    } finally {
+      welcomeSetupRunning = false;
+      setWelcomeBusy(false);
+    }
+  }
+
   async function applySetupLinkData(data) {
     ghCfg = { ...ghCfg, ...data, lastSyncAt: null, lastSyncAction: '' };
     saveGhCfg();
@@ -4965,7 +5084,7 @@
       case 'quick-pull':
       case 'pull-cloud': await pullFromCloud({ silent: false }); break;
       case 'push-submission': await pushSubmissionToCloud(); break;
-      case 'open-welcome': openModal('welcome-modal'); break;
+      case 'open-welcome': openWelcomeModal(); break;
       case 'open-identity-modal': openIdentityModal(true); break;
       case 'choose-identity': await selectIdentity(btn.dataset.name); break;
       case 'close-modal': closeModal(btn.dataset.modal); break;
@@ -4977,20 +5096,12 @@
           fn();
         }
         break;
-      case 'welcome-apply-link': {
-        const inp = document.getElementById('welcome-link-input');
-        const errEl = document.getElementById('welcome-error');
-        errEl.classList.add('hidden');
-        try {
-          const data = parseSetupLinkText(inp.value);
-          inp.value = '';
-          await applySetupLinkData(data);
-        } catch (err) {
-          errEl.textContent = err.message;
-          errEl.classList.remove('hidden');
-        }
+      case 'welcome-apply-link':
+        await handleWelcomeApplyLink();
         break;
-      }
+      case 'welcome-paste-link':
+        await pasteAndApplyWelcomeLink();
+        break;
       case 'apply-pasted-link': {
         const inp = document.getElementById('setup-link-input');
         try {
@@ -5234,10 +5345,28 @@
 
     renderAll();
 
+    // Auto-Start beim Einfügen eines gültigen #ghsync=-Links im Willkommens-Dialog
+    const welcomeInp = document.getElementById('welcome-link-input');
+    if (welcomeInp) {
+      welcomeInp.addEventListener('paste', () => {
+        setTimeout(() => {
+          if ((welcomeInp.value || '').includes('#ghsync=')) {
+            handleWelcomeApplyLink();
+          }
+        }, 60);
+      });
+      welcomeInp.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') {
+          e.preventDefault();
+          handleWelcomeApplyLink();
+        }
+      });
+    }
+
     const hadHash = checkSetupHashOnLoad();
     if (!hadHash) {
       if (!isGhConfigured()) {
-        openModal('welcome-modal');
+        openWelcomeModal();
       } else if (navigator.onLine !== false) {
         await pullFromCloud({ silent: true, auto: true });
         if (appData.cloudState && !appData.identity) {
