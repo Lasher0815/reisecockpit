@@ -685,9 +685,9 @@
           </div>
           <span class="badge badge-info" id="home-identity-badge">👤 –</span>
         </div>
-        <div class="grid-2 keep-2 mt-sm">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-home-pull" data-action="pull-cloud">⬇️ Aus Cloud abrufen</button>
-          <button type="button" class="btn btn-success btn-sm" id="btn-home-push" data-action="push-submission">📤 Änderungen senden</button>
+        <div class="mt-sm" id="home-sync-btn-row">
+          <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-home-pull" data-action="pull-cloud">⬇️ Aus Cloud abrufen</button>
+          <button type="button" class="btn btn-success btn-sm hidden" id="btn-home-push" data-action="push-submission">📤 Änderungen senden</button>
         </div>
         <div class="muted-xs mt-sm" id="home-sync-status">Noch nicht synchronisiert.</div>
       </div>
@@ -984,9 +984,9 @@
           </label>
         </div>
 
-        <div class="grid-2 keep-2 mb-xs">
-          <button type="button" class="btn btn-primary btn-sm" id="btn-sync-pull" data-action="pull-cloud">⬇️ Aus Cloud abrufen</button>
-          <button type="button" class="btn btn-success btn-sm" id="btn-sync-push" data-action="push-submission">📤 Änderungen senden</button>
+        <div class="mb-xs" id="sync-btn-row">
+          <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-sync-pull" data-action="pull-cloud">⬇️ Aus Cloud abrufen</button>
+          <button type="button" class="btn btn-success btn-sm hidden" id="btn-sync-push" data-action="push-submission">📤 Änderungen senden</button>
         </div>
         <div id="sync-log" class="banner hidden" style="margin-top:8px; margin-bottom:0;"></div>
 
@@ -3281,15 +3281,31 @@
       sub.textContent = 'Nicht eingerichtet – bitte Einrichtungslink übernehmen';
     }
 
-    // Pending bar
+    // Pending bar & „Änderungen senden“-Buttons (nur sichtbar bei offenen Änderungen)
+    const hasUnsent = counts.unsent > 0 && Boolean(me);
     const pBar = document.getElementById('pending-sync-bar');
     const pTxt = document.getElementById('pending-sync-text');
-    if (counts.unsent > 0 && me) {
+    if (hasUnsent) {
       pBar.classList.remove('hidden');
       pTxt.textContent = `📤 ${counts.unsent} ungesendete Änderung${counts.unsent === 1 ? '' : 'en'} bereit zum Senden`;
     } else {
       pBar.classList.add('hidden');
     }
+    ['btn-home-push', 'btn-sync-push'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.classList.toggle('hidden', !hasUnsent);
+    });
+    ['home-sync-btn-row', 'sync-btn-row'].forEach(id => {
+      const row = document.getElementById(id);
+      if (row) {
+        row.classList.toggle('grid-2', hasUnsent);
+        row.classList.toggle('keep-2', hasUnsent);
+      }
+    });
+    ['btn-home-pull', 'btn-sync-pull'].forEach(id => {
+      const b = document.getElementById(id);
+      if (b) b.classList.toggle('btn-block', !hasUnsent);
+    });
 
     // Nav Badges
     const bExp = document.getElementById('nav-badge-expenses');
