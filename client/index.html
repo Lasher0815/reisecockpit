@@ -641,6 +641,42 @@
       word-break: break-word;
     }
     .contact-link:hover { text-decoration: underline; }
+    .offline-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: rgba(217, 119, 6, 0.25);
+      border: 1px solid rgba(251, 191, 36, 0.6);
+      color: #fff;
+      font-size: 11px;
+      font-weight: 800;
+      white-space: nowrap;
+    }
+    .trip-today-pill {
+      margin-top: 8px;
+      padding: 6px 10px;
+      border-radius: 9px;
+      background: var(--primary-light);
+      color: var(--primary);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      align-items: center;
+    }
+    .share-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 8px;
+      padding: 6px 0;
+      border-bottom: 1px solid var(--border);
+      font-size: 12.5px;
+    }
+    .share-row:last-child { border-bottom: none; padding-bottom: 0; }
   </style>
 </head>
 <body>
@@ -652,6 +688,7 @@
         <div class="header-sub" id="header-sub">Nicht eingerichtet – bitte Einrichtungslink übernehmen</div>
       </div>
       <div class="header-actions">
+        <span id="header-offline-badge" class="offline-pill hidden" title="Keine Internetverbindung – Daten bleiben lokal gespeichert">📡 Offline</span>
         <button type="button" class="icon-btn" id="btn-header-sync" data-action="quick-pull" title="Aus Cloud abrufen">⬇️</button>
         <button type="button" class="icon-btn" id="btn-theme" data-action="toggle-theme" title="Hell/Dunkel">🌙</button>
       </div>
@@ -685,6 +722,7 @@
           </div>
           <span class="badge badge-info" id="home-identity-badge">👤 –</span>
         </div>
+        <div id="home-trip-today" class="trip-today-pill hidden"></div>
         <div class="mt-sm" id="home-sync-btn-row">
           <button type="button" class="btn btn-primary btn-sm btn-block" id="btn-home-pull" data-action="pull-cloud">⬇️ Aus Cloud abrufen</button>
           <button type="button" class="btn btn-success btn-sm hidden" id="btn-home-push" data-action="push-submission">📤 Änderungen senden</button>
@@ -3539,8 +3577,14 @@
     if (btn) btn.textContent = dark ? '☀️' : '🌙';
   }
 
+  function updateOfflineBadge() {
+    const el = document.getElementById('header-offline-badge');
+    if (el) el.classList.toggle('hidden', navigator.onLine !== false);
+  }
+
   function renderAll() {
     applyTheme();
+    updateOfflineBadge();
     const st = getEffectiveState();
     const me = appData.identity;
     const counts = countUnsentChanges();
@@ -3723,6 +3767,71 @@
     document.getElementById('home-trip-meta').textContent = metaParts.join(' · ') || `${(st.participants || []).length} Teilnehmer`;
     document.getElementById('home-identity-badge').textContent = `👤 ${me}`;
 
+    // 1-Zeilen-Hinweis auf Reise-Karte (Countdown vor der Reise / „Heute dran“ während der Reise)
+    const todayEl = document.getElementById('home-trip-today');
+    if (todayEl) {
+      const today = todayISO();
+      const tomDate = new Date();
+      tomDate.setDate(tomDate.getDate() + 1);
+      const tomorrow = tomDate.toISOString().slice(0, 10);
+      const highlights = [];
+      const tp = st.travelPlan || {};
+      const myFlights = (tp.flights || []).filter(f => !f.participants?.length || f.participants.includes(me));
+      const myFerries = (tp.ferries || []).filter(f => !f.participants?.length || f.participants.includes(me));
+
+      myFlights.filter(f => f.departureDate === today).forEach(f => {
+        highlights.push(`✈️ Heute Flug: ${[f.departureAirport, f.arrivalAirport].filter(Boolean).join(' → ')}${f.departureTime ? ' um ' + f.departureTime : ''}`);
+      });
+      myFerries.filter(f => f.departureDate === today).forEach(f => {
+        highlights.push(`⛴️ Heute Fähre: ${[f.routeFrom, f.routeTo].filter(Boolean).join(' → ')}${f.departureTime ? ' um ' + f.departureTime : ''}`);
+      });
+      const todayMeals = (st.mealPlan || []).filter(m => m.date === today);
+      todayMeals.forEach(m => {
+        const duties = [];
+        if (!m.skipBreakfast && (m.breakfastCooks || []).includes(me)) duties.push('Frühstück');
+        if (!m.skipDinner && (m.dinnerCooks || []).includes(me)) duties.push('Abendessen');
+        if (duties.length > 0) highlights.push(`🍳 Heute dein Küchendienst: ${duties.join(' & ')}`);
+      });
+
+      if (highlights.length === 0) {
+        myFlights.filter(f => f.departureDate === tomorrow).forEach(f => {
+          highlights.push(`✈️ Morgen Flug: ${[f.departureAirport, f.arrivalAirport].filter(Boolean).join(' → ')}${f.departureTime ? ' um ' + f.departureTime : ''}`);
+        });
+        myFerries.filter(f => f.departureDate === tomorrow).forEach(f => {
+          highlights.push(`⛴️ Morgen Fähre: ${[f.routeFrom, f.routeTo].filter(Boolean).join(' → ')}${f.departureTime ? ' um ' + f.departureTime : ''}`);
+        });
+      }
+
+      const startIso = st.tripMeta?.startDate || '';
+      const endIso = st.tripMeta?.endDate || '';
+      if (highlights.length === 0 && startIso) {
+        const dayMs = 86400000;
+        const tToday = Date.parse(`${today}T00:00:00Z`);
+        const tStart = Date.parse(`${startIso}T00:00:00Z`);
+        const tEnd = endIso ? Date.parse(`${endIso}T00:00:00Z`) : NaN;
+        if (Number.isFinite(tToday) && Number.isFinite(tStart)) {
+          if (tToday < tStart) {
+            const diffDays = Math.round((tStart - tToday) / dayMs);
+            highlights.push(diffDays === 1
+              ? '🎉 Morgen geht’s los!'
+              : `⏳ Noch ${diffDays} Tage bis zur Abreise (${formatDateDE(startIso)})`);
+          } else if (Number.isFinite(tEnd) && tToday <= tEnd) {
+            const dayNum = Math.round((tToday - tStart) / dayMs) + 1;
+            const totalDays = Math.round((tEnd - tStart) / dayMs) + 1;
+            highlights.push(`🧭 Reisetag ${dayNum} von ${totalDays}`);
+          }
+        }
+      }
+
+      if (highlights.length > 0) {
+        todayEl.classList.remove('hidden');
+        todayEl.textContent = highlights.join(' · ');
+      } else {
+        todayEl.classList.add('hidden');
+        todayEl.textContent = '';
+      }
+    }
+
     const counts = countUnsentChanges();
     const syncParts = [];
     if (ghCfg.lastSyncAt) {
@@ -3827,7 +3936,83 @@
 
     const myOpenTransfers = settlement.transfers.filter(t => t.from === me || t.to === me);
     const mySettled = settlement.settledTransfers.filter(t => t.from === me || t.to === me);
-    const myCautions = (st.cautions || []).filter(c => c.payer === me || c.liabilityMode === 'ALL' || (Array.isArray(c.beneficiaries) && c.beneficiaries.includes(me)));
+    const subgroupById = new Map((st.subgroups || []).map(sg => [sg.id, sg]));
+    const myCautions = (st.cautions || []).filter(c => {
+      if (!c) return false;
+      if (c.payer === me) return true;
+      const mode = c.liabilityMode || 'ALL';
+      if (mode === 'ALL') return true;
+      if (mode === 'GROUP') {
+        const sg = subgroupById.get(c.liabilitySubgroupId);
+        return Boolean(sg && Array.isArray(sg.members) && sg.members.includes(me));
+      }
+      const list = Array.isArray(c.liabilityBeneficiaries) ? c.liabilityBeneficiaries : (Array.isArray(c.beneficiaries) ? c.beneficiaries : []);
+      return list.includes(me);
+    });
+
+    // Ausgaben mit meiner Beteiligung (Woraus besteht mein Kostenanteil?)
+    const myShareRows = [];
+    (st.expenses || []).forEach(exp => {
+      const info = getExpenseSplitInfo(exp, st);
+      if (info.mode === 'PERSONAL') {
+        if (exp.payer === me && Math.abs(Number(exp.amount || 0)) >= 0.01) {
+          myShareRows.push({
+            exp,
+            modeTag: '🙋 Eigen',
+            myShare: Number(exp.amount || 0),
+            total: Number(exp.amount || 0),
+            isPersonal: true
+          });
+        }
+        return;
+      }
+      const shares = computeExpenseSharesMap(exp, info, st);
+      const myCents = shares.roundedCentsByMember[me] || 0;
+      if (Math.abs(myCents) < 1) return;
+      const modeTag = info.mode === 'ALL'
+        ? '👥 Alle'
+        : (info.mode === 'GROUP' ? `${info.subgroupIcon || '🚗'} ${info.subgroupName || 'Gruppe'}` : '🎯 Auslage');
+      myShareRows.push({
+        exp,
+        modeTag,
+        myShare: myCents / 100,
+        total: Number(exp.amount || 0),
+        isPersonal: false
+      });
+    });
+    myShareRows.sort((a, b) => (b.exp.date || '').localeCompare(a.exp.date || '') || Number(b.exp.createdAt || 0) - Number(a.exp.createdAt || 0));
+
+    const myShareListHtml = myShareRows.length > 0 ? `
+      <details class="mt-sm" style="border-top:1px dashed var(--border); padding-top:8px;">
+        <summary class="fw-bold" style="cursor:pointer; font-size:12.5px;">🧾 Ausgaben mit meiner Beteiligung (${myShareRows.length})</summary>
+        <div style="margin-top:6px; max-height:280px; overflow-y:auto;">
+          ${myShareRows.map(r => {
+            const e = r.exp;
+            const foreignMeta = (e.originalCurrency && e.originalCurrency !== 'EUR' && Number.isFinite(Number(e.originalAmount)))
+              ? ` · ${Number(e.originalAmount).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(e.originalCurrency)}`
+              : '';
+            return `
+              <div class="share-row">
+                <div style="min-width:0;">
+                  <div class="fw-bold">${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div>
+                  <div class="muted-xs">${formatDateDE(e.date)} · ${escapeHtml(r.modeTag)} · bez. v. ${escapeHtml(e.payer || '–')} (${formatCurrency(r.total)}${foreignMeta})</div>
+                </div>
+                <strong style="white-space:nowrap;">${formatCurrency(r.myShare)}</strong>
+              </div>
+            `;
+          }).join('')}
+        </div>
+      </details>
+    ` : '';
+
+    const formatCautionStatus = (c) => {
+      if (c.status === 'refunded' || c.status === 'returned') return '✅ Zurückerhalten';
+      if (c.status === 'withheld' || c.status === 'retained') {
+        const wAmt = Number(c.withheldAmount || 0);
+        return wAmt > 0 ? `⚠️ Einbehalten (${formatCurrency(wAmt)})` : '⚠️ Einbehalten';
+      }
+      return '⏳ Hinterlegt (offen)';
+    };
 
     let detHtml = '';
     if (myOpenTransfers.length > 0) {
@@ -3859,7 +4044,8 @@
           ${myOpenDeposits.length > 0 ? `<div class="mt-sm"><strong>⏳ Offene Anzahlungs-Forderungen (noch nicht angerechnet):</strong><ul style="margin:4px 0 0; padding-left:18px;">${myOpenDeposits.map(d => `<li>fällig ${formatDateDE(d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
           ${myPaidDeposits.length > 0 ? `<div class="mt-sm"><strong>✅ Bestätigte Anzahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myPaidDeposits.map(d => `<li>${formatDateDE(d.paidAt || d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
           ${mySettled.length > 0 ? `<div class="mt-sm"><strong>✅ Bereits beglichene Ausgleichszahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${mySettled.map(s => `<li>${escapeHtml(s.from)} → ${escapeHtml(s.to)}: ${formatCurrency(s.amount)}${s.paidAt ? ' (' + formatDateDE(s.paidAt) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
-          ${myCautions.length > 0 ? `<div class="mt-sm"><strong>🛡️ Mich betreffende Kautionen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myCautions.map(c => `<li>${escapeHtml(c.title || c.category || 'Kaution')}: ${formatCurrency(c.amount)} (hinterlegt von ${escapeHtml(c.payer)}, Status: ${c.status === 'returned' ? 'Zurückerhalten' : (c.status === 'retained' ? 'Einbehalten' : 'Hinterlegt')})</li>`).join('')}</ul></div>` : ''}
+          ${myCautions.length > 0 ? `<div class="mt-sm"><strong>🛡️ Mich betreffende Kautionen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myCautions.map(c => `<li><strong>${escapeHtml(c.purpose || c.title || c.category || 'Kaution')}</strong>${c.recipient ? ' (' + escapeHtml(c.recipient) + ')' : ''}: ${formatCurrency(c.amount)} · hinterlegt von ${escapeHtml(c.payer || '–')} · ${formatCautionStatus(c)}</li>`).join('')}</ul></div>` : ''}
+          ${myShareListHtml}
         </div>
       </details>
     `;
@@ -5502,6 +5688,10 @@
         openIdentityModal(false);
       }
     }
+
+    // Offline-/Online-Status im Header live nachführen
+    window.addEventListener('online', updateOfflineBadge);
+    window.addEventListener('offline', updateOfflineBadge);
 
     // Auch beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch aktualisieren
     document.addEventListener('visibilitychange', () => {
