@@ -747,11 +747,14 @@
             </div>
           </div>
 
-          <!-- 2. Währungs-Leiste (wie im ReiseCockpit) -->
+          <!-- 2. Währungs-Leiste & Kursaktualisierung (wie im ReiseCockpit) -->
           <div class="form-group">
-            <div class="currency-bar" id="exp-currency-bar">
-              <span class="muted-xs fw-bold">💱 Währung:</span>
-              <div class="pill-row" id="exp-currency-pills"></div>
+            <div class="currency-bar" id="exp-currency-bar" style="flex-direction:column; align-items:stretch;">
+              <div class="flex-between" style="gap:6px;">
+                <span class="muted-xs fw-bold">💱 Währung:</span>
+                <div class="pill-row" id="exp-currency-pills"></div>
+              </div>
+              <div id="exp-rate-row" class="hidden" style="margin-top:6px; padding-top:6px; border-top:1px dashed var(--border);"></div>
             </div>
           </div>
 
@@ -1173,6 +1176,148 @@
     return (Number.isFinite(num) ? num : 0).toLocaleString('de-DE', { style: 'currency', currency: 'EUR' });
   }
 
+  const CURRENCY_FLAGS = {
+    EUR: '🇪🇺', NOK: '🇳🇴', SEK: '🇸🇪', DKK: '🇩🇰', CHF: '🇨🇭', USD: '🇺🇸', GBP: '🇬🇧', PLN: '🇵🇱', CZK: '🇨🇿'
+  };
+
+  function getCurrencyFlag(code) {
+    return CURRENCY_FLAGS[String(code || '').trim().toUpperCase()] || '💱';
+  }
+
+  function formatRate(val) {
+    const num = Number(val);
+    if (!Number.isFinite(num) || num <= 0) return '1,00';
+    return num.toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 4 });
+  }
+
+  function getActiveForeignCurrencies(st) {
+    const cs = (st && st.currencySettings && typeof st.currencySettings === 'object') ? st.currencySettings : {};
+    const lr = (appData.localRates && typeof appData.localRates === 'object') ? appData.localRates : { rates: {}, lastUpdatedDate: '', rateSource: '' };
+    const useLocalRates = Boolean(lr.rates && (!cs.lastUpdatedDate || !lr.lastUpdatedDate || lr.lastUpdatedDate >= cs.lastUpdatedDate));
+    const list = [];
+    const seen = new Set();
+    const pushItem = (rawCode, rawRate) => {
+      const code = String(rawCode || '').trim().toUpperCase().replace(/[^A-Z]/g, '').slice(0, 5);
+      const baseRate = Number(rawRate);
+      if (!code || code === 'EUR' || seen.has(code) || !Number.isFinite(baseRate) || baseRate <= 0) return;
+      seen.add(code);
+      const localNum = useLocalRates ? Number(lr.rates[code]) : NaN;
+      const effRate = (Number.isFinite(localNum) && localNum > 0) ? localNum : baseRate;
+      list.push({ code, ratePerEur: Math.round(effRate * 10000) / 10000 });
+    };
+    if (Array.isArray(cs.currencies)) {
+      cs.currencies.forEach(item => { if (item && typeof item === 'object') pushItem(item.code, item.ratePerEur); });
+    } else {
+      pushItem(cs.foreignCurrency, cs.ratePerEur);
+    }
+    return list;
+  }
+
+  function getDefaultForeignRate(code, st) {
+    const up = String(code || '').trim().toUpperCase();
+    if (!up || up === 'EUR') return 1;
+    const found = getActiveForeignCurrencies(st).find(c => c.code === up);
+    return found ? found.ratePerEur : 0;
+  }
+
+  function getEffectiveExpenseRate(code, st) {
+    const up = String(code || '').trim().toUpperCase();
+    if (!up || up === 'EUR') return 1;
+    if (ui.expCurrency === up && ui.expRateOverride !== '') {
+      const override = parseGermanAmount(ui.expRateOverride);
+      if (!Number.isNaN(override) && override > 0) return override;
+    }
+    return getDefaultForeignRate(up, st);
+  }
+
+  async function fetchLiveExchangeRatesFromApi() {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) throw new Error('OFFLINE');
+    const fetchWithTimeout = async (url, timeoutMs = 8000) => {
+      const controller = typeof AbortController === 'function' ? new AbortController() : null;
+      const timer = controller ? setTimeout(() => controller.abort(), timeoutMs) : null;
+      try {
+        const resp = await fetch(url, { method: 'GET', cache: 'no-store', signal: controller ? controller.signal : undefined });
+        if (!resp.ok) throw new Error(`HTTP ${resp.status}`);
+        return await resp.json();
+      } finally {
+        if (timer) clearTimeout(timer);
+      }
+    };
+    try {
+      const data = await fetchWithTimeout('https://api.frankfurter.dev/v1/latest?base=EUR', 8000);
+      if (data && data.rates && typeof data.rates === 'object' && Object.keys(data.rates).length > 0) {
+        const cleanRates = {};
+        Object.entries(data.rates).forEach(([k, v]) => {
+          const num = Number(v);
+          if (Number.isFinite(num) && num > 0) cleanRates[String(k).toUpperCase()] = Math.round(num * 10000) / 10000;
+        });
+        return { rates: cleanRates, date: typeof data.date === 'string' ? data.date : todayISO(), source: 'EZB' };
+      }
+    } catch (_) {}
+    const fallback = await fetchWithTimeout('https://open.er-api.com/v6/latest/EUR', 8000);
+    if (fallback && fallback.rates && typeof fallback.rates === 'object' && Object.keys(fallback.rates).length > 0) {
+      const cleanRates = {};
+      Object.entries(fallback.rates).forEach(([k, v]) => {
+        const num = Number(v);
+        if (Number.isFinite(num) && num > 0) cleanRates[String(k).toUpperCase()] = Math.round(num * 10000) / 10000;
+      });
+      let isoDate = todayISO();
+      if (fallback.time_last_update_utc) {
+        const parsed = new Date(fallback.time_last_update_utc);
+        if (!Number.isNaN(parsed.getTime())) isoDate = parsed.toISOString().slice(0, 10);
+      }
+      return { rates: cleanRates, date: isoDate, source: 'ExchangeRate-API' };
+    }
+    throw new Error('INVALID_RESPONSE');
+  }
+
+  async function handleClientFetchLiveRates() {
+    if (ui.fetchingRates) return;
+    const st = getEffectiveState();
+    const activeCurrencies = getActiveForeignCurrencies(st);
+    if (activeCurrencies.length === 0) return;
+
+    ui.fetchingRates = true;
+    renderExpensesTab(st, appData.identity);
+    try {
+      const result = await fetchLiveExchangeRatesFromApi();
+      if (!appData.localRates || typeof appData.localRates !== 'object') {
+        appData.localRates = { rates: {}, lastUpdatedDate: '', rateSource: '' };
+      }
+      if (!appData.localRates.rates || typeof appData.localRates.rates !== 'object') {
+        appData.localRates.rates = {};
+      }
+      activeCurrencies.forEach(c => {
+        if (result.rates[c.code]) appData.localRates.rates[c.code] = result.rates[c.code];
+      });
+      appData.localRates.lastUpdatedDate = result.date;
+      appData.localRates.rateSource = result.source;
+      saveAppData();
+
+      const selCur = ui.expCurrency || 'EUR';
+      const updatedRate = (selCur !== 'EUR' && result.rates[selCur]) ? result.rates[selCur] : 0;
+      if (updatedRate > 0) {
+        ui.expRateOverride = String(updatedRate).replace('.', ',');
+      }
+
+      ui.fetchingRates = false;
+      renderExpensesTab(st, appData.identity);
+      const dateLbl = formatDateDE(result.date) || result.date;
+      if (updatedRate > 0) {
+        showToast(`💱 Live-Kurs geladen: 1 € = ${formatRate(updatedRate)} ${selCur} (${result.source} · ${dateLbl}) ✓`);
+      } else {
+        showToast(`💱 Live-Kurse aktualisiert (${result.source} · ${dateLbl}) ✓`);
+      }
+    } catch (err) {
+      ui.fetchingRates = false;
+      renderExpensesTab(st, appData.identity);
+      const isOff = err && err.message === 'OFFLINE';
+      showToast(isOff
+        ? '📡 Offline – keine Internetverbindung. Der zuletzt gespeicherte Kurs bleibt aktiv.'
+        : '⚠️ Live-Kurs konnte gerade nicht geladen werden. Bestehender Kurs bleibt aktiv.');
+    }
+  }
+
   function formatDateDE(iso) {
     if (!iso || typeof iso !== 'string') return '';
     const m = iso.match(/^(\d{4})-(\d{2})-(\d{2})/);
@@ -1298,6 +1443,7 @@
       theme: 'light',
       cloudExportedAt: null,
       cloudState: null,
+      localRates: { rates: {}, lastUpdatedDate: '', rateSource: '' },
       rejectedNotices: [],
       processedRejectionIds: {},
       localDraft: {
@@ -1322,6 +1468,8 @@
     showAllPacking: false,
     showAllMeals: false,
     expCurrency: 'EUR',
+    expRateOverride: '',
+    fetchingRates: false,
     expMode: 'ALL',
     expSubgroupId: '',
     expBeneficiaries: [],
@@ -2748,8 +2896,9 @@
       currency = 'CHF';
     } else if (/€|\bEUR\b|\bMWST\b|\bUST\b|ZU\s*ZAHLEN|\bSUMME\b/i.test(text)) {
       currency = 'EUR';
-    } else if (/\bKR\b/i.test(text) && currentState?.currencySettings?.foreignCurrency && ['NOK', 'SEK', 'DKK'].includes(currentState.currencySettings.foreignCurrency)) {
-      currency = currentState.currencySettings.foreignCurrency;
+    } else if (/\bKR\b/i.test(text)) {
+      const activeScandi = getActiveForeignCurrencies(currentState).find(c => ['NOK', 'SEK', 'DKK'].includes(c.code));
+      if (activeScandi) currency = activeScandi.code;
     }
 
     // 2. Datum erkennen
@@ -3135,13 +3284,15 @@
     const st = getEffectiveState();
     const applied = [];
 
-    const tripForeign = st?.currencySettings?.foreignCurrency || '';
-    const rate = Number(st?.currencySettings?.ratePerEur || 0);
-    if (parsed.currency && parsed.currency !== 'EUR' && tripForeign === parsed.currency && rate > 0) {
-      ui.expCurrency = parsed.currency;
-      applied.push(parsed.currency);
+    const activeCurs = getActiveForeignCurrencies(st);
+    const activeMatch = parsed.currency ? activeCurs.find(c => c.code === parsed.currency) : null;
+    if (activeMatch) {
+      ui.expCurrency = activeMatch.code;
+      ui.expRateOverride = String(activeMatch.ratePerEur).replace('.', ',');
+      applied.push(activeMatch.code);
     } else if (parsed.currency === 'EUR') {
       ui.expCurrency = 'EUR';
+      ui.expRateOverride = '';
     }
 
     const amtEl = document.getElementById('exp-amount');
@@ -3623,20 +3774,45 @@
       return;
     }
 
-    // 2. Währungs-Leiste (Pills wie im ReiseCockpit)
-    const fc = st.currencySettings?.foreignCurrency || '';
-    const rate = Number(st.currencySettings?.ratePerEur || 1);
-    const hasForeignCfg = Boolean(fc && fc !== 'EUR' && rate > 0);
-    if (!hasForeignCfg || (ui.expCurrency !== 'EUR' && ui.expCurrency !== fc)) {
+    // 2. Währungs-Leiste & Kursaktualisierung (Mehrfachwährungen wie im ReiseCockpit)
+    const activeCurrencies = getActiveForeignCurrencies(st);
+    const activeEntry = activeCurrencies.find(c => c.code === ui.expCurrency) || null;
+    if (!activeEntry) {
       ui.expCurrency = 'EUR';
+      ui.expRateOverride = '';
     }
     const curPillsEl = document.getElementById('exp-currency-pills');
     if (curPillsEl) {
       const btns = [`<button type="button" class="pill-btn ${ui.expCurrency === 'EUR' ? 'active' : ''}" data-action="exp-set-currency" data-cur="EUR">🇪🇺 EUR (€)</button>`];
-      if (hasForeignCfg) {
-        btns.push(`<button type="button" class="pill-btn ${ui.expCurrency === fc ? 'active' : ''}" data-action="exp-set-currency" data-cur="${escapeHtml(fc)}">🇳🇴 ${escapeHtml(fc)} <span style="opacity:0.85; font-weight:600;">(1 € = ${rate})</span></button>`);
-      }
+      activeCurrencies.forEach(c => {
+        const flag = getCurrencyFlag(c.code);
+        btns.push(`<button type="button" class="pill-btn ${ui.expCurrency === c.code ? 'active' : ''}" data-action="exp-set-currency" data-cur="${escapeHtml(c.code)}">${escapeHtml(flag)} ${escapeHtml(c.code)} <span style="opacity:0.85; font-weight:600;">(1 € = ${formatRate(c.ratePerEur)})</span></button>`);
+      });
       curPillsEl.innerHTML = btns.join('');
+    }
+    const rateRowEl = document.getElementById('exp-rate-row');
+    if (rateRowEl) {
+      if (activeEntry) {
+        const rateDisplay = ui.expRateOverride !== '' ? ui.expRateOverride : String(activeEntry.ratePerEur).replace('.', ',');
+        const cs = st.currencySettings || {};
+        const lr = appData.localRates || {};
+        const showLocalMeta = Boolean(lr.lastUpdatedDate && (!cs.lastUpdatedDate || lr.lastUpdatedDate >= cs.lastUpdatedDate));
+        const metaDate = showLocalMeta ? lr.lastUpdatedDate : (cs.lastUpdatedDate || '');
+        const metaSrc = showLocalMeta ? (lr.rateSource || 'Live') : (cs.rateSource || 'Reiseleiter');
+        rateRowEl.classList.remove('hidden');
+        rateRowEl.innerHTML = `
+          <div class="flex-row" style="gap:6px; align-items:center;">
+            <span class="muted-xs fw-bold">Kurs: 1 € =</span>
+            <input type="text" inputmode="decimal" id="exp-rate-override" class="input-field" style="width:92px; padding:5px 8px; font-size:13.5px;" value="${escapeHtml(rateDisplay)}">
+            <span class="muted-xs fw-bold">${escapeHtml(activeEntry.code)}</span>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="exp-fetch-live-rate" ${ui.fetchingRates ? 'disabled' : ''} title="Tagesaktuellen Live-Wechselkurs abrufen">${ui.fetchingRates ? '⏳ …' : '🔄 Live-Kurs'}</button>
+          </div>
+          ${metaDate ? `<div class="muted-xs" style="margin-top:4px;">Stand: ${escapeHtml(formatDateDE(metaDate) || metaDate)} (${escapeHtml(metaSrc)})</div>` : ''}
+        `;
+      } else {
+        rateRowEl.classList.add('hidden');
+        rateRowEl.innerHTML = '';
+      }
     }
     const amtCurLbl = document.getElementById('exp-amount-cur-label');
     if (amtCurLbl) amtCurLbl.textContent = ui.expCurrency === 'EUR' ? '€' : ui.expCurrency;
@@ -3799,7 +3975,7 @@
     const raw = parseGermanAmount(document.getElementById('exp-amount')?.value || '');
     if (Number.isNaN(raw)) { el.textContent = ''; return; }
     const cur = ui.expCurrency || 'EUR';
-    const rate = Number(st?.currencySettings?.ratePerEur || 1);
+    const rate = getEffectiveExpenseRate(cur, st);
     const eur = (cur !== 'EUR' && rate > 0) ? (raw / rate) : raw;
     const bens = getCurrentExpBeneficiaries(st);
     const parts = [];
@@ -3892,6 +4068,7 @@
     document.getElementById('exp-date').value = todayISO();
     document.getElementById('exp-direct-claim').checked = false;
     ui.expCurrency = 'EUR';
+    ui.expRateOverride = '';
     ui.expMode = 'ALL';
     ui.expSubgroupId = '';
     ui.expBeneficiaries = [];
@@ -3924,9 +4101,10 @@
       return;
     }
     const cur = ui.expCurrency || 'EUR';
-    const rate = Number(st.currencySettings?.ratePerEur || 1);
+    const rate = getEffectiveExpenseRate(cur, st);
     const isForeign = cur !== 'EUR' && rate > 0;
-    const roundedEur = Math.round((isForeign ? (rawVal / rate) : rawVal) * 100) / 100;
+    const roundedRate = Math.round(rate * 10000) / 10000;
+    const roundedEur = Math.round((isForeign ? (rawVal / roundedRate) : rawVal) * 100) / 100;
 
     let beneficiaries = getCurrentExpBeneficiaries(st);
     if (ui.expMode === 'GROUP') {
@@ -3977,7 +4155,7 @@
       date: document.getElementById('exp-date').value || todayISO(),
       category: ui.expCategory,
       note: (document.getElementById('exp-note').value || '').trim(),
-      ...(isForeign ? { originalCurrency: cur, originalAmount: Math.round(rawVal * 100) / 100, exchangeRate: rate } : {}),
+      ...(isForeign ? { originalCurrency: cur, originalAmount: Math.round(rawVal * 100) / 100, exchangeRate: roundedRate } : {}),
       ...(ui.expReceiptId ? { receiptId: ui.expReceiptId, receiptName: ui.expReceiptName || 'Beleg.jpg' } : {}),
       createdAt: editId ? (st.expenses.find(x => x.id === editId)?.createdAt || now) : now
     };
@@ -4003,8 +4181,10 @@
     document.getElementById('exp-submit-btn').textContent = '💾 Änderungen speichern';
     document.getElementById('exp-cancel-edit-btn').classList.remove('hidden');
 
-    const hasForeign = e.originalCurrency && e.originalCurrency === st.currencySettings?.foreignCurrency;
+    const activeEditRate = e.originalCurrency ? getDefaultForeignRate(e.originalCurrency, st) : 0;
+    const hasForeign = Boolean(e.originalCurrency && activeEditRate > 0 && Number.isFinite(Number(e.originalAmount)));
     ui.expCurrency = hasForeign ? e.originalCurrency : 'EUR';
+    ui.expRateOverride = hasForeign ? String(e.exchangeRate || activeEditRate || 1).replace('.', ',') : '';
     ui.expMode = info.mode;
     ui.expSubgroupId = info.subgroupId || '';
     ui.expBeneficiaries = [...info.beneficiaries];
@@ -4844,9 +5024,17 @@
         });
         break;
       // Ausgaben-Formular
-      case 'exp-set-currency':
-        ui.expCurrency = btn.dataset.cur || 'EUR';
-        renderExpensesTab(getEffectiveState(), appData.identity);
+      case 'exp-set-currency': {
+        const nextCur = btn.dataset.cur || 'EUR';
+        ui.expCurrency = nextCur;
+        const stCur = getEffectiveState();
+        const defRate = getDefaultForeignRate(nextCur, stCur);
+        ui.expRateOverride = (nextCur !== 'EUR' && defRate > 0) ? String(defRate).replace('.', ',') : '';
+        renderExpensesTab(stCur, appData.identity);
+        break;
+      }
+      case 'exp-fetch-live-rate':
+        await handleClientFetchLiveRates();
         break;
       case 'exp-set-mode':
         ui.expMode = btn.dataset.mode;
@@ -4996,6 +5184,10 @@
     if (e.target.id === 'exp-amount') {
       renderExpenseLivePreview(getEffectiveState());
       if (ui.expReceiptParsed?.amountCandidates?.length > 1) renderExpenseReceiptPreview();
+    }
+    if (e.target.id === 'exp-rate-override') {
+      ui.expRateOverride = e.target.value;
+      renderExpenseLivePreview(getEffectiveState());
     }
     if (e.target.dataset?.splitMember) {
       ui.expSplitValues[e.target.dataset.splitMember] = e.target.value;
