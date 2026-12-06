@@ -1200,6 +1200,56 @@
     { id: 'Sonstiges', icon: '📦', label: 'Sonstiges' }
   ];
 
+  const AIRLINE_CHECKIN_LINKS = [
+    { id: 'lufthansa', name: 'Lufthansa', codes: ['LH'], keywords: ['lufthansa'], url: 'https://www.lufthansa.com/de/de/online-check-in' },
+    { id: 'sas', name: 'SAS (Scandinavian Airlines)', codes: ['SK'], keywords: ['sas', 'scandinavian'], url: 'https://www.flysas.com/de-de/check-in/' },
+    { id: 'norwegian', name: 'Norwegian Air', codes: ['DY', 'D8'], keywords: ['norwegian'], url: 'https://www.norwegian.com/de/reiseinfos/check-in-und-boarding/' },
+    { id: 'wideroe', name: 'Widerøe', codes: ['WF'], keywords: ['widerøe', 'wideroe'], url: 'https://www.wideroe.no/en/travel-info/check-in' },
+    { id: 'eurowings', name: 'Eurowings', codes: ['EW'], keywords: ['eurowings'], url: 'https://www.eurowings.com/de/informieren/check-in.html' },
+    { id: 'discover', name: 'Discover Airlines', codes: ['4Y'], keywords: ['discover'], url: 'https://www.discover-airlines.com/de/de/check-in' },
+    { id: 'condor', name: 'Condor', codes: ['DE'], keywords: ['condor'], url: 'https://www.condor.com/de/fliegen-geniessen/check-in/online-check-in.jsp' },
+    { id: 'swiss', name: 'SWISS', codes: ['LX'], keywords: ['swiss'], url: 'https://www.swiss.com/de/de/prepare/check-in/online-check-in' },
+    { id: 'austrian', name: 'Austrian Airlines', codes: ['OS'], keywords: ['austrian'], url: 'https://www.austrian.com/de/de/online-check-in' },
+    { id: 'klm', name: 'KLM', codes: ['KL'], keywords: ['klm'], url: 'https://www.klm.de/check-in' },
+    { id: 'airfrance', name: 'Air France', codes: ['AF'], keywords: ['air france', 'airfrance'], url: 'https://wwws.airfrance.de/check-in' },
+    { id: 'finnair', name: 'Finnair', codes: ['AY'], keywords: ['finnair'], url: 'https://www.finnair.com/de-de/check-in' },
+    { id: 'icelandair', name: 'Icelandair', codes: ['FI'], keywords: ['icelandair'], url: 'https://www.icelandair.com/de-de/support/pre-flight/check-in/' },
+    { id: 'ryanair', name: 'Ryanair', codes: ['FR'], keywords: ['ryanair'], url: 'https://www.ryanair.com/de/de/lp/check-in' },
+    { id: 'easyjet', name: 'easyJet', codes: ['U2', 'EC'], keywords: ['easyjet'], url: 'https://www.easyjet.com/de/hilfe/boarding-und-fliegen/check-in' },
+    { id: 'tuifly', name: 'TUIfly', codes: ['X3'], keywords: ['tuifly', 'tui'], url: 'https://www.tui.com/flug/web-checkin' },
+    { id: 'britishairways', name: 'British Airways', codes: ['BA'], keywords: ['british airways'], url: 'https://www.britishairways.com/travel/olcilandingpageauthreq/public/de_de' },
+    { id: 'turkish', name: 'Turkish Airlines', codes: ['TK'], keywords: ['turkish'], url: 'https://www.turkishairlines.com/de-de/flights/manage-booking/' },
+    { id: 'vueling', name: 'Vueling', codes: ['VY'], keywords: ['vueling'], url: 'https://www.vueling.com/de/vueling-services/online-check-in' },
+    { id: 'iberia', name: 'Iberia', codes: ['IB'], keywords: ['iberia'], url: 'https://www.iberia.com/de/online-checkin/' },
+    { id: 'wizzair', name: 'Wizz Air', codes: ['W6', 'W4'], keywords: ['wizz'], url: 'https://wizzair.com/de-de/informationen-und-services/buchungsinformationen/check-in-und-boarding' },
+    { id: 'emirates', name: 'Emirates', codes: ['EK'], keywords: ['emirates'], url: 'https://www.emirates.com/de/german/manage-booking/online-check-in/' }
+  ];
+
+  function resolveAirlineCheckin(flight) {
+    if (!flight || typeof flight !== 'object') return null;
+    const explicit = String(flight.checkinUrl || '').trim();
+    if (/^https?:\/\//i.test(explicit)) {
+      return { id: 'custom', name: flight.airline || 'Airline', url: explicit };
+    }
+    const airlineLow = String(flight.airline || '').trim().toLowerCase();
+    const fnMatch = /^\s*([A-Z0-9]{2})\s*\d+/i.exec(String(flight.flightNumber || ''));
+    const iata = fnMatch ? fnMatch[1].toUpperCase() : '';
+    if (iata) {
+      const byCode = AIRLINE_CHECKIN_LINKS.find(a => a.codes.includes(iata));
+      if (byCode) return byCode;
+    }
+    if (airlineLow) {
+      const byName = AIRLINE_CHECKIN_LINKS.find(a => a.keywords.some(k => airlineLow.includes(k)));
+      if (byName) return byName;
+      return {
+        id: 'search',
+        name: flight.airline,
+        url: `https://www.google.com/search?q=${encodeURIComponent(flight.airline + ' Online Check-in')}`
+      };
+    }
+    return null;
+  }
+
   function clone(o) { return JSON.parse(JSON.stringify(o)); }
   function makeId(prefix) { return `${prefix}_${Date.now().toString(36)}_${Math.random().toString(36).slice(2, 7)}`; }
   function todayISO() { return new Date().toISOString().slice(0, 10); }
@@ -1524,7 +1574,8 @@
     receiptOcrStatus: '',
     busy: false,
     pendingConfirmAction: null,
-    previewDoc: null
+    previewDoc: null,
+    selectedCheckinAirline: ''
   };
 
   function isExpenseAcceptedByLeader(expId) {
@@ -3776,7 +3827,13 @@
       const tomorrow = tomDate.toISOString().slice(0, 10);
       const highlights = [];
       const tp = st.travelPlan || {};
-      const myFlights = (tp.flights || []).filter(f => !f.participants?.length || f.participants.includes(me));
+      const myFlights = (tp.flights || [])
+      .filter(f => !f.participants?.length || f.participants.includes(me))
+      .sort((a, b) => {
+        const ka = `${a.departureDate || '9999-99-99'} ${a.departureTime || '99:99'}`;
+        const kb = `${b.departureDate || '9999-99-99'} ${b.departureTime || '99:99'}`;
+        return ka.localeCompare(kb);
+      });
       const myFerries = (tp.ferries || []).filter(f => !f.participants?.length || f.participants.includes(me));
 
       myFlights.filter(f => f.departureDate === today).forEach(f => {
@@ -4572,7 +4629,13 @@
     // 1. Anreise & Haus
     const tp = st.travelPlan || {};
     const acc = tp.accommodation || {};
-    const myFlights = (tp.flights || []).filter(f => !f.participants?.length || f.participants.includes(me));
+    const myFlights = (tp.flights || [])
+      .filter(f => !f.participants?.length || f.participants.includes(me))
+      .sort((a, b) => {
+        const ka = `${a.departureDate || '9999-99-99'} ${a.departureTime || '99:99'}`;
+        const kb = `${b.departureDate || '9999-99-99'} ${b.departureTime || '99:99'}`;
+        return ka.localeCompare(kb);
+      });
     const myCars = (tp.cars || []).filter(c => c.driver === me || (c.passengers || []).includes(me));
     const myFerries = (tp.ferries || []).filter(f => !f.participants?.length || f.participants.includes(me));
     const myStops = (tp.stopovers || []).filter(s => !s.participants?.length || s.participants.includes(me));
@@ -4619,20 +4682,75 @@
     }
 
     if (myFlights.length) {
-      planHtml += `<div class="card"><div class="card-title">✈️ Meine Flüge (${myFlights.length})</div>` + myFlights.map(f => `
+      const myTrv = (tp.participantTravel && tp.participantTravel[me]) || {};
+      const myPnr = String(myTrv.bookingCode || '').trim();
+      const myBoarding = String(myTrv.boardingGroup || '').trim();
+      const myBaggage = String(myTrv.baggageNote || '').trim();
+      const firstDetectedAirline = myFlights.map(resolveAirlineCheckin).find(a => a && a.id !== 'search' && a.id !== 'custom') || AIRLINE_CHECKIN_LINKS[0];
+      const activeAirlineId = AIRLINE_CHECKIN_LINKS.some(a => a.id === ui.selectedCheckinAirline)
+        ? ui.selectedCheckinAirline
+        : firstDetectedAirline.id;
+      const activeAirlineObj = AIRLINE_CHECKIN_LINKS.find(a => a.id === activeAirlineId) || AIRLINE_CHECKIN_LINKS[0];
+
+      planHtml += `<div class="card"><div class="card-title">✈️ Meine Flüge (${myFlights.length})</div>` + myFlights.map(f => {
+        const seatForDir = f.direction === 'return'
+          ? String(myTrv.seatReturn || '').trim()
+          : (f.direction === 'outbound' ? String(myTrv.seatOutbound || '').trim() : '');
+        const flightPnr = String(f.bookingRef || '').trim();
+        const showPersonalPnr = Boolean(myPnr && myPnr !== flightPnr);
+        const personalParts = [
+          seatForDir ? `💺 Sitzplatz: <strong>${escapeHtml(seatForDir)}</strong>` : '',
+          myBoarding ? `🎫 ${escapeHtml(myBoarding)}` : '',
+          myBaggage ? `🧳 ${escapeHtml(myBaggage)}` : ''
+        ].filter(Boolean);
+        const checkin = resolveAirlineCheckin(f);
+
+        return `
         <div class="item-card">
           <div class="flex-between">
             <strong>${dirLabel(f.direction)} · ${escapeHtml(f.airline || '')} ${escapeHtml(f.flightNumber || '')}</strong>
-            ${f.bookingRef ? `<span class="badge badge-info">${escapeHtml(f.bookingRef)}</span>` : ''}
+            ${flightPnr ? `
+              <div class="flex-row" style="gap:4px;">
+                <span class="badge badge-info">🔖 ${escapeHtml(flightPnr)}</span>
+                <button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(flightPnr)}" data-label="Buchungscode" title="Buchungscode kopieren">📋</button>
+              </div>
+            ` : ''}
           </div>
           <div class="mt-sm" style="font-size:13.5px;">
             🛫 <strong>${escapeHtml(f.departureAirport || '?')}</strong> ${formatDateDE(f.departureDate)} ${escapeHtml(f.departureTime || '')}
             → 🛬 <strong>${escapeHtml(f.arrivalAirport || '?')}</strong> ${formatDateDE(f.arrivalDate)} ${escapeHtml(f.arrivalTime || '')}
           </div>
           ${(f.boardingTime || f.gate || f.baggageInfo) ? `<div class="muted-xs mt-sm">${[f.boardingTime ? 'Boarding: ' + f.boardingTime : '', f.gate ? 'Gate: ' + f.gate : '', f.baggageInfo ? 'Gepäck: ' + f.baggageInfo : ''].filter(Boolean).join(' · ')}</div>` : ''}
+          ${(showPersonalPnr || personalParts.length > 0) ? `
+            <div style="margin-top:7px; padding-top:6px; border-top:1px dashed var(--border); font-size:12.5px;">
+              ${showPersonalPnr ? `
+                <div class="flex-between mb-xs">
+                  <span>🔖 Mein Buchungscode (PNR): <strong>${escapeHtml(myPnr)}</strong></span>
+                  <button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(myPnr)}" data-label="Persönlicher Buchungscode" title="Persönlichen Buchungscode kopieren">📋</button>
+                </div>
+              ` : ''}
+              ${personalParts.length > 0 ? `<div class="muted-xs">${personalParts.join(' · ')}</div>` : ''}
+            </div>
+          ` : ''}
           ${f.note ? `<div class="muted-xs mt-sm">ℹ️ ${escapeHtml(f.note)}</div>` : ''}
+          ${checkin ? `
+            <div class="flex-row mt-sm">
+              <a href="${escapeHtml(checkin.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-xs">🌐 Online Check-in (${escapeHtml(checkin.name)}) ↗</a>
+            </div>
+          ` : ''}
         </div>
-      `).join('') + `</div>`;
+      `;
+      }).join('') + `
+        <div style="margin-top:10px; padding-top:10px; border-top:1px solid var(--border);">
+          <label class="form-label" for="flight-checkin-select">🌐 Airline für Online Check-in auswählen (z. B. bei Codeshare)</label>
+          <div style="display:flex; gap:6px; align-items:center;">
+            <select id="flight-checkin-select" class="input-field" style="flex:1; padding:7px 10px; font-size:13.5px;" data-change="flight-checkin-select">
+              ${AIRLINE_CHECKIN_LINKS.map(a => `<option value="${escapeHtml(a.id)}" ${a.id === activeAirlineId ? 'selected' : ''}>${escapeHtml(a.name)} (${escapeHtml(a.codes.join('/'))})</option>`).join('')}
+            </select>
+            <a id="flight-checkin-open-link" href="${escapeHtml(activeAirlineObj.url)}" target="_blank" rel="noopener noreferrer" class="btn btn-primary btn-sm" style="white-space:nowrap;">Check-in ↗</a>
+          </div>
+        </div>
+      </div>`;
     }
 
     if (myCars.length) {
@@ -5583,6 +5701,12 @@
     }
     const ch = el.dataset?.change;
     if (ch === 'exp-currency-change') renderExpenseLivePreview(getEffectiveState());
+    else if (ch === 'flight-checkin-select') {
+      ui.selectedCheckinAirline = el.value || '';
+      const found = AIRLINE_CHECKIN_LINKS.find(a => a.id === ui.selectedCheckinAirline);
+      const linkEl = document.getElementById('flight-checkin-open-link');
+      if (linkEl && found) linkEl.href = found.url;
+    }
     else if (ch === 'prof-expiry-check') updateProfileExpiryLiveWarning();
     else if (ch === 'cfg-opt-change') {
       ghCfg.syncReceipts = document.getElementById('cfg-sync-receipts').checked;
