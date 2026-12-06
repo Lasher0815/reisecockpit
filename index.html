@@ -32486,21 +32486,38 @@ function confirmRcGhPullMerge() {
   );
 }
 
-async function syncRcGhPullMerge() {
+async function syncRcGhPullMerge({ silent = false, auto = false } = {}) {
+  if (rcGhBusy) return false;
   const cfg = getRcGhConfig();
-  if (!isRcGhConfigured(cfg)) return;
-  if (!ensureOnlineForGhSync()) return;
+  if (!isRcGhConfigured(cfg)) return false;
+  if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+    if (!silent) ensureOnlineForGhSync();
+    return false;
+  }
 
-  setRcGhBusy(true, '⬇️ Rufe aktuellen Stand aus der Cloud ab ...');
+  setRcGhBusy(true, auto ? '⬇️ Prüfe automatisch auf aktuellen Cloud-Stand ...' : '⬇️ Rufe aktuellen Stand aus der Cloud ab ...');
   try {
     const remote = await rcGithubGetMainData(cfg);
     if (!remote.exists) {
-      setRcGhLog(`ℹ️ In der Cloud liegt noch kein Stand vor. Nutze „Mit Cloud abgleichen & hochladen“ für den ersten Upload.`, false);
-      return;
+      if (!silent) {
+        setRcGhLog(`ℹ️ In der Cloud liegt noch kein Stand vor. Nutze „Mit Cloud abgleichen & hochladen“ für den ersten Upload.`, false);
+      }
+      return false;
     }
 
     const currentHasData = (state.participants || []).length > 0 || (state.expenses || []).length > 0 || hasAnySyncTombstones(state);
-    pushUndoSnapshot('Aus Cloud abrufen');
+
+    // Beim Auto-Abruf: Falls sich die Cloud-Datei seit letztem Sync nicht geändert hat, nur Zuarbeits-Postfach prüfen
+    if (auto && currentHasData && cfg.lastRemoteSha && remote.sha === cfg.lastRemoteSha) {
+      cfg.lastSyncAt = new Date().toISOString();
+      cfg.lastSyncAction = 'Auto-Abruf (aktuell)';
+      persistRcGhConfig(cfg);
+      renderRcGhSyncUi();
+      checkRcClientSubmissions({ silent: true }).catch(() => {});
+      return true;
+    }
+
+    pushUndoSnapshot(auto ? 'Auto-Abruf aus Cloud' : 'Aus Cloud abrufen');
 
     let stateRes = null;
     if (!currentHasData) {
@@ -32528,20 +32545,28 @@ async function syncRcGhPullMerge() {
     const attachRes = await syncRcPullMissingAttachments(cfg, refs.receiptIds, refs.docIds);
 
     cfg.lastSyncAt = new Date().toISOString();
-    cfg.lastSyncAction = 'Aus Cloud abgerufen';
+    cfg.lastSyncAction = auto ? 'Auto-Abruf' : 'Aus Cloud abgerufen';
     cfg.lastRemoteSha = remote.sha;
     persistRcGhConfig(cfg);
 
     const summary = summarizeRcMergeResult(stateRes, histRes, attachRes);
-    logActivity(`Aus Cloud abgerufen: ${summary}`, '☁️');
+    logActivity(`${auto ? 'Auto-Abruf aus Cloud' : 'Aus Cloud abgerufen'}: ${summary}`, '☁️');
     saveState();
     refreshRcAfterSync();
-    setRcGhLog(`✅ Aus Cloud abgerufen: ${summary}`, false);
-    showToast(`⬇️ Aus Cloud abgerufen: ${summary}`, { undoable: true });
+    setRcGhLog(`✅ ${auto ? 'Auto-Abruf' : 'Aus Cloud abgerufen'}: ${summary}`, false);
+    if (!silent) {
+      showToast(`⬇️ Aus Cloud abgerufen: ${summary}`, { undoable: true });
+    } else if (summary && summary !== 'Bereits aktuell (keine neuen Einträge)') {
+      showToast(`⬇️ Auto-Abruf: ${summary}`);
+    }
     // Im Hintergrund prüfen, ob Teilnehmer-Zuarbeiten im Postfach liegen
     checkRcClientSubmissions({ silent: true }).catch(() => {});
+    return true;
   } catch (err) {
-    setRcGhLog(`❌ Abruf aus Cloud fehlgeschlagen: ${err.message}`, true);
+    if (!silent) {
+      setRcGhLog(`❌ Abruf aus Cloud fehlgeschlagen: ${err.message}`, true);
+    }
+    return false;
   } finally {
     setRcGhBusy(false);
   }
@@ -33680,6 +33705,20 @@ async function initRcGitHubSync() {
   window.addEventListener('offline', () => renderRcGhSyncUi());
   await restoreRcSyncFromIdbIfNeeded();
   checkRcGhSetupHashOnLoad();
+
+  // Beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch auf neuen Cloud-Stand & Zuarbeiten prüfen
+  document.addEventListener('visibilitychange', () => {
+    if (document.visibilityState !== 'visible') return;
+    const cfg = getRcGhConfig();
+    if (!isRcGhConfigured(cfg) || navigator.onLine === false || rcGhBusy) return;
+    if (document.querySelector('.modal-overlay.active')) return;
+    const tag = document.activeElement?.tagName;
+    if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
+    const lastMs = cfg.lastSyncAt ? Date.parse(cfg.lastSyncAt) : 0;
+    if (!Number.isFinite(lastMs) || (Date.now() - lastMs) > 60000) {
+      syncRcGhPullMerge({ silent: true, auto: true }).catch(() => {});
+    }
+  });
 }
 
 // --- Zero-Dependency ISO/IEC 18004 QR-Code Encoder (Byte Mode, ECC L, V1..V20) ---
@@ -33884,9 +33923,13 @@ async function initApp() {
   await DocumentStore.init();
   await initRcGitHubSync();
   renderApp();
-  if (uiState.isFirstLaunch && state.participants.length === 0 && state.expenses.length === 0 && !(window.location.hash || '').startsWith('#ghsync=')) {
-    const confirmOpen = document.getElementById('gh-sync-confirm-modal')?.classList.contains('active');
+  const hasSetupHash = (window.location.hash || '').startsWith('#ghsync=');
+  const confirmOpen = document.getElementById('gh-sync-confirm-modal')?.classList.contains('active');
+  if (uiState.isFirstLaunch && state.participants.length === 0 && state.expenses.length === 0 && !hasSetupHash && !isRcGhConfigured()) {
     if (!confirmOpen) openOnboardingWizard();
+  }
+  if (!hasSetupHash && !confirmOpen && isRcGhConfigured() && navigator.onLine !== false) {
+    syncRcGhPullMerge({ silent: true, auto: true }).catch(() => {});
   }
   if (window.AndroidBridge && typeof window.AndroidBridge.consumePendingReceipts === 'function') {
     try {
