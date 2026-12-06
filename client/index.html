@@ -2223,7 +2223,8 @@
     if (msg) setSyncLog(msg, false);
   }
 
-  async function pullFromCloud({ silent = false } = {}) {
+  async function pullFromCloud({ silent = false, auto = false } = {}) {
+    if (ui.busy) return false;
     if (!isGhConfigured()) {
       if (!silent) openModal('welcome-modal');
       return false;
@@ -2232,7 +2233,7 @@
       if (!silent) showToast('Offline – Abruf nur mit Internetverbindung möglich.');
       return false;
     }
-    setBusy(true, '⬇️ Rufe aktuellen Stand aus der Cloud ab ...');
+    setBusy(true, auto ? '⬇️ Prüfe automatisch auf aktuellen Stand ...' : '⬇️ Rufe aktuellen Stand aus der Cloud ab ...');
     try {
       const mainRes = await ghGetTextFile(ghCfg.path);
       if (!mainRes.exists) {
@@ -2387,7 +2388,7 @@
       }
 
       ghCfg.lastSyncAt = new Date().toISOString();
-      ghCfg.lastSyncAction = 'Aus Cloud abgerufen';
+      ghCfg.lastSyncAction = auto ? 'Auto-Abruf' : 'Aus Cloud abgerufen';
       saveGhCfg();
       saveAppData();
       renderAll();
@@ -2398,7 +2399,7 @@
           : `✅ Aktueller Stand „${remoteState.tripName || 'Reise'}“ aus der Cloud geladen.`,
         newlyRejectedCount > 0
       );
-      if (!silent) {
+      if (!silent || newlyRejectedCount > 0) {
         showToast(
           newlyRejectedCount > 0
             ? `❌ ${newlyRejectedCount} abgelehnte Buchung(en) entfernt – Details im Hinweis!`
@@ -5237,12 +5238,27 @@
     if (!hadHash) {
       if (!isGhConfigured()) {
         openModal('welcome-modal');
-      } else if (!appData.cloudState && navigator.onLine) {
-        await pullFromCloud({ silent: true });
+      } else if (navigator.onLine !== false) {
+        await pullFromCloud({ silent: true, auto: true });
+        if (appData.cloudState && !appData.identity) {
+          openIdentityModal(false);
+        }
       } else if (appData.cloudState && !appData.identity) {
         openIdentityModal(false);
       }
     }
+
+    // Auch beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch aktualisieren
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState !== 'visible') return;
+      if (!isGhConfigured() || navigator.onLine === false || ui.busy) return;
+      if (!['home', 'trip'].includes(ui.activeTab)) return;
+      if (document.querySelector('.modal-overlay.open')) return;
+      const lastMs = ghCfg.lastSyncAt ? Date.parse(ghCfg.lastSyncAt) : 0;
+      if (!Number.isFinite(lastMs) || (Date.now() - lastMs) > 60000) {
+        pullFromCloud({ silent: true, auto: true });
+      }
+    });
   }
 
   init();
