@@ -6479,6 +6479,50 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   </div>
 </div>
 
+<!-- MODAL: Schnell-Einrichtung Cloud-Sync (bei vorhandenen lokalen Daten ohne GitHub-Konfiguration) -->
+<div class="modal-overlay" id="gh-quick-setup-modal">
+  <div class="modal-card onboarding-modal-card">
+    <div class="onboarding-hero">
+      <div>
+        <h2 class="onboarding-hero-title">☁️ Cloud-Sync einrichten</h2>
+        <p class="onboarding-hero-sub">
+          Auf diesem Gerät liegen bereits Reisedaten vor, die Verbindung zu GitHub ist aber noch nicht eingerichtet.
+        </p>
+      </div>
+      <button type="button" class="close-btn" data-action="gh-quick-setup-dismiss" title="Später einrichten">✕</button>
+    </div>
+
+    <div class="onboarding-body">
+      <div class="rc-gh-banner" style="margin-top:0; margin-bottom:12px;">
+        💬 <strong>Hinweis:</strong> Den vertraulichen <strong>Einrichtungslink</strong> hast du per <strong>WhatsApp</strong> erhalten – einfach den Link (oder die komplette Nachricht) dort kopieren und hier einfügen. Die Einrichtung &amp; der Abgleich starten danach automatisch.
+      </div>
+
+      <div class="form-group">
+        <label class="field-label" for="rc-gh-quick-setup-input">🔗 Einrichtungslink aus WhatsApp einfügen</label>
+        <input type="text" id="rc-gh-quick-setup-input" class="input-field" placeholder="https://...#ghsync=... hier einfügen" autocomplete="off" autocapitalize="none" spellcheck="false">
+      </div>
+
+      <div id="rc-gh-quick-setup-status" class="rc-gh-banner hidden" style="margin-bottom:10px;"></div>
+
+      <div class="grid-2 mb-sm">
+        <button type="button" class="btn btn-primary btn-md" id="rc-gh-quick-setup-submit" data-action="gh-quick-setup-apply">✅ Verbinden &amp; einrichten</button>
+        <button type="button" class="btn btn-secondary btn-md" id="rc-gh-quick-setup-paste" data-action="gh-quick-setup-paste">📋 Aus Zwischenablage</button>
+      </div>
+
+      <div class="flex-between mt-sm" style="gap:8px; flex-wrap:wrap; border-top:1px solid var(--border); padding-top:10px;">
+        <label style="display:inline-flex; align-items:center; gap:6px; font-size:12.5px; color:var(--text-muted); cursor:pointer;">
+          <input type="checkbox" id="rc-gh-quick-setup-dont-ask">
+          <span>Beim Start nicht mehr erinnern</span>
+        </label>
+        <div class="flex-row" style="gap:6px;">
+          <button type="button" class="btn btn-secondary btn-sm" data-action="gh-quick-setup-manual">⚙️ Manuell</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="gh-quick-setup-dismiss">Später</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
 <!-- MODAL: Zuarbeiten von Reiseteilnehmern (ReiseClient) -->
 <div class="modal-overlay" id="submissions-modal" data-backdrop="submissions-modal">
   <div class="modal-card modal-wide">
@@ -30795,6 +30839,15 @@ function bindEvents() {
       case 'gh-pull-replace': syncRcGhPullReplace(); break;
       case 'gh-push-overwrite': syncRcGhPushOverwrite(); break;
       case 'gh-apply-pasted-link': applyRcPastedSetupLink(); break;
+      case 'gh-quick-setup-apply': applyRcQuickSetupLink(); break;
+      case 'gh-quick-setup-paste': pasteAndApplyRcQuickSetupLink(); break;
+      case 'gh-quick-setup-dismiss': dismissRcGhQuickSetupModal(); break;
+      case 'gh-quick-setup-manual':
+        dismissRcGhQuickSetupModal();
+        switchMainTab('manage');
+        switchManageSubTab('backup');
+        openRcGhSettingsSection();
+        break;
       case 'gh-toggle-qr': toggleRcGhSetupQr(); break;
       case 'gh-set-qr-target': setRcGhQrTarget(d.target || 'cockpit'); break;
       case 'gh-copy-setup-link': copyRcGhSetupLink(); break;
@@ -31615,6 +31668,7 @@ function skipOnboardingWizard() {
 // =====================================================================
 
 const RC_GH_STORAGE_KEY = 'reisecockpit_github_sync_v1';
+const RC_GH_QUICK_DISMISSED_KEY = 'reisecockpit_gh_quick_dismissed_v1';
 const RC_GH_IDB_NAME = 'reisecockpit_sync_persist_v1';
 const RC_GH_IDB_STORE = 'kv';
 const RC_GH_DEFAULT_BRANCH = 'main';
@@ -32443,8 +32497,10 @@ async function testRcGhConnection() {
       : `Datendatei „${cfg.path}“ existiert noch nicht und wird beim ersten Merge & Push automatisch angelegt.`;
     setRcGhLog(`✅ Verbindung erfolgreich! ${privMsg} · ${fileMsg}`, !cfg.repoPrivate);
     showToast(cfg.repoPrivate ? '✅ Verbindung zum privaten Repo erfolgreich!' : '⚠️ Verbunden – aber Repo ist noch PUBLIC!');
+    return { ok: true, private: cfg.repoPrivate, exists: remote.exists };
   } catch (err) {
     setRcGhLog(`❌ Verbindung fehlgeschlagen: ${err.message}`, true);
+    return { ok: false, error: err.message };
   } finally {
     setRcGhBusy(false);
   }
@@ -33527,6 +33583,127 @@ async function applyRcPastedSetupLink() {
   }
 }
 
+function setRcQuickSetupStatus(msg, isError = false) {
+  const el = document.getElementById('rc-gh-quick-setup-status');
+  if (!el) return;
+  if (!msg) {
+    el.classList.add('hidden');
+    el.classList.remove('err', 'ok');
+    el.textContent = '';
+    return;
+  }
+  el.classList.remove('hidden');
+  el.classList.toggle('err', Boolean(isError));
+  el.classList.toggle('ok', !isError && msg.startsWith('✅'));
+  el.textContent = msg;
+}
+
+function setRcQuickSetupBusy(busy) {
+  ['rc-gh-quick-setup-submit', 'rc-gh-quick-setup-paste', 'rc-gh-quick-setup-input'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.disabled = Boolean(busy);
+  });
+}
+
+function openRcGhQuickSetupModal() {
+  const inp = document.getElementById('rc-gh-quick-setup-input');
+  if (inp) inp.value = '';
+  const chk = document.getElementById('rc-gh-quick-setup-dont-ask');
+  if (chk) chk.checked = false;
+  setRcQuickSetupStatus('');
+  setRcQuickSetupBusy(false);
+  openModal('gh-quick-setup-modal');
+  if (inp) {
+    setTimeout(() => { try { inp.focus(); } catch (_) {} }, 60);
+  }
+}
+
+function dismissRcGhQuickSetupModal() {
+  const chk = document.getElementById('rc-gh-quick-setup-dont-ask');
+  if (chk && chk.checked) {
+    try { localStorage.setItem(RC_GH_QUICK_DISMISSED_KEY, '1'); } catch (_) {}
+  }
+  closeModal('gh-quick-setup-modal');
+}
+
+async function pasteAndApplyRcQuickSetupLink() {
+  if (!navigator.clipboard || typeof navigator.clipboard.readText !== 'function') {
+    showToast('Bitte den Link direkt ins Eingabefeld einfügen.');
+    const inp = document.getElementById('rc-gh-quick-setup-input');
+    if (inp) { try { inp.focus(); } catch (_) {} }
+    return;
+  }
+  try {
+    const clipText = await navigator.clipboard.readText();
+    if (!clipText || !clipText.trim()) {
+      setRcQuickSetupStatus('ℹ️ Die Zwischenablage ist leer – bitte zuerst den Link aus WhatsApp kopieren.', true);
+      return;
+    }
+    const inp = document.getElementById('rc-gh-quick-setup-input');
+    if (inp) inp.value = clipText.trim();
+    await applyRcQuickSetupLink(clipText);
+  } catch (_) {
+    setRcQuickSetupStatus('ℹ️ Zugriff auf die Zwischenablage nicht erlaubt – bitte den Link direkt ins Eingabefeld einfügen.', true);
+    const inp = document.getElementById('rc-gh-quick-setup-input');
+    if (inp) { try { inp.focus(); } catch (_) {} }
+  }
+}
+
+let rcQuickSetupRunning = false;
+async function applyRcQuickSetupLink(overrideText = null) {
+  if (rcQuickSetupRunning) return;
+  const inp = document.getElementById('rc-gh-quick-setup-input');
+  const rawText = overrideText !== null ? String(overrideText) : (inp ? inp.value : '');
+
+  let data;
+  try {
+    data = parseRcGhSetupLinkText(rawText);
+  } catch (err) {
+    setRcQuickSetupStatus(`❌ ${err.message}`, true);
+    return;
+  }
+
+  rcQuickSetupRunning = true;
+  setRcQuickSetupBusy(true);
+  try {
+    persistRcGhConfig({ ...data, lastSyncAt: null, lastSyncAction: '', lastRemoteSha: null, repoPrivate: null });
+    try { localStorage.removeItem(RC_GH_QUICK_DISMISSED_KEY); } catch (_) {}
+    loadRcGhFormFromConfig();
+
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      setRcQuickSetupStatus('✅ Zugangsdaten gespeichert (offline) – der automatische Abgleich startet beim nächsten Online-Aufruf.', false);
+      showToast('✅ Cloud-Zugang gespeichert (offline)');
+      setTimeout(() => closeModal('gh-quick-setup-modal'), 1400);
+      return;
+    }
+
+    setRcQuickSetupStatus('⏳ Prüfe Verbindung zu GitHub …', false);
+    const testRes = await testRcGhConnection();
+    if (!testRes || !testRes.ok) {
+      // Ungültige Verbindung -> fehlerhafte Konfiguration still zurücksetzen, damit Nutzer korrigieren kann
+      rcGhCachedConfig = null;
+      try { localStorage.removeItem(RC_GH_STORAGE_KEY); } catch (_) {}
+      rcSyncIdbDelete('gh_sync_cfg').catch(() => {});
+      loadRcGhFormFromConfig();
+      renderRcGhSyncUi();
+      setRcQuickSetupStatus(`❌ Verbindung fehlgeschlagen: ${testRes?.error || 'Bitte Einrichtungslink prüfen.'}`, true);
+      return;
+    }
+
+    setRcQuickSetupStatus('⬇️ Gleiche lokale Daten verlustfrei mit der Cloud ab …', false);
+    await syncRcGhPullMerge({ silent: false, auto: false });
+
+    if (inp) inp.value = '';
+    setRcQuickSetupStatus('✅ Cloud-Sync eingerichtet & Daten abgeglichen!', false);
+    setTimeout(() => closeModal('gh-quick-setup-modal'), 700);
+  } catch (err) {
+    setRcQuickSetupStatus(`❌ Einrichtung fehlgeschlagen: ${err.message}`, true);
+  } finally {
+    rcQuickSetupRunning = false;
+    setRcQuickSetupBusy(false);
+  }
+}
+
 function toggleRcGhSetupQr() {
   const box = document.getElementById('rc-gh-qr-container');
   if (!box) return;
@@ -33705,6 +33882,24 @@ async function initRcGitHubSync() {
   window.addEventListener('offline', () => renderRcGhSyncUi());
   await restoreRcSyncFromIdbIfNeeded();
   checkRcGhSetupHashOnLoad();
+
+  // Auto-Start beim Einfügen eines gültigen #ghsync=-Links im Schnell-Einrichtungs-Dialog
+  const quickSetupInp = document.getElementById('rc-gh-quick-setup-input');
+  if (quickSetupInp) {
+    quickSetupInp.addEventListener('paste', () => {
+      setTimeout(() => {
+        if ((quickSetupInp.value || '').includes('#ghsync=')) {
+          applyRcQuickSetupLink();
+        }
+      }, 60);
+    });
+    quickSetupInp.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        applyRcQuickSetupLink();
+      }
+    });
+  }
 
   // Beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch auf neuen Cloud-Stand & Zuarbeiten prüfen
   document.addEventListener('visibilitychange', () => {
@@ -33925,11 +34120,16 @@ async function initApp() {
   renderApp();
   const hasSetupHash = (window.location.hash || '').startsWith('#ghsync=');
   const confirmOpen = document.getElementById('gh-sync-confirm-modal')?.classList.contains('active');
-  if (uiState.isFirstLaunch && state.participants.length === 0 && state.expenses.length === 0 && !hasSetupHash && !isRcGhConfigured()) {
+  const hasLocalData = (state.participants || []).length > 0 || (state.expenses || []).length > 0;
+  if (uiState.isFirstLaunch && !hasLocalData && !hasSetupHash && !isRcGhConfigured()) {
     if (!confirmOpen) openOnboardingWizard();
   }
   if (!hasSetupHash && !confirmOpen && isRcGhConfigured() && navigator.onLine !== false) {
     syncRcGhPullMerge({ silent: true, auto: true }).catch(() => {});
+  } else if (!hasSetupHash && !confirmOpen && !isRcGhConfigured() && hasLocalData) {
+    let quickDismissed = false;
+    try { quickDismissed = localStorage.getItem(RC_GH_QUICK_DISMISSED_KEY) === '1'; } catch (_) {}
+    if (!quickDismissed) openRcGhQuickSetupModal();
   }
   if (window.AndroidBridge && typeof window.AndroidBridge.consumePendingReceipts === 'function') {
     try {
