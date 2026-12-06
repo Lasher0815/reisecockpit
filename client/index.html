@@ -786,15 +786,7 @@
             <div class="pill-row" id="exp-category-pills"></div>
           </div>
 
-          <!-- 6. Wer hat bezahlt / ausgelegt? (fest auf Teilnehmer) -->
-          <div class="form-group">
-            <label class="form-label">Wer hat bezahlt / ausgelegt?</label>
-            <div class="pill-row">
-              <span class="pill-btn is-locked" id="exp-payer-pill">👤 –</span>
-            </div>
-          </div>
-
-          <!-- 7. Für wen gilt die Ausgabe? (Aufteilung) -->
+          <!-- 6. Für wen gilt die Ausgabe? (Aufteilung) -->
           <div class="form-group">
             <div class="flex-between mb-xs">
               <label class="form-label" style="margin:0;">Für wen gilt die Ausgabe? (Aufteilung)</label>
@@ -3767,8 +3759,13 @@
 
   // --- TAB 2: EIGENE AUSGABEN ---
   function renderExpensesTab(st, me) {
-    const payerPill = document.getElementById('exp-payer-pill');
-    if (payerPill) payerPill.textContent = me ? `👤 ${me} (fest)` : '👤 –';
+    const titleEl = document.getElementById('exp-form-title');
+    if (titleEl) {
+      const isEditing = Boolean(document.getElementById('exp-edit-id')?.value);
+      titleEl.textContent = isEditing
+        ? (me ? `✏️ Ausgabe bearbeiten für ${me}` : '✏️ Eigene Ausgabe bearbeiten')
+        : (me ? `➕ Ausgabe erfassen für ${me}` : '➕ Ausgabe erfassen');
+    }
     if (!st || !me) {
       document.getElementById('my-expenses-list').innerHTML = '<div class="muted-sm">Bitte zuerst verbinden und deinen Namen auswählen.</div>';
       return;
@@ -4060,7 +4057,7 @@
 
   function resetExpenseForm() {
     document.getElementById('exp-edit-id').value = '';
-    document.getElementById('exp-form-title').textContent = '➕ Ausgabe erfassen';
+    document.getElementById('exp-form-title').textContent = appData.identity ? `➕ Ausgabe erfassen für ${appData.identity}` : '➕ Ausgabe erfassen';
     document.getElementById('exp-submit-btn').textContent = '💾 Ausgabe speichern';
     document.getElementById('exp-cancel-edit-btn').classList.add('hidden');
     document.getElementById('exp-amount').value = '';
@@ -4177,7 +4174,7 @@
     if (!e) return;
     const info = getExpenseSplitInfo(e, st);
     document.getElementById('exp-edit-id').value = e.id;
-    document.getElementById('exp-form-title').textContent = '✏️ Eigene Ausgabe bearbeiten';
+    document.getElementById('exp-form-title').textContent = appData.identity ? `✏️ Ausgabe bearbeiten für ${appData.identity}` : '✏️ Eigene Ausgabe bearbeiten';
     document.getElementById('exp-submit-btn').textContent = '💾 Änderungen speichern';
     document.getElementById('exp-cancel-edit-btn').classList.remove('hidden');
 
