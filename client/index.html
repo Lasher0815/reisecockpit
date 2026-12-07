@@ -1695,6 +1695,11 @@
     return d ? `${d}/submissions` : 'submissions';
   }
 
+  function getPresenceDir() {
+    const d = getBaseDir();
+    return d ? `${d}/presence` : 'presence';
+  }
+
   async function ghApi(endpoint, options = {}) {
     const url = endpoint.startsWith('http') ? endpoint : `https://api.github.com${endpoint}`;
     const headers = {
@@ -1766,6 +1771,116 @@
       if (err && err.status === 404) return new Map();
       throw err;
     }
+  }
+
+  // --- Unsichtbarer Online-Heartbeat (separater Branch "presence", damit main sauber bleibt) ---
+  const PRESENCE_BRANCH = 'presence';
+  const PRESENCE_INTERVAL_MS = 3 * 60 * 1000;
+  const PRESENCE_MIN_GAP_MS = 45 * 1000;
+  let presenceBranchReadyKey = '';
+  let presenceLastPingAt = 0;
+  let presenceLastParticipant = '';
+  let presencePingInFlight = false;
+  let presenceTimerId = null;
+
+  async function ensurePresenceBranch() {
+    const repoKey = `${ghCfg.owner}/${ghCfg.repo}`;
+    if (presenceBranchReadyKey === repoKey) return true;
+    const owner = encodeURIComponent(ghCfg.owner);
+    const repo = encodeURIComponent(ghCfg.repo);
+    const pBranch = encodeURIComponent(PRESENCE_BRANCH);
+    try {
+      await ghApi(`/repos/${owner}/${repo}/git/ref/heads/${pBranch}`);
+      presenceBranchReadyKey = repoKey;
+      return true;
+    } catch (err) {
+      if (!err || err.status !== 404) return false;
+    }
+    try {
+      const baseBranch = encodeURIComponent(ghCfg.branch || DEFAULT_BRANCH);
+      const baseRef = await ghApi(`/repos/${owner}/${repo}/git/ref/heads/${baseBranch}`);
+      const baseSha = baseRef?.object?.sha;
+      if (!baseSha) return false;
+      try {
+        await ghApi(`/repos/${owner}/${repo}/git/refs`, {
+          method: 'POST',
+          body: JSON.stringify({ ref: `refs/heads/${PRESENCE_BRANCH}`, sha: baseSha })
+        });
+      } catch (createErr) {
+        if (!createErr || createErr.status !== 422) return false;
+      }
+      presenceBranchReadyKey = repoKey;
+      return true;
+    } catch (_) {
+      return false;
+    }
+  }
+
+  async function ghGetFileShaOnBranch(repoPath, branch) {
+    const ep = `/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${encodeRepoPath(repoPath)}?ref=${encodeURIComponent(branch)}`;
+    try {
+      const fileObj = await ghApi(ep);
+      return fileObj && fileObj.sha ? fileObj.sha : null;
+    } catch (err) {
+      if (err && err.status === 404) return null;
+      throw err;
+    }
+  }
+
+  async function sendPresenceHeartbeat({ force = false } = {}) {
+    if (!isGhConfigured() || !appData.identity || navigator.onLine === false || presencePingInFlight) return false;
+    if (!force && typeof document !== 'undefined' && document.visibilityState !== 'visible') return false;
+    const now = Date.now();
+    if (!force && presenceLastParticipant === appData.identity && (now - presenceLastPingAt) < PRESENCE_MIN_GAP_MS) {
+      return false;
+    }
+    presencePingInFlight = true;
+    try {
+      const branchOk = await ensurePresenceBranch();
+      if (!branchOk) return false;
+      const me = appData.identity;
+      const pPath = `${getPresenceDir()}/${submissionFileNameFor(me)}`;
+      const payload = JSON.stringify({
+        app: 'ReiseClient',
+        presenceFormat: 1,
+        participant: me,
+        lastSeen: now,
+        lastSeenIso: new Date(now).toISOString()
+      });
+      const ep = `/repos/${encodeURIComponent(ghCfg.owner)}/${encodeURIComponent(ghCfg.repo)}/contents/${encodeRepoPath(pPath)}`;
+      for (let attempt = 0; attempt < 2; attempt++) {
+        try {
+          const sha = await ghGetFileShaOnBranch(pPath, PRESENCE_BRANCH);
+          const body = {
+            message: `ReiseClient Presence: ${me}`,
+            content: utf8ToBase64(payload),
+            branch: PRESENCE_BRANCH
+          };
+          if (sha) body.sha = sha;
+          await ghApi(ep, { method: 'PUT', body: JSON.stringify(body) });
+          presenceLastPingAt = now;
+          presenceLastParticipant = me;
+          return true;
+        } catch (err) {
+          if (err && err.status === 409 && attempt === 0) continue;
+          throw err;
+        }
+      }
+      return false;
+    } catch (_) {
+      return false;
+    } finally {
+      presencePingInFlight = false;
+    }
+  }
+
+  function startPresenceHeartbeatLoop() {
+    if (presenceTimerId) clearInterval(presenceTimerId);
+    presenceTimerId = setInterval(() => {
+      if (document.visibilityState === 'visible') {
+        sendPresenceHeartbeat();
+      }
+    }, PRESENCE_INTERVAL_MS);
   }
 
   function parseSetupLinkText(rawInput) {
@@ -5129,6 +5244,7 @@
     // Eigene ggf. bereits hochgeladene Submission & Belegfotos nachladen
     if (navigator.onLine && isGhConfigured()) {
       await pullFromCloud({ silent: true });
+      sendPresenceHeartbeat({ force: true });
     }
   }
 
@@ -5814,12 +5930,24 @@
     }
 
     // Offline-/Online-Status im Header live nachführen
-    window.addEventListener('online', updateOfflineBadge);
+    window.addEventListener('online', () => {
+      updateOfflineBadge();
+      sendPresenceHeartbeat();
+    });
     window.addEventListener('offline', updateOfflineBadge);
+
+    // Unsichtbaren Online-Heartbeat starten (nur bei aktivem Tab & gewählter Person)
+    startPresenceHeartbeatLoop();
+    if (isGhConfigured() && appData.identity && navigator.onLine !== false) {
+      sendPresenceHeartbeat({ force: true });
+    }
 
     // Auch beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch aktualisieren
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
+      if (isGhConfigured() && appData.identity && navigator.onLine !== false) {
+        sendPresenceHeartbeat();
+      }
       if (!isGhConfigured() || navigator.onLine === false || ui.busy) return;
       if (!['home', 'trip'].includes(ui.activeTab)) return;
       if (document.querySelector('.modal-overlay.open')) return;
