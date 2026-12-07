@@ -2569,6 +2569,168 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
     padding: 0 4px;
   }
 }
+/* ReiseClient Online-Status im Header */
+.header-presence-wrap {
+  position: relative;
+}
+.rc-presence-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  height: 36px;
+  padding: 0 8px;
+  border-radius: 10px;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-main);
+  font-size: 12px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+.rc-presence-btn:hover {
+  border-color: var(--primary);
+  background: var(--primary-light);
+}
+.rc-presence-dots {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+.rc-presence-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  padding: 2px 5px;
+  border-radius: 999px;
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 1;
+  background: rgba(148, 163, 184, 0.14);
+  color: var(--text-muted);
+}
+.rc-presence-chip.online {
+  background: rgba(16, 185, 129, 0.16);
+  color: var(--success, #059669);
+}
+.rc-presence-more {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  padding-left: 1px;
+}
+.rc-pdot {
+  width: 8px;
+  height: 8px;
+  border-radius: 50%;
+  flex-shrink: 0;
+  display: inline-block;
+}
+.rc-pdot.online {
+  background: #10b981;
+  box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.28);
+}
+.rc-pdot.offline {
+  background: #94a3b8;
+  opacity: 0.72;
+}
+.rc-presence-compact {
+  display: none;
+  align-items: center;
+  gap: 5px;
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--text-main);
+}
+@media (max-width: 780px) {
+  .rc-presence-dots {
+    display: none;
+  }
+  .rc-presence-compact {
+    display: inline-flex;
+  }
+}
+.rc-presence-popover {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  min-width: 268px;
+  max-width: min(320px, 90vw);
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  box-shadow: var(--shadow-lg);
+  padding: 10px;
+  z-index: 95;
+  display: none;
+}
+.rc-presence-popover.open {
+  display: block;
+  animation: fadeIn 0.12s ease;
+}
+.rc-presence-pop-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding-bottom: 7px;
+  margin-bottom: 7px;
+  border-bottom: 1px solid var(--border);
+}
+.rc-presence-list {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  max-height: 280px;
+  overflow-y: auto;
+}
+.rc-presence-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 7px;
+  border-radius: 8px;
+  background: rgba(148, 163, 184, 0.08);
+}
+.rc-presence-row.online {
+  background: rgba(16, 185, 129, 0.10);
+}
+.rc-presence-name {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  min-width: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+  color: var(--text-main);
+}
+.rc-presence-name-text {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.rc-presence-time {
+  font-size: 11px;
+  color: var(--text-muted);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.rc-presence-row.online .rc-presence-time {
+  color: var(--success, #059669);
+  font-weight: 600;
+}
+.rc-presence-pop-foot {
+  margin-top: 8px;
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-size: 10.5px;
+  color: var(--text-muted);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+}
 /* Einklappbare Eingabemasken für volle Listenbreite */
 .split-form-collapsed:not(.hidden) {
   display: block !important;
@@ -3241,6 +3403,26 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </div>
     </div>
     <div class="header-actions">
+      <div class="header-presence-wrap hidden" id="header-presence-wrap">
+        <button type="button" class="rc-presence-btn" id="header-presence-btn" data-action="toggle-presence-popover" aria-haspopup="true" aria-expanded="false" aria-controls="header-presence-popover" aria-label="ReiseClient Online-Status" title="Online-Status im ReiseClient anzeigen">
+          <span class="rc-presence-dots" id="header-presence-dots"></span>
+          <span class="rc-presence-compact" id="header-presence-compact">
+            <span class="rc-pdot offline" id="header-presence-compact-dot"></span>
+            <span id="header-presence-compact-count">0/0</span>
+          </span>
+        </button>
+        <div class="rc-presence-popover" id="header-presence-popover" role="region" aria-label="ReiseClient Online-Status">
+          <div class="rc-presence-pop-head">
+            <strong style="font-size:12.5px;" id="header-presence-pop-title">ReiseClient Online-Status</strong>
+            <button type="button" class="btn btn-secondary btn-xs" id="header-presence-refresh-btn" data-action="refresh-presence" title="Status jetzt neu prüfen">🔄</button>
+          </div>
+          <div class="rc-presence-list" id="header-presence-list"></div>
+          <div class="rc-presence-pop-foot">
+            <span>🟢 Aktiv (&le; 5 Min.)</span>
+            <span id="header-presence-updated">–</span>
+          </div>
+        </div>
+      </div>
       <button type="button" class="search-trigger-btn rc-header-sub-btn" id="header-submissions-btn" data-action="open-submissions-modal" aria-label="Zuarbeit von Reiseteilnehmern laden" title="Zuarbeit von Reiseteilnehmern laden &amp; mit Cloud abgleichen">
         <span aria-hidden="true">📥</span>
         <span class="search-trigger-label">Zuarbeit laden</span>
@@ -29899,6 +30081,9 @@ function toggleHeaderMenu(forceOpen = null) {
   const btn = document.getElementById('header-menu-btn');
   if (!menu || !btn) return;
   const next = forceOpen === null ? !menu.classList.contains('open') : Boolean(forceOpen);
+  if (next && typeof toggleHeaderPresencePopover === 'function') {
+    toggleHeaderPresencePopover(false);
+  }
   menu.classList.toggle('open', next);
   btn.setAttribute('aria-expanded', next ? 'true' : 'false');
 }
@@ -29990,6 +30175,7 @@ function renderSummary(settlement) {
   renderGlobalIdExpiryBanner();
   renderGlobalOfferDueBanner();
   syncSearchClearButtons();
+  if (typeof renderRcPresenceHeader === 'function') renderRcPresenceHeader();
 }
 
 /**
@@ -30249,6 +30435,11 @@ function bindEvents() {
     if (!menuWrap) {
       toggleHeaderMenu(false);
     }
+    // Online-Status-Popover im Header bei Außenklick schließen
+    const presenceWrap = e.target.closest('.header-presence-wrap');
+    if (!presenceWrap && typeof toggleHeaderPresencePopover === 'function') {
+      toggleHeaderPresencePopover(false);
+    }
 
     // Backdrop-Klick zum Schließen von Modals
     const backdrop = e.target.dataset?.backdrop;
@@ -30277,6 +30468,8 @@ function bindEvents() {
 
     switch (action) {
       case 'toggle-header-menu': toggleHeaderMenu(); break;
+      case 'toggle-presence-popover': toggleHeaderPresencePopover(); break;
+      case 'refresh-presence': checkRcClientPresence({ silent: false }); break;
       case 'toggle-theme': toggleTheme(); break;
       case 'focus-global-search':
         openGlobalSearchModal();
@@ -31375,6 +31568,12 @@ function bindEvents() {
     }
 
     if (e.key !== 'Escape') return;
+    const presencePop = document.getElementById('header-presence-popover');
+    if (presencePop?.classList.contains('open')) {
+      toggleHeaderPresencePopover(false);
+      document.getElementById('header-presence-btn')?.focus();
+      return;
+    }
     const overflowMenu = document.getElementById('header-overflow-menu');
     if (overflowMenu?.classList.contains('open')) {
       toggleHeaderMenu(false);
@@ -32151,6 +32350,9 @@ function saveRcGhSyncSettings() {
   if (qrBox && !qrBox.classList.contains('hidden')) {
     renderRcGhSetupQr();
   }
+  if (typeof checkRcClientPresence === 'function') {
+    checkRcClientPresence({ silent: true }).catch(() => {});
+  }
   showToast('✅ GitHub-Sync Einstellungen gespeichert');
 }
 
@@ -32167,7 +32369,11 @@ function clearRcGhSyncSettings() {
       loadRcGhFormFromConfig();
       const qrBox = document.getElementById('rc-gh-qr-container');
       if (qrBox) qrBox.classList.add('hidden');
+      rcPresenceByParticipant = new Map();
+      rcPresenceFileCache = new Map();
+      rcPresenceLastCheckedAt = 0;
       renderRcGhSyncUi();
+      renderRcPresenceHeader();
       showToast('🗑️ GitHub-Zugangsdaten gelöscht');
     }
   );
@@ -32335,9 +32541,16 @@ function rcGetSubmissionsDir(cfg) {
   return idx === -1 ? 'submissions' : `${p.slice(0, idx)}/submissions`;
 }
 
-async function rcGithubListFolder(cfg, folderPath) {
+function rcGetPresenceDir(cfg) {
+  const p = String(cfg.path || RC_GH_DEFAULT_PATH).replace(/^\/+/, '');
+  const idx = p.lastIndexOf('/');
+  return idx === -1 ? 'presence' : `${p.slice(0, idx)}/presence`;
+}
+
+async function rcGithubListFolder(cfg, folderPath, branchOverride = null) {
   const encodedPath = rcEncodeRepoPath(folderPath);
-  const endpoint = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(cfg.branch)}`;
+  const refBranch = branchOverride || cfg.branch;
+  const endpoint = `/repos/${encodeURIComponent(cfg.owner)}/${encodeURIComponent(cfg.repo)}/contents/${encodedPath}?ref=${encodeURIComponent(refBranch)}`;
   try {
     const items = await rcGithubApi(endpoint, { method: 'GET' }, cfg);
     const map = new Map();
@@ -32730,6 +32943,7 @@ async function syncRcGhPullMerge({ silent = false, auto = false } = {}) {
       persistRcGhConfig(cfg);
       renderRcGhSyncUi();
       checkRcClientSubmissions({ silent: true }).catch(() => {});
+      checkRcClientPresence({ silent: true }).catch(() => {});
       return true;
     }
 
@@ -32775,8 +32989,9 @@ async function syncRcGhPullMerge({ silent = false, auto = false } = {}) {
     } else if (summary && summary !== 'Bereits aktuell (keine neuen Einträge)') {
       showToast(`⬇️ Auto-Abruf: ${summary}`);
     }
-    // Im Hintergrund prüfen, ob Teilnehmer-Zuarbeiten im Postfach liegen
+    // Im Hintergrund prüfen, ob Teilnehmer-Zuarbeiten im Postfach liegen & wer aktiv ist
     checkRcClientSubmissions({ silent: true }).catch(() => {});
+    checkRcClientPresence({ silent: true }).catch(() => {});
     return true;
   } catch (err) {
     if (!silent) {
@@ -33672,6 +33887,251 @@ function discardRcClientSubmission(fileName) {
   );
 }
 
+// --- ReiseClient Online-Status (Branch "presence") ---
+const RC_GH_PRESENCE_BRANCH = 'presence';
+const RC_PRESENCE_ONLINE_MS = 5 * 60 * 1000;
+const RC_PRESENCE_POLL_MS = 60 * 1000;
+let rcPresenceByParticipant = new Map();
+let rcPresenceFileCache = new Map();
+let rcPresenceCacheRepoKey = '';
+let rcPresenceLastCheckedAt = 0;
+let rcPresenceBusy = false;
+let rcPresencePollTimerId = null;
+
+function rcGetParticipantInitials(name) {
+  const c = getParticipantContact(name);
+  if (c.firstName && c.lastName) {
+    return (c.firstName[0] + c.lastName[0]).toUpperCase();
+  }
+  const clean = String(name || '').trim();
+  const parts = clean.split(/[\s-]+/).filter(Boolean);
+  if (parts.length >= 2) {
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+  return clean.slice(0, 2).toUpperCase() || '?';
+}
+
+function rcFormatPresenceAge(lastSeen, now = Date.now()) {
+  const ts = Number(lastSeen || 0);
+  if (!Number.isFinite(ts) || ts <= 0) {
+    return { online: false, label: 'noch nicht verbunden' };
+  }
+  const diffMs = Math.max(0, now - ts);
+  if (diffMs <= RC_PRESENCE_ONLINE_MS) {
+    const mins = Math.floor(diffMs / 60000);
+    return { online: true, label: mins < 1 ? 'gerade aktiv' : `aktiv (vor ${mins} Min.)` };
+  }
+  const d = new Date(ts);
+  const today = new Date(now);
+  const sameDay = d.getFullYear() === today.getFullYear()
+    && d.getMonth() === today.getMonth()
+    && d.getDate() === today.getDate();
+  const timeStr = d.toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+  if (sameDay) {
+    return { online: false, label: `zuletzt heute, ${timeStr}` };
+  }
+  const dateStr = d.toLocaleDateString('de-DE', { day: '2-digit', month: '2-digit' }).replace(/\.+$/, '');
+  return { online: false, label: `zuletzt ${dateStr}., ${timeStr}` };
+}
+
+function toggleHeaderPresencePopover(forceOpen = null) {
+  const pop = document.getElementById('header-presence-popover');
+  const btn = document.getElementById('header-presence-btn');
+  if (!pop || !btn) return;
+  const next = forceOpen === null ? !pop.classList.contains('open') : Boolean(forceOpen);
+  if (next) {
+    toggleHeaderMenu(false);
+    renderRcPresenceHeader();
+    const cfg = getRcGhConfig();
+    if (isRcGhConfigured(cfg) && navigator.onLine !== false && (Date.now() - rcPresenceLastCheckedAt) > 15000) {
+      checkRcClientPresence({ silent: true }).catch(() => {});
+    }
+  }
+  pop.classList.toggle('open', next);
+  btn.setAttribute('aria-expanded', next ? 'true' : 'false');
+}
+
+function renderRcPresenceHeader() {
+  const wrap = document.getElementById('header-presence-wrap');
+  const dotsEl = document.getElementById('header-presence-dots');
+  const compactDot = document.getElementById('header-presence-compact-dot');
+  const compactCount = document.getElementById('header-presence-compact-count');
+  const btn = document.getElementById('header-presence-btn');
+  const listEl = document.getElementById('header-presence-list');
+  const popTitle = document.getElementById('header-presence-pop-title');
+  const updatedEl = document.getElementById('header-presence-updated');
+  const refreshBtn = document.getElementById('header-presence-refresh-btn');
+  if (!wrap || !dotsEl) return;
+
+  const cfg = getRcGhConfig();
+  const participants = Array.isArray(state.participants) ? state.participants : [];
+  if (!isRcGhConfigured(cfg) || participants.length === 0) {
+    wrap.classList.add('hidden');
+    toggleHeaderPresencePopover(false);
+    return;
+  }
+  wrap.classList.remove('hidden');
+
+  const now = Date.now();
+  const entries = participants.map((name, idx) => {
+    const rec = rcPresenceByParticipant.get(String(name || '').trim().toLowerCase()) || null;
+    const lastSeen = rec ? Number(rec.lastSeen || 0) : 0;
+    const status = rcFormatPresenceAge(lastSeen, now);
+    return {
+      name,
+      idx,
+      initials: rcGetParticipantInitials(name),
+      displayName: formatParticipantNameWithFull(name),
+      lastSeen,
+      online: status.online,
+      label: status.label
+    };
+  });
+
+  const sorted = [...entries].sort((a, b) => {
+    if (a.online !== b.online) return a.online ? -1 : 1;
+    if (a.lastSeen !== b.lastSeen) return b.lastSeen - a.lastSeen;
+    return a.idx - b.idx;
+  });
+
+  const onlineCount = entries.filter(e => e.online).length;
+  const total = entries.length;
+
+  // Desktop-Chips: bis 6 alle zeigen, darüber die ersten 5 (Online zuerst) + "+N"
+  const maxChips = 6;
+  const chipsToShow = total <= maxChips ? entries : sorted.slice(0, maxChips - 1);
+  const overflowCount = total > maxChips ? (total - chipsToShow.length) : 0;
+  dotsEl.innerHTML = chipsToShow.map(e => `
+    <span class="rc-presence-chip ${e.online ? 'online' : ''}" title="${escapeHtml(e.name)} · ${escapeHtml(e.label)}">
+      <span class="rc-pdot ${e.online ? 'online' : 'offline'}"></span>
+      <span>${escapeHtml(e.initials)}</span>
+    </span>
+  `).join('') + (overflowCount > 0 ? `<span class="rc-presence-more">+${overflowCount}</span>` : '');
+
+  if (compactDot) {
+    compactDot.className = `rc-pdot ${onlineCount > 0 ? 'online' : 'offline'}`;
+  }
+  if (compactCount) {
+    compactCount.textContent = `${onlineCount}/${total}`;
+  }
+  if (btn) {
+    btn.title = `ReiseClient Online-Status: ${onlineCount} von ${total} aktiv (klicken für Details)`;
+  }
+  if (popTitle) {
+    popTitle.textContent = `ReiseClient Online (${onlineCount}/${total})`;
+  }
+  if (listEl) {
+    listEl.innerHTML = sorted.map(e => `
+      <div class="rc-presence-row ${e.online ? 'online' : ''}">
+        <span class="rc-presence-name">
+          <span class="rc-pdot ${e.online ? 'online' : 'offline'}"></span>
+          <span class="rc-presence-name-text">${escapeHtml(e.displayName)}</span>
+        </span>
+        <span class="rc-presence-time">${escapeHtml(e.label)}</span>
+      </div>
+    `).join('');
+  }
+  if (updatedEl) {
+    if (rcPresenceBusy) {
+      updatedEl.textContent = 'Prüfe …';
+    } else if (rcPresenceLastCheckedAt > 0) {
+      updatedEl.textContent = `Stand: ${new Date(rcPresenceLastCheckedAt).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit', second: '2-digit' })}`;
+    } else {
+      updatedEl.textContent = 'Noch nicht geprüft';
+    }
+  }
+  if (refreshBtn) {
+    refreshBtn.disabled = rcPresenceBusy;
+  }
+}
+
+async function checkRcClientPresence({ silent = true } = {}) {
+  const cfg = getRcGhConfig();
+  if (!isRcGhConfigured(cfg)) {
+    renderRcPresenceHeader();
+    return false;
+  }
+  if (navigator.onLine === false) {
+    renderRcPresenceHeader();
+    if (!silent) showToast('Offline – Online-Status kann nur mit Internet geprüft werden.');
+    return false;
+  }
+  if (rcPresenceBusy) return false;
+
+  const repoKey = `${cfg.owner}/${cfg.repo}/${cfg.path}`;
+  if (rcPresenceCacheRepoKey !== repoKey) {
+    rcPresenceFileCache = new Map();
+    rcPresenceByParticipant = new Map();
+    rcPresenceCacheRepoKey = repoKey;
+  }
+
+  rcPresenceBusy = true;
+  renderRcPresenceHeader();
+  try {
+    const presenceDir = rcGetPresenceDir(cfg);
+    const folderMap = await rcGithubListFolder(cfg, presenceDir, RC_GH_PRESENCE_BRANCH);
+    const activeFiles = new Set();
+    const nextByParticipant = new Map();
+
+    for (const [fileName, meta] of folderMap.entries()) {
+      if (!fileName.endsWith('.json')) continue;
+      activeFiles.add(fileName);
+      let entry = rcPresenceFileCache.get(fileName);
+      if (!entry || entry.sha !== meta.sha) {
+        try {
+          const text = await rcGithubDownloadBlobText(cfg, meta.sha);
+          const parsed = JSON.parse(text);
+          if (parsed && parsed.participant) {
+            const ts = Number(parsed.lastSeen || Date.parse(parsed.lastSeenIso || '') || 0);
+            entry = {
+              sha: meta.sha,
+              participant: String(parsed.participant).trim(),
+              lastSeen: Number.isFinite(ts) ? ts : 0
+            };
+            rcPresenceFileCache.set(fileName, entry);
+          }
+        } catch (_) {
+          entry = null;
+        }
+      }
+      if (entry && entry.participant) {
+        const low = entry.participant.toLowerCase();
+        const prev = nextByParticipant.get(low);
+        if (!prev || entry.lastSeen > prev.lastSeen) {
+          nextByParticipant.set(low, { participant: entry.participant, lastSeen: entry.lastSeen });
+        }
+      }
+    }
+
+    for (const key of Array.from(rcPresenceFileCache.keys())) {
+      if (!activeFiles.has(key)) rcPresenceFileCache.delete(key);
+    }
+
+    rcPresenceByParticipant = nextByParticipant;
+    rcPresenceLastCheckedAt = Date.now();
+    return true;
+  } catch (_) {
+    if (!silent) showToast('Online-Status konnte gerade nicht abgerufen werden.');
+    return false;
+  } finally {
+    rcPresenceBusy = false;
+    renderRcPresenceHeader();
+  }
+}
+
+function startRcPresencePolling() {
+  if (rcPresencePollTimerId) clearInterval(rcPresencePollTimerId);
+  rcPresencePollTimerId = setInterval(() => {
+    const cfg = getRcGhConfig();
+    if (!isRcGhConfigured(cfg)) return;
+    if (document.visibilityState === 'visible' && navigator.onLine !== false) {
+      checkRcClientPresence({ silent: true }).catch(() => {});
+    } else {
+      renderRcPresenceHeader();
+    }
+  }, RC_PRESENCE_POLL_MS);
+}
+
 // --- Einrichtungslink (#ghsync=...), Direkt-Einfügen & Offline-QR-Code ---
 function buildRcGhSetupLink(cfg = readRcGhForm(), target = rcGhQrTarget) {
   if (!cfg.owner || !cfg.repo || !cfg.token) {
@@ -34038,10 +34498,18 @@ async function initRcGitHubSync() {
   if (navigator.storage && typeof navigator.storage.persist === 'function') {
     navigator.storage.persist().catch(() => {});
   }
-  window.addEventListener('online', () => renderRcGhSyncUi());
-  window.addEventListener('offline', () => renderRcGhSyncUi());
+  window.addEventListener('online', () => {
+    renderRcGhSyncUi();
+    checkRcClientPresence({ silent: true }).catch(() => {});
+  });
+  window.addEventListener('offline', () => {
+    renderRcGhSyncUi();
+    renderRcPresenceHeader();
+  });
   await restoreRcSyncFromIdbIfNeeded();
   checkRcGhSetupHashOnLoad();
+  startRcPresencePolling();
+  renderRcPresenceHeader();
 
   // Auto-Start beim Einfügen eines gültigen #ghsync=-Links im Schnell-Einrichtungs-Dialog
   const quickSetupInp = document.getElementById('rc-gh-quick-setup-input');
@@ -34065,7 +34533,11 @@ async function initRcGitHubSync() {
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
     const cfg = getRcGhConfig();
-    if (!isRcGhConfigured(cfg) || navigator.onLine === false || rcGhBusy) return;
+    if (!isRcGhConfigured(cfg) || navigator.onLine === false) return;
+    if ((Date.now() - rcPresenceLastCheckedAt) > 30000) {
+      checkRcClientPresence({ silent: true }).catch(() => {});
+    }
+    if (rcGhBusy) return;
     if (document.querySelector('.modal-overlay.active')) return;
     const tag = document.activeElement?.tagName;
     if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
@@ -34286,6 +34758,7 @@ async function initApp() {
   }
   if (!hasSetupHash && !confirmOpen && isRcGhConfigured() && navigator.onLine !== false) {
     syncRcGhPullMerge({ silent: true, auto: true }).catch(() => {});
+    checkRcClientPresence({ silent: true }).catch(() => {});
   } else if (!hasSetupHash && !confirmOpen && !isRcGhConfigured() && hasLocalData) {
     let quickDismissed = false;
     try { quickDismissed = localStorage.getItem(RC_GH_QUICK_DISMISSED_KEY) === '1'; } catch (_) {}
