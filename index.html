@@ -8825,6 +8825,8 @@ function buildSyncTrackedSnapshot(st) {
       const low = String(name || '').trim().toLowerCase();
       if (low && det && typeof det === 'object') {
         paxDetails.set(low, JSON.stringify({
+          firstName: String(det.firstName || '').trim(),
+          lastName: String(det.lastName || '').trim(),
           email: String(det.email || '').trim(),
           phone: String(det.phone || '').trim(),
           street: String(det.street || '').trim(),
@@ -28254,29 +28256,34 @@ function mergeParsedIntoState(parsed, targetState = state) {
     }
   });
 
-  // Kontaktdaten & Gewichte (neuere Bearbeitung via participantDetailsMeta gewinnt)
+  // Kontaktdaten, Gewichte & Ausweis-/Reisedaten (neuere Bearbeitung via participantDetailsMeta gewinnt;
+  // gemeinsamen Ausgangs-Zeitstempel vorab einfrieren, damit participantDetails nicht die folgenden Blöcke blockiert)
   const incDetMeta = (parsed.participantDetailsMeta && typeof parsed.participantDetailsMeta === 'object') ? parsed.participantDetailsMeta : {};
+  const baseDetMeta = clone(targetState.participantDetailsMeta || {});
+  const updatedDetMeta = {};
+  const detailFields = ['firstName', 'lastName', 'email', 'phone', 'street', 'zipCity'];
   if (parsed.participantDetails && typeof parsed.participantDetails === 'object') {
     Object.entries(parsed.participantDetails).forEach(([pName, det]) => {
       if (!det || typeof det !== 'object') return;
       const low = String(pName || '').trim().toLowerCase();
       if (mergedPaxChanges[low]?.status === 'deleted') return;
-      const curTs = Number(targetState.participantDetailsMeta[low] || 0);
+      const curTs = Number(baseDetMeta[low] || 0);
       const incTs = Number(incDetMeta[low] || 0);
       const curDet = targetState.participantDetails[pName] || {};
       const merged = { ...curDet };
       if (incTs > curTs) {
-        ['email', 'phone', 'street', 'zipCity'].forEach(f => {
+        detailFields.forEach(f => {
           merged[f] = String(det[f] || '').trim();
         });
-        targetState.participantDetailsMeta[low] = incTs;
+        updatedDetMeta[low] = Math.max(updatedDetMeta[low] || 0, incTs);
         if (JSON.stringify(merged) !== JSON.stringify(curDet)) updatedCount++;
       } else {
-        ['email', 'phone', 'street', 'zipCity'].forEach(f => {
+        detailFields.forEach(f => {
           if (!String(merged[f] || '').trim() && String(det[f] || '').trim()) {
             merged[f] = String(det[f]).trim();
           }
         });
+        if (JSON.stringify(merged) !== JSON.stringify(curDet)) updatedCount++;
       }
       targetState.participantDetails[pName] = merged;
     });
@@ -28286,14 +28293,25 @@ function mergeParsedIntoState(parsed, targetState = state) {
       const low = String(pName || '').trim().toLowerCase();
       if (mergedPaxChanges[low]?.status === 'deleted') return;
       if (!Number.isFinite(Number(w))) return;
-      const curTs = Number(targetState.participantDetailsMeta[low] || 0);
+      const curTs = Number(baseDetMeta[low] || 0);
       const incTs = Number(incDetMeta[low] || 0);
       if (targetState.participantWeights[pName] === undefined || incTs > curTs) {
         if (targetState.participantWeights[pName] !== undefined && Number(targetState.participantWeights[pName]) !== Number(w)) {
           updatedCount++;
         }
         targetState.participantWeights[pName] = Number(w);
-        if (incTs > curTs) targetState.participantDetailsMeta[low] = incTs;
+        if (incTs > curTs) updatedDetMeta[low] = Math.max(updatedDetMeta[low] || 0, incTs);
+      }
+    });
+    Object.keys(targetState.participantWeights).forEach(pName => {
+      const low = String(pName || '').trim().toLowerCase();
+      if (mergedPaxChanges[low]?.status === 'deleted') return;
+      const curTs = Number(baseDetMeta[low] || 0);
+      const incTs = Number(incDetMeta[low] || 0);
+      if (incTs > curTs && parsed.participantWeights[pName] === undefined) {
+        delete targetState.participantWeights[pName];
+        updatedDetMeta[low] = Math.max(updatedDetMeta[low] || 0, incTs);
+        updatedCount++;
       }
     });
   }
@@ -28302,20 +28320,50 @@ function mergeParsedIntoState(parsed, targetState = state) {
   if (parsed.travelPlan?.participantTravel && typeof parsed.travelPlan.participantTravel === 'object') {
     if (!targetState.travelPlan || typeof targetState.travelPlan !== 'object') targetState.travelPlan = clone(DEFAULT_TRAVEL_PLAN);
     if (!targetState.travelPlan.participantTravel || typeof targetState.travelPlan.participantTravel !== 'object') targetState.travelPlan.participantTravel = {};
+    const travelFields = ['idType', 'idNumber', 'idValidUntil', 'birthDate', 'bookingCode', 'boardingGroup', 'seatOutbound', 'seatReturn', 'baggageNote', 'emergencyContact'];
     Object.entries(parsed.travelPlan.participantTravel).forEach(([pName, pt]) => {
       if (!pt || typeof pt !== 'object') return;
       const low = String(pName || '').trim().toLowerCase();
       if (mergedPaxChanges[low]?.status === 'deleted') return;
-      const curTs = Number(targetState.participantDetailsMeta[low] || 0);
+      const curTs = Number(baseDetMeta[low] || 0);
       const incTs = Number(incDetMeta[low] || 0);
       const curPt = targetState.travelPlan.participantTravel[pName] || null;
       if (!curPt || incTs > curTs) {
         targetState.travelPlan.participantTravel[pName] = clone(pt);
-        if (curPt && JSON.stringify(curPt) !== JSON.stringify(pt)) updatedCount++;
-        if (incTs > curTs) targetState.participantDetailsMeta[low] = incTs;
+        if ((!curPt && Object.values(pt).some(v => String(v || '').trim())) || (curPt && JSON.stringify(curPt) !== JSON.stringify(pt))) {
+          updatedCount++;
+        }
+        if (incTs > curTs) updatedDetMeta[low] = Math.max(updatedDetMeta[low] || 0, incTs);
+      } else {
+        const mergedPt = { ...curPt };
+        travelFields.forEach(f => {
+          if (!String(mergedPt[f] || '').trim() && String(pt[f] || '').trim()) {
+            mergedPt[f] = String(pt[f]).trim();
+          }
+        });
+        if (JSON.stringify(mergedPt) !== JSON.stringify(curPt)) {
+          targetState.travelPlan.participantTravel[pName] = mergedPt;
+          updatedCount++;
+        }
+      }
+    });
+    Object.keys(targetState.travelPlan.participantTravel).forEach(pName => {
+      const low = String(pName || '').trim().toLowerCase();
+      if (mergedPaxChanges[low]?.status === 'deleted') return;
+      const curTs = Number(baseDetMeta[low] || 0);
+      const incTs = Number(incDetMeta[low] || 0);
+      if (incTs > curTs && !parsed.travelPlan.participantTravel[pName]) {
+        delete targetState.travelPlan.participantTravel[pName];
+        updatedDetMeta[low] = Math.max(updatedDetMeta[low] || 0, incTs);
+        updatedCount++;
       }
     });
   }
+  Object.entries(updatedDetMeta).forEach(([low, ts]) => {
+    if (ts > Number(targetState.participantDetailsMeta[low] || 0)) {
+      targetState.participantDetailsMeta[low] = ts;
+    }
+  });
 
   // 2. Einheitlicher Merge für alle ID-basierten Bereiche:
   //    Tombstones anwenden (Löschungen) + neuere Bearbeitungen (itemMeta) übernehmen + neue Einträge ergänzen
