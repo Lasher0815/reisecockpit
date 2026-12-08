@@ -758,6 +758,7 @@
         <div class="muted-xs mt-sm" id="home-sync-status">Noch nicht synchronisiert.</div>
       </div>
 
+      <div id="home-sync-changes"></div>
       <div id="home-open-deposits"></div>
 
       <!-- MEIN ABRECHNUNGSSTAND -->
@@ -778,6 +779,9 @@
         </div>
         <div id="home-tasks-summary" class="muted-sm">Keine offenen Aufgaben.</div>
       </div>
+
+      <!-- ÄNDERUNGSPROTOKOLL (WER HAT WAS GEÄNDERT?) -->
+      <div id="home-changelog-card"></div>
     </section>
 
     <!-- TAB 2: MEINE AUSGABEN -->
@@ -1683,6 +1687,8 @@
       localRates: { rates: {}, lastUpdatedDate: '', rateSource: '' },
       rejectedNotices: [],
       processedRejectionIds: {},
+      lastSeenLogIso: '',
+      unreadSyncChanges: [],
       localDraft: {
         expenses: { upserts: {}, deletes: {} },
         profile: null,
@@ -1725,7 +1731,8 @@
     busy: false,
     pendingConfirmAction: null,
     previewDoc: null,
-    selectedCheckinAirline: ''
+    selectedCheckinAirline: '',
+    logActorFilter: ''
   };
 
   function isExpenseAcceptedByLeader(expId) {
@@ -2786,8 +2793,25 @@
       if (!remoteState || !Array.isArray(remoteState.participants)) {
         throw new Error('Ungültige Reisedaten in der Cloud.');
       }
+      const prevCloudState = appData.cloudState ? clone(appData.cloudState) : null;
       appData.cloudState = remoteState;
       appData.cloudExportedAt = parsed.exportedAt || new Date().toISOString();
+
+      // Neu synchronisierte Änderungen (Wer hat was geändert?) ermitteln
+      let newSyncChangesCount = 0;
+      const syncChangesRes = collectIncomingSyncChanges(prevCloudState, remoteState, appData.lastSeenLogIso || '');
+      if (syncChangesRes.latestIso) {
+        appData.lastSeenLogIso = syncChangesRes.latestIso;
+      }
+      if (syncChangesRes.changes.length > 0) {
+        if (!Array.isArray(appData.unreadSyncChanges)) appData.unreadSyncChanges = [];
+        const existingIds = new Set(appData.unreadSyncChanges.map(x => x && x.id).filter(Boolean));
+        const fresh = syncChangesRes.changes.filter(c => !c.id || !existingIds.has(c.id));
+        if (fresh.length > 0) {
+          appData.unreadSyncChanges = [...fresh, ...appData.unreadSyncChanges].slice(0, 30);
+          newSyncChangesCount = fresh.length;
+        }
+      }
 
       // Falls Identität bereits gewählt:
       // 1) Ablehnungs-Meldungen vom Reiseleiter (submissions/rejected_<slug>.json) verarbeiten & abgelehnte Buchungen löschen
@@ -2798,6 +2822,8 @@
         const subPath = `${getSubmissionsDir()}/${myFile}`;
         const rejPath = `${getSubmissionsDir()}/rejected_${myFile}`;
         if (!Array.isArray(appData.rejectedNotices)) appData.rejectedNotices = [];
+    if (!Array.isArray(appData.unreadSyncChanges)) appData.unreadSyncChanges = [];
+    if (typeof appData.lastSeenLogIso !== 'string') appData.lastSeenLogIso = '';
         if (!appData.processedRejectionIds || typeof appData.processedRejectionIds !== 'object') appData.processedRejectionIds = {};
 
         const rejFile = await ghGetTextFile(rejPath);
@@ -2990,14 +3016,18 @@
       setSyncLog(
         newlyRejectedCount > 0
           ? `⚠️ Aktualisiert – ${newlyRejectedCount} eingereichte Zuarbeit(en) wurden vom Reiseleiter nicht übernommen.`
-          : `✅ Aktueller Stand „${remoteState.tripName || 'Reise'}“ aus der Cloud geladen.`,
+          : (newSyncChangesCount > 0
+            ? `✅ Aktualisiert – ${newSyncChangesCount} neue Änderung${newSyncChangesCount === 1 ? '' : 'en'} geladen (Details auf der Startseite).`
+            : `✅ Aktueller Stand „${remoteState.tripName || 'Reise'}“ aus der Cloud geladen.`),
         newlyRejectedCount > 0
       );
-      if (!silent || newlyRejectedCount > 0) {
+      if (!silent || newlyRejectedCount > 0 || newSyncChangesCount > 0) {
         showToast(
           newlyRejectedCount > 0
             ? `❌ ${newlyRejectedCount} Zuarbeit(en) abgelehnt – Details im Hinweis!`
-            : `⬇️ „${remoteState.tripName || 'Reise'}“ aktualisiert ✓`
+            : (newSyncChangesCount > 0
+              ? `🔔 ${newSyncChangesCount} neue Änderung${newSyncChangesCount === 1 ? '' : 'en'} aus der Cloud geladen!`
+              : `⬇️ „${remoteState.tripName || 'Reise'}“ aktualisiert ✓`)
         );
       }
 
@@ -3012,6 +3042,83 @@
     } finally {
       setBusy(false);
     }
+  }
+
+  function isUserRelevantLogEntry(entry) {
+    if (!entry || !entry.text) return false;
+    if (entry.area === 'sync') return false;
+    const t = String(entry.text || '');
+    if (t.startsWith('Auto-Abruf') || t.startsWith('Aus Cloud abgerufen') || t.startsWith('Mit Cloud abgeglichen')) return false;
+    return true;
+  }
+
+  function collectIncomingSyncChanges(prevState, remoteState, lastSeenIso) {
+    const remoteLog = Array.isArray(remoteState?.activityLog) ? remoteState.activityLog.filter(isUserRelevantLogEntry) : [];
+    const latestIso = remoteLog.reduce((maxIso, e) => (e.iso && e.iso > maxIso ? e.iso : maxIso), lastSeenIso || '');
+
+    // Erster Abruf auf neuem Gerät: nur Zeitstempel merken, nicht mit Althistorie fluten
+    if (!prevState && !lastSeenIso) {
+      return { latestIso: latestIso || new Date().toISOString(), changes: [] };
+    }
+
+    const fromLog = [];
+    if (lastSeenIso) {
+      remoteLog.forEach(e => {
+        if (e.iso && e.iso > lastSeenIso) {
+          fromLog.push({
+            id: e.id || `log_${e.iso}_${e.text.slice(0, 16)}`,
+            iso: e.iso || '',
+            timestamp: e.timestamp || '',
+            icon: e.icon || '📝',
+            text: e.text,
+            actor: e.actor || (remoteState.tourLeader ? `👑 ${remoteState.tourLeader}` : '👑 Reiseleiter'),
+            source: e.source || 'cockpit',
+            detail: e.detail || ''
+          });
+        }
+      });
+    }
+    if (fromLog.length > 0) {
+      return { latestIso, changes: fromLog.slice(0, 30) };
+    }
+
+    // Fallback-Diff falls Remote kein neueres activityLog hat
+    const fallback = [];
+    if (prevState) {
+      const defaultActor = remoteState.tourLeader ? `👑 ${remoteState.tourLeader}` : '👑 Reiseleiter';
+      const nowLabel = new Date().toLocaleString('de-DE', { day: '2-digit', month: '2-digit', year: '2-digit', hour: '2-digit', minute: '2-digit' });
+      const prevShopById = new Map((prevState.shoppingList || []).map(x => [x.id, x]));
+      (remoteState.shoppingList || []).forEach(it => {
+        const old = prevShopById.get(it.id);
+        const actor = it.updatedBy || it.createdBy || defaultActor;
+        if (!old) {
+          fallback.push({ id: `fb_shop_add_${it.id}_${Date.now()}`, iso: new Date().toISOString(), timestamp: nowLabel, icon: '🛒', text: `Neuer Einkauf: ${it.item}`, actor, source: it.createdBy ? 'client' : 'cockpit', detail: it.quantity || '' });
+        } else if (old.item !== it.item || old.quantity !== it.quantity || old.assignee !== it.assignee || Boolean(old.done) !== Boolean(it.done) || old.note !== it.note) {
+          fallback.push({ id: `fb_shop_upd_${it.id}_${Date.now()}`, iso: new Date().toISOString(), timestamp: nowLabel, icon: '✏️', text: `Einkauf aktualisiert: ${it.item}`, actor, source: 'cockpit', detail: '' });
+        }
+      });
+      const prevPackById = new Map((prevState.packingList || []).map(x => [x.id, x]));
+      (remoteState.packingList || []).forEach(it => {
+        const old = prevPackById.get(it.id);
+        const actor = it.updatedBy || it.createdBy || defaultActor;
+        if (!old) {
+          fallback.push({ id: `fb_pack_add_${it.id}_${Date.now()}`, iso: new Date().toISOString(), timestamp: nowLabel, icon: '🎒', text: `Neuer Packpunkt: ${it.item}`, actor, source: it.createdBy ? 'client' : 'cockpit', detail: it.quantity || '' });
+        } else if (old.item !== it.item || old.quantity !== it.quantity || old.assignee !== it.assignee || Boolean(old.done) !== Boolean(it.done) || JSON.stringify(old.doneBy || {}) !== JSON.stringify(it.doneBy || {}) || old.note !== it.note) {
+          fallback.push({ id: `fb_pack_upd_${it.id}_${Date.now()}`, iso: new Date().toISOString(), timestamp: nowLabel, icon: '✏️', text: `Packliste aktualisiert: ${it.item}`, actor, source: 'cockpit', detail: '' });
+        }
+      });
+      const prevExpById = new Map((prevState.expenses || []).map(x => [x.id, x]));
+      (remoteState.expenses || []).forEach(exp => {
+        const old = prevExpById.get(exp.id);
+        const actor = exp.updatedBy || exp.payer || defaultActor;
+        if (!old) {
+          fallback.push({ id: `fb_exp_add_${exp.id}_${Date.now()}`, iso: new Date().toISOString(), timestamp: nowLabel, icon: '➕', text: `Neue Ausgabe: ${formatCurrency(exp.amount)} (${exp.category || 'Sonstiges'})`, actor, source: 'cockpit', detail: exp.note || '' });
+        } else if (Math.round(Number(old.amount) * 100) !== Math.round(Number(exp.amount) * 100) || old.note !== exp.note) {
+          fallback.push({ id: `fb_exp_upd_${exp.id}_${Date.now()}`, iso: new Date().toISOString(), timestamp: nowLabel, icon: '✏️', text: `Ausgabe geändert: ${formatCurrency(exp.amount)} (${exp.category || 'Sonstiges'})`, actor, source: 'cockpit', detail: exp.note || '' });
+        }
+      });
+    }
+    return { latestIso, changes: fallback.slice(0, 25) };
   }
 
   function mergeRemoteOwnSubmissionIntoLocalDraft(sub) {
@@ -4680,7 +4787,7 @@
     // Tasks Summary
     const missingFields = getMissingParticipantFields(st, me);
     const openShop = (st.shoppingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__'));
-    const openPack = (st.packingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__'));
+    const openPack = (st.packingList || []).filter(i => !isPackingItemDoneForParticipant(i, me) && (i.assignee === me || i.assignee === '__ALL__'));
     const myMeals = (st.mealPlan || []).filter(m => (!m.skipBreakfast && (m.breakfastCooks || []).includes(me)) || (!m.skipDinner && (m.dinnerCooks || []).includes(me)));
     const lines = [];
     if (missingFields.length > 0) {
@@ -4698,6 +4805,87 @@
     document.getElementById('home-tasks-summary').innerHTML = lines.length
       ? lines.join('')
       : '✅ Alles erledigt – aktuell keine offenen Punkte!';
+
+    renderHomeSyncChanges();
+    renderHomeChangelog(st);
+  }
+
+  function renderChangeEntryRowsHtml(list) {
+    return list.map(entry => {
+      const actorTxt = String(entry.actor || '').trim();
+      const actorBadge = actorTxt
+        ? `<span class="list-mini-badge info">${entry.source === 'client' ? '📱 ' : ''}${escapeHtml(actorTxt)}</span>`
+        : '';
+      return `
+        <div style="display:flex; align-items:flex-start; gap:8px; padding:7px 0; border-bottom:1px solid var(--border);">
+          <span style="flex-shrink:0; font-size:15px;">${escapeHtml(entry.icon || '📝')}</span>
+          <div style="flex:1; min-width:0; font-size:12.5px;">
+            <div style="display:flex; align-items:center; gap:5px; flex-wrap:wrap;">
+              <strong>${escapeHtml(entry.text)}</strong>
+              ${actorBadge}
+            </div>
+            ${entry.detail ? `<div class="muted-xs" style="margin-top:2px;">${escapeHtml(entry.detail)}</div>` : ''}
+            ${entry.timestamp ? `<div class="muted-xs" style="margin-top:1px; font-size:10.5px;">${escapeHtml(entry.timestamp)}</div>` : ''}
+          </div>
+        </div>
+      `;
+    }).join('');
+  }
+
+  function renderHomeSyncChanges() {
+    const el = document.getElementById('home-sync-changes');
+    if (!el) return;
+    const unread = Array.isArray(appData.unreadSyncChanges) ? appData.unreadSyncChanges : [];
+    if (unread.length === 0) {
+      el.innerHTML = '';
+      return;
+    }
+    el.innerHTML = `
+      <div class="card" style="border-color:var(--primary); background:var(--primary-light);">
+        <div class="card-title" style="margin-bottom:6px;">
+          <span style="color:var(--primary);">🔔 Neu seit deinem letzten Abruf (${unread.length})</span>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="dismiss-sync-changes">✓ Gelesen</button>
+        </div>
+        <div style="background:var(--bg-card); border:1px solid var(--border); border-radius:10px; padding:2px 10px; max-height:260px; overflow-y:auto;">
+          ${renderChangeEntryRowsHtml(unread)}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderHomeChangelog(st) {
+    const el = document.getElementById('home-changelog-card');
+    if (!el) return;
+    const rawLog = Array.isArray(st?.activityLog) ? st.activityLog.filter(isUserRelevantLogEntry) : [];
+    if (rawLog.length === 0) {
+      el.innerHTML = '';
+      return;
+    }
+    const actors = Array.from(new Set(rawLog.map(e => String(e.actor || '').trim()).filter(Boolean)));
+    const curActor = actors.includes(ui.logActorFilter) ? ui.logActorFilter : '';
+    const filtered = (curActor ? rawLog.filter(e => String(e.actor || '').trim() === curActor) : rawLog).slice(0, 30);
+    el.innerHTML = `
+      <div class="card">
+        <details ${curActor ? 'open' : ''}>
+          <summary style="cursor:pointer; font-weight:800; font-size:14px; display:flex; align-items:center; justify-content:space-between; gap:8px;">
+            <span>📜 Änderungsprotokoll – Wer hat was geändert? (${rawLog.length})</span>
+          </summary>
+          <div style="margin-top:10px;">
+            ${actors.length > 1 ? `
+              <div class="mb-xs">
+                <select class="input-field" style="padding:7px 10px; font-size:13px;" data-change="client-log-actor-filter" aria-label="Nach Person filtern">
+                  <option value="">👤 Alle Personen anzeigen (${rawLog.length})</option>
+                  ${actors.map(a => `<option value="${escapeHtml(a)}" ${a === curActor ? 'selected' : ''}>${escapeHtml(a)}</option>`).join('')}
+                </select>
+              </div>
+            ` : ''}
+            <div style="max-height:280px; overflow-y:auto;">
+              ${renderChangeEntryRowsHtml(filtered)}
+            </div>
+          </div>
+        </details>
+      </div>
+    `;
   }
 
   // --- TAB 2: EIGENE AUSGABEN ---
@@ -5413,7 +5601,7 @@
                 <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-shop-done" data-id="${escapeHtml(item.id)}">
                 <div style="flex:1; min-width:0;">
                   <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${draftTag}</div>
-                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(whereTag)}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(whereTag)}${item.note ? ' · ' + escapeHtml(item.note) : ''}${item.updatedBy ? ' · ✏️ ' + escapeHtml(item.updatedBy) : ''}</div>
                 </div>
               </label>
               <div class="check-row-actions">
@@ -5479,7 +5667,7 @@
                 <input type="checkbox" ${isDoneForMe ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-pack-done" data-id="${escapeHtml(item.id)}">
                 <div style="flex:1; min-width:0;">
                   <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${onsiteTag} ${allDoneTag} ${draftTag}</div>
-                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(bagTag)}${item.weightKg ? ` · ⚖️ ${Number(item.weightKg).toFixed(1).replace('.', ',')} kg` : ''}${item.category ? ' · ' + escapeHtml(item.category) : ''}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(bagTag)}${item.weightKg ? ` · ⚖️ ${Number(item.weightKg).toFixed(1).replace('.', ',')} kg` : ''}${item.category ? ' · ' + escapeHtml(item.category) : ''}${item.note ? ' · ' + escapeHtml(item.note) : ''}${item.updatedBy ? ' · ✏️ ' + escapeHtml(item.updatedBy) : ''}</div>
                 </div>
               </label>
               <div class="check-row-actions">
@@ -6580,6 +6768,11 @@
         saveAppData();
         renderRejectedNotices();
         break;
+      case 'dismiss-sync-changes':
+        appData.unreadSyncChanges = [];
+        saveAppData();
+        renderHomeSyncChanges();
+        break;
       case 'copy-payment-info': {
         const info = String(appData.cloudState?.leaderPaymentInfo || '').trim();
         if (!info) break;
@@ -6620,6 +6813,10 @@
       if (linkEl && found) linkEl.href = found.url;
     }
     else if (ch === 'prof-expiry-check') updateProfileExpiryLiveWarning();
+    else if (ch === 'client-log-actor-filter') {
+      ui.logActorFilter = el.value || '';
+      renderHomeChangelog(getEffectiveState());
+    }
     else if (ch === 'cfg-opt-change') {
       ghCfg.syncReceipts = document.getElementById('cfg-sync-receipts').checked;
       ghCfg.syncDocs = document.getElementById('cfg-sync-docs').checked;
@@ -6713,6 +6910,8 @@
     if (!appData.localDraft.expenses) appData.localDraft.expenses = { upserts: {}, deletes: {} };
     ensureListDraftBuckets(appData.localDraft);
     if (!Array.isArray(appData.rejectedNotices)) appData.rejectedNotices = [];
+    if (!Array.isArray(appData.unreadSyncChanges)) appData.unreadSyncChanges = [];
+    if (typeof appData.lastSeenLogIso !== 'string') appData.lastSeenLogIso = '';
     if (!appData.processedRejectionIds || typeof appData.processedRejectionIds !== 'object') appData.processedRejectionIds = {};
 
     renderAll();
