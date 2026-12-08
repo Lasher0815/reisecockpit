@@ -5329,7 +5329,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                 <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-check-submissions" data-action="gh-check-submissions">🔍 Zuarbeiten prüfen</button>
               </div>
               <p class="muted-xs" style="margin:4px 0 0;">
-                Teilnehmer erfassen in der <strong>ReiseClient</strong>-App eigene Ausgaben, Belegfotos, Kontaktdaten &amp; Listen-Haken und senden sie ins Zuarbeits-Postfach. Hier prüfst und übernimmst du sie per Klick.
+                Teilnehmer erfassen in der <strong>ReiseClient</strong>-App eigene Ausgaben, Belegfotos, Kontaktdaten sowie Einkaufs- &amp; Packlisten-Änderungen (Haken, Übernahmen &amp; eigene Punkte) und senden sie ins Zuarbeits-Postfach. Hier prüfst und übernimmst du sie per Klick.
               </p>
               <div id="rc-submissions-list" style="margin-top:8px;">
                 <div class="muted-xs">Tippe auf <strong>🔍 Zuarbeiten prüfen</strong> (wird auch nach dem Cloud-Abruf automatisch geprüft).</div>
@@ -8267,6 +8267,8 @@ function sanitizeState(targetState = state, targetUi = uiState) {
       .filter(item => item && String(item.item || '').trim())
       .map(item => {
         const rawWhere = String(item.purchaseWhere || '');
+        const rawCreatedBy = String(item.createdBy || '').trim();
+        const validCreatedBy = (rawCreatedBy && targetState.participants.includes(rawCreatedBy)) ? rawCreatedBy : '';
         return {
           id: item.id || makeId('shop'),
           item: String(item.item || '').trim(),
@@ -8278,6 +8280,7 @@ function sanitizeState(targetState = state, targetUi = uiState) {
           note: String(item.note || '').trim(),
           done: Boolean(item.done),
           doneAt: item.done ? String(item.doneAt || '') : '',
+          createdBy: validCreatedBy,
           createdAt: Number(item.createdAt || Date.now())
         };
       });
@@ -8354,6 +8357,16 @@ function sanitizeState(targetState = state, targetUi = uiState) {
           ? item.status
           : (item.done ? 'done' : 'open');
         const carId = (item.carId && validCarIds.has(item.carId)) ? String(item.carId) : '';
+        const rawCreatedBy = String(item.createdBy || '').trim();
+        const validCreatedBy = (rawCreatedBy && targetState.participants.includes(rawCreatedBy)) ? rawCreatedBy : '';
+        const doneBy = {};
+        if (item.doneBy && typeof item.doneBy === 'object' && !Array.isArray(item.doneBy)) {
+          Object.entries(item.doneBy).forEach(([pName, val]) => {
+            if (targetState.participants.includes(pName)) {
+              doneBy[pName] = Boolean(val);
+            }
+          });
+        }
         return {
           id: item.id || makeId('pack'),
           item: String(item.item || '').trim(),
@@ -8368,6 +8381,8 @@ function sanitizeState(targetState = state, targetUi = uiState) {
           note: String(item.note || '').trim(),
           done: status === 'done' || status === 'onsite',
           doneAt: (status === 'done' || status === 'onsite') ? String(item.doneAt || '') : '',
+          doneBy,
+          createdBy: validCreatedBy,
           createdAt: Number(item.createdAt || Date.now())
         };
       });
@@ -18430,6 +18445,7 @@ function renderShoppingView() {
           <div class="flex-row" style="gap:5px;">
             <strong class="shopping-item-title">${escapeHtml(item.item)}</strong>
             ${whereHtml}
+            ${item.createdBy ? `<span class="baggage-tag" style="background:var(--bg-soft); color:var(--text-muted);" title="Über ReiseClient vorgeschlagen">📱 ${escapeHtml(item.createdBy)}</span>` : ''}
           </div>
           ${item.done && item.doneAt ? `<div class="text-success fw-bold" style="font-size:10.5px;">✅ am ${escapeHtml(item.doneAt)}</div>` : ''}
         </td>
@@ -19538,7 +19554,15 @@ function renderPackingView() {
             ${dirTag}
             ${carTag}
             ${isOnsite ? `<span class="baggage-tag cabin">🏕️ Vor Ort / gemietet</span>` : ''}
+            ${item.createdBy ? `<span class="baggage-tag" style="background:var(--bg-soft); color:var(--text-muted);" title="Über ReiseClient vorgeschlagen">📱 ${escapeHtml(item.createdBy)}</span>` : ''}
           </div>
+          ${(() => {
+            if (item.assignee !== '__ALL__' || isOnsite || !item.doneBy || typeof item.doneBy !== 'object') return '';
+            const packedNames = (state.participants || []).filter(p => item.doneBy[p]);
+            if (packedNames.length === 0) return '';
+            const totalP = (state.participants || []).length;
+            return `<div class="text-success fw-bold" style="font-size:10.5px; margin-top:2px;">✅ ${packedNames.length}/${totalP} gepackt: ${escapeHtml(packedNames.join(', '))}</div>`;
+          })()}
           ${warningsHtml}
           ${isDone && item.doneAt ? `<div class="text-success fw-bold" style="font-size:10.5px;">✅ ${escapeHtml(item.doneAt)}</div>` : ''}
         </td>
@@ -19726,10 +19750,14 @@ function togglePackingItemDone(id, onUpdated) {
     entry.status = 'open';
     entry.done = false;
     entry.doneAt = '';
+    if (entry.assignee === '__ALL__') entry.doneBy = {};
   } else {
     entry.status = 'done';
     entry.done = true;
     entry.doneAt = new Date().toLocaleDateString('de-DE');
+    if (entry.assignee === '__ALL__') {
+      entry.doneBy = Object.fromEntries((state.participants || []).map(p => [p, true]));
+    }
   }
   saveState();
   onUpdated();
@@ -31230,6 +31258,7 @@ function bindEvents() {
       case 'gh-accept-submission': applyRcClientSubmissions([d.file], { pushAfter: false }); break;
       case 'gh-accept-submission-push': applyRcClientSubmissions([d.file], { pushAfter: true }); break;
       case 'gh-reject-submission-expense': rejectRcSubmissionExpense(d.file, d.expId); break;
+      case 'gh-reject-submission-item': rejectRcSubmissionListItem(d.file, d.listType, d.changeKind, d.itemId); break;
       case 'gh-discard-submission': discardRcClientSubmission(d.file); break;
       case 'gh-accept-all-submissions': applyRcClientSubmissions(null, { pushAfter: false }); break;
       case 'gh-accept-all-submissions-push': applyRcClientSubmissions(null, { pushAfter: true }); break;
@@ -33261,6 +33290,37 @@ async function syncRcGhPushOverwrite() {
 let rcPendingSubmissions = [];
 let rcGhQrTarget = 'cockpit';
 
+function rcGetItemMetaTs(metaMap, id) {
+  if (!metaMap || !id) return 0;
+  return Math.max(Number(metaMap[id] || 0), Number(metaMap['id:' + id] || 0));
+}
+
+function rcNormalizeListItemName(name) {
+  return String(name || '')
+    .toLowerCase()
+    .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9äöüß]+/g, ' ')
+    .trim();
+}
+
+function rcFindDuplicateListItems(list, candidateName, excludeId = '') {
+  const norm = rcNormalizeListItemName(candidateName);
+  if (!norm || norm.length < 2) return [];
+  return (list || []).filter(it => {
+    if (!it || it.id === excludeId) return false;
+    const other = rcNormalizeListItemName(it.item);
+    if (!other) return false;
+    if (other === norm) return true;
+    if (norm.length >= 4 && other.length >= 4 && (other.includes(norm) || norm.includes(other))) return true;
+    return false;
+  });
+}
+
+function rcCanParticipantEditListItem(existing, participant) {
+  if (!existing || !participant) return false;
+  return existing.createdBy === participant || existing.assignee === participant;
+}
+
 function computePendingChangesForSubmission(sub) {
   const result = {
     totalCount: 0,
@@ -33268,7 +33328,13 @@ function computePendingChangesForSubmission(sub) {
     expenseDeletes: [],
     profileDiff: null,
     shoppingChecks: [],
-    packingChecks: []
+    packingChecks: [],
+    shoppingUpserts: [],
+    shoppingDeletes: [],
+    shoppingClaims: [],
+    packingUpserts: [],
+    packingDeletes: [],
+    packingClaims: []
   };
   if (!sub || typeof sub !== 'object' || !sub.participant) return result;
   const participant = String(sub.participant).trim();
@@ -33279,7 +33345,14 @@ function computePendingChangesForSubmission(sub) {
   const shopMeta = (state.itemMeta && state.itemMeta.shoppingList) || {};
   const packMeta = (state.itemMeta && state.itemMeta.packingList) || {};
   const delExpMap = (state.deletedItems && state.deletedItems.expenses) || {};
+  const delShopMap = (state.deletedItems && state.deletedItems.shoppingList) || {};
+  const delPackMap = (state.deletedItems && state.deletedItems.packingList) || {};
   const detMeta = state.participantDetailsMeta || {};
+  const validShopWhere = new Set(SHOPPING_WHERE_OPTIONS.map(o => o.id));
+  const validBaggage = new Set(BAGGAGE_OPTIONS.map(o => o.id));
+  const whereLabelMap = Object.fromEntries(SHOPPING_WHERE_OPTIONS.map(o => [o.id, o.short || o.label || '–']));
+  const bagLabelMap = Object.fromEntries(BAGGAGE_OPTIONS.map(o => [o.id, o.short || o.label || '–']));
+  const fmtAssignee = (a) => a === '__ALL__' ? 'Alle' : (a || 'Offen');
 
   // 1. Ausgaben-Upserts (nur eigene Ausgaben des Teilnehmers!)
   const upserts = Array.isArray(sub.expenses?.upserts) ? sub.expenses.upserts : [];
@@ -33288,7 +33361,7 @@ function computePendingChangesForSubmission(sub) {
     const id = String(entry.id);
     const ts = Number(entry.updatedAt || entry.expense.createdAt || 0);
     const existing = (state.expenses || []).find(e => e.id === id);
-    const localDelTs = Number(delExpMap[id] || 0);
+    const localDelTs = rcGetItemMetaTs(delExpMap, id);
     if (!existing) {
       if (localDelTs && localDelTs >= ts) return;
       result.expenseUpserts.push({
@@ -33298,7 +33371,7 @@ function computePendingChangesForSubmission(sub) {
         expense: { ...clone(entry.expense), id, payer: participant }
       });
     } else {
-      const localTs = Number(expMeta[id] || existing.createdAt || 0);
+      const localTs = Math.max(rcGetItemMetaTs(expMeta, id), Number(existing.createdAt || 0));
       const cleanCand = { ...clone(entry.expense), id, payer: participant };
       const differs =
         Math.round(Number(existing.amount || 0) * 100) !== Math.round(Number(cleanCand.amount || 0) * 100)
@@ -33329,7 +33402,7 @@ function computePendingChangesForSubmission(sub) {
     const delTs = Number(delTsRaw || 0);
     const existing = (state.expenses || []).find(e => e.id === id && e.payer === participant);
     if (!existing) return;
-    const localTs = Number(expMeta[id] || existing.createdAt || 0);
+    const localTs = Math.max(rcGetItemMetaTs(expMeta, id), Number(existing.createdAt || 0));
     if (delTs >= localTs) {
       result.expenseDeletes.push({ id, deletedAt: delTs, existing });
     }
@@ -33374,29 +33447,224 @@ function computePendingChangesForSubmission(sub) {
     }
   }
 
-  // 4. Einkaufslisten-Haken
+  // 4. Einkaufsliste: Neue Einträge / Bearbeitungen eigener Einträge
+  const shopUpserts = Array.isArray(sub.shopping?.upserts) ? sub.shopping.upserts : [];
+  shopUpserts.forEach(entry => {
+    if (!entry || !entry.item || !entry.id) return;
+    const id = String(entry.id);
+    const ts = Number(entry.updatedAt || entry.item.createdAt || 0);
+    const raw = entry.item;
+    const cleanName = String(raw.item || '').trim();
+    if (!cleanName) return;
+    const rawAss = String(raw.assignee || '');
+    const cleanAssignee = rawAss === '__ALL__' ? '__ALL__' : (rawAss === participant ? participant : '');
+    const cleanItem = {
+      id,
+      item: cleanName,
+      quantity: String(raw.quantity || '').trim(),
+      purchaseWhere: validShopWhere.has(String(raw.purchaseWhere || '')) ? String(raw.purchaseWhere) : '',
+      assignee: cleanAssignee,
+      note: String(raw.note || '').trim(),
+      done: Boolean(raw.done),
+      doneAt: raw.done ? String(raw.doneAt || new Date().toLocaleDateString('de-DE')) : '',
+      createdBy: participant,
+      createdAt: Number(raw.createdAt || ts || Date.now())
+    };
+    const existing = (state.shoppingList || []).find(it => it.id === id);
+    const localDelTs = rcGetItemMetaTs(delShopMap, id);
+    if (!existing) {
+      if (localDelTs && localDelTs >= ts) return;
+      const dups = rcFindDuplicateListItems(state.shoppingList, cleanName, id);
+      result.shoppingUpserts.push({
+        id,
+        updatedAt: ts,
+        isNew: true,
+        item: cleanItem,
+        fieldDiffs: [],
+        duplicateNames: dups.map(d => d.item)
+      });
+    } else if (rcCanParticipantEditListItem(existing, participant)) {
+      const localTs = rcGetItemMetaTs(shopMeta, id);
+      const fieldDiffs = [];
+      if (String(existing.item || '').trim() !== cleanItem.item) fieldDiffs.push(`Artikel: „${existing.item}“ → „${cleanItem.item}“`);
+      if (String(existing.quantity || '').trim() !== cleanItem.quantity) fieldDiffs.push(`Menge: ${existing.quantity || '–'} → ${cleanItem.quantity || '–'}`);
+      if (String(existing.purchaseWhere || '') !== cleanItem.purchaseWhere) fieldDiffs.push(`Ort: ${whereLabelMap[existing.purchaseWhere || ''] || '–'} → ${whereLabelMap[cleanItem.purchaseWhere || ''] || '–'}`);
+      if (String(existing.assignee || '') !== cleanItem.assignee) fieldDiffs.push(`Zuständig: ${fmtAssignee(existing.assignee)} → ${fmtAssignee(cleanItem.assignee)}`);
+      if (String(existing.note || '').trim() !== cleanItem.note) fieldDiffs.push(`Notiz: ${existing.note || '–'} → ${cleanItem.note || '–'}`);
+      if (fieldDiffs.length > 0 && ts > localTs) {
+        result.shoppingUpserts.push({
+          id,
+          updatedAt: ts,
+          isNew: false,
+          item: cleanItem,
+          existing,
+          fieldDiffs,
+          duplicateNames: []
+        });
+      }
+    }
+  });
+
+  // 4b. Einkaufsliste: Löschungen eigener Einträge
+  const shopDeletes = (sub.shopping && sub.shopping.deletes && typeof sub.shopping.deletes === 'object') ? sub.shopping.deletes : {};
+  Object.entries(shopDeletes).forEach(([id, delTsRaw]) => {
+    const delTs = Number(delTsRaw || 0);
+    const existing = (state.shoppingList || []).find(it => it.id === id);
+    if (!existing || !rcCanParticipantEditListItem(existing, participant)) return;
+    const localTs = rcGetItemMetaTs(shopMeta, id);
+    if (delTs >= localTs) {
+      result.shoppingDeletes.push({ id, deletedAt: delTs, itemName: existing.item || 'Einkauf', existing });
+    }
+  });
+
+  // 4c. Einkaufsliste: Übernahme-Wünsche für offene Einträge
+  const shopClaims = (sub.shopping && sub.shopping.claims && typeof sub.shopping.claims === 'object') ? sub.shopping.claims : {};
+  Object.entries(shopClaims).forEach(([id, cl]) => {
+    if (!cl || typeof cl !== 'object') return;
+    const existing = (state.shoppingList || []).find(it => it.id === id);
+    if (!existing || existing.assignee) return;
+    const ts = Number(cl.updatedAt || 0);
+    const localTs = rcGetItemMetaTs(shopMeta, id);
+    if (ts > localTs) {
+      result.shoppingClaims.push({ id, itemName: existing.item || 'Einkauf', assignee: participant, updatedAt: ts });
+    }
+  });
+
+  // 4d. Einkaufslisten-Haken
   const shopChecks = (sub.shoppingChecks && typeof sub.shoppingChecks === 'object') ? sub.shoppingChecks : {};
   Object.entries(shopChecks).forEach(([id, chk]) => {
     if (!chk || typeof chk !== 'object') return;
     const item = (state.shoppingList || []).find(it => it.id === id);
     if (!item) return;
     const ts = Number(chk.updatedAt || 0);
-    const localTs = Number(shopMeta[id] || item.createdAt || 0);
+    const localTs = rcGetItemMetaTs(shopMeta, id);
     if (Boolean(item.done) !== Boolean(chk.done) && ts > localTs) {
       result.shoppingChecks.push({ id, itemName: item.item || 'Einkauf', done: Boolean(chk.done), updatedAt: ts });
     }
   });
 
-  // 5. Packlisten-Haken
+  // 5. Packliste: Neue Einträge / Bearbeitungen eigener Einträge
+  const packUpserts = Array.isArray(sub.packing?.upserts) ? sub.packing.upserts : [];
+  packUpserts.forEach(entry => {
+    if (!entry || !entry.item || !entry.id) return;
+    const id = String(entry.id);
+    const ts = Number(entry.updatedAt || entry.item.createdAt || 0);
+    const raw = entry.item;
+    const cleanName = String(raw.item || '').trim();
+    if (!cleanName) return;
+    const rawAss = String(raw.assignee || '');
+    const cleanAssignee = rawAss === '__ALL__' ? '__ALL__' : (rawAss === participant ? participant : '');
+    const rawW = Number(raw.weightKg);
+    const cleanWeight = (Number.isFinite(rawW) && rawW > 0) ? Math.round(rawW * 100) / 100 : 0;
+    const cleanCat = String(raw.category || '🧴 Sonstiges').trim() || '🧴 Sonstiges';
+    const cleanBag = validBaggage.has(String(raw.baggage || '')) ? String(raw.baggage) : '';
+    const initDoneBy = {};
+    if (cleanAssignee === '__ALL__' && raw.doneBy && typeof raw.doneBy === 'object' && raw.doneBy[participant]) {
+      initDoneBy[participant] = true;
+    }
+    const cleanStatus = cleanAssignee === '__ALL__' ? 'open' : (raw.done ? 'done' : 'open');
+    const cleanItem = {
+      id,
+      item: cleanName,
+      category: cleanCat,
+      baggage: cleanBag,
+      weightKg: cleanWeight,
+      direction: 'both',
+      carId: '',
+      status: cleanStatus,
+      quantity: String(raw.quantity || '').trim(),
+      assignee: cleanAssignee,
+      note: String(raw.note || '').trim(),
+      done: cleanStatus === 'done',
+      doneAt: cleanStatus === 'done' ? String(raw.doneAt || new Date().toLocaleDateString('de-DE')) : '',
+      doneBy: initDoneBy,
+      createdBy: participant,
+      createdAt: Number(raw.createdAt || ts || Date.now())
+    };
+    const existing = (state.packingList || []).find(it => it.id === id);
+    const localDelTs = rcGetItemMetaTs(delPackMap, id);
+    if (!existing) {
+      if (localDelTs && localDelTs >= ts) return;
+      const dups = rcFindDuplicateListItems(state.packingList, cleanName, id);
+      result.packingUpserts.push({
+        id,
+        updatedAt: ts,
+        isNew: true,
+        item: cleanItem,
+        fieldDiffs: [],
+        duplicateNames: dups.map(d => d.item)
+      });
+    } else if (rcCanParticipantEditListItem(existing, participant)) {
+      const localTs = rcGetItemMetaTs(packMeta, id);
+      const fieldDiffs = [];
+      if (String(existing.item || '').trim() !== cleanItem.item) fieldDiffs.push(`Artikel: „${existing.item}“ → „${cleanItem.item}“`);
+      if (String(existing.category || '') !== cleanItem.category) fieldDiffs.push(`Kategorie: ${existing.category || '–'} → ${cleanItem.category}`);
+      if (String(existing.baggage || '') !== cleanItem.baggage) fieldDiffs.push(`Gepäck: ${bagLabelMap[existing.baggage || ''] || '–'} → ${bagLabelMap[cleanItem.baggage || ''] || '–'}`);
+      if (Math.round(Number(existing.weightKg || 0) * 100) !== Math.round(cleanItem.weightKg * 100)) {
+        fieldDiffs.push(`Gewicht: ${Number(existing.weightKg || 0)} kg → ${cleanItem.weightKg} kg`);
+      }
+      if (String(existing.quantity || '').trim() !== cleanItem.quantity) fieldDiffs.push(`Menge: ${existing.quantity || '–'} → ${cleanItem.quantity || '–'}`);
+      if (String(existing.assignee || '') !== cleanItem.assignee) fieldDiffs.push(`Zuständig: ${fmtAssignee(existing.assignee)} → ${fmtAssignee(cleanItem.assignee)}`);
+      if (String(existing.note || '').trim() !== cleanItem.note) fieldDiffs.push(`Notiz: ${existing.note || '–'} → ${cleanItem.note || '–'}`);
+      if (fieldDiffs.length > 0 && ts > localTs) {
+        result.packingUpserts.push({
+          id,
+          updatedAt: ts,
+          isNew: false,
+          item: cleanItem,
+          existing,
+          fieldDiffs,
+          duplicateNames: []
+        });
+      }
+    }
+  });
+
+  // 5b. Packliste: Löschungen eigener Einträge
+  const packDeletes = (sub.packing && sub.packing.deletes && typeof sub.packing.deletes === 'object') ? sub.packing.deletes : {};
+  Object.entries(packDeletes).forEach(([id, delTsRaw]) => {
+    const delTs = Number(delTsRaw || 0);
+    const existing = (state.packingList || []).find(it => it.id === id);
+    if (!existing || !rcCanParticipantEditListItem(existing, participant)) return;
+    const localTs = rcGetItemMetaTs(packMeta, id);
+    if (delTs >= localTs) {
+      result.packingDeletes.push({ id, deletedAt: delTs, itemName: existing.item || 'Packpunkt', existing });
+    }
+  });
+
+  // 5c. Packliste: Übernahme-Wünsche für offene Einträge
+  const packClaims = (sub.packing && sub.packing.claims && typeof sub.packing.claims === 'object') ? sub.packing.claims : {};
+  Object.entries(packClaims).forEach(([id, cl]) => {
+    if (!cl || typeof cl !== 'object') return;
+    const existing = (state.packingList || []).find(it => it.id === id);
+    if (!existing || existing.assignee || existing.status === 'onsite') return;
+    const ts = Number(cl.updatedAt || 0);
+    const localTs = rcGetItemMetaTs(packMeta, id);
+    if (ts > localTs) {
+      result.packingClaims.push({ id, itemName: existing.item || 'Packpunkt', assignee: participant, updatedAt: ts });
+    }
+  });
+
+  // 5d. Packlisten-Haken (bei „Jeder selbst“ pro Teilnehmer über doneBy!)
   const packChecks = (sub.packingChecks && typeof sub.packingChecks === 'object') ? sub.packingChecks : {};
   Object.entries(packChecks).forEach(([id, chk]) => {
     if (!chk || typeof chk !== 'object') return;
     const item = (state.packingList || []).find(it => it.id === id);
-    if (!item) return;
+    if (!item || item.status === 'onsite') return;
     const ts = Number(chk.updatedAt || 0);
-    const localTs = Number(packMeta[id] || item.createdAt || 0);
-    if (Boolean(item.done) !== Boolean(chk.done) && ts > localTs) {
-      result.packingChecks.push({ id, itemName: item.item || 'Packpunkt', done: Boolean(chk.done), updatedAt: ts });
+    const localTs = rcGetItemMetaTs(packMeta, id);
+    if (item.assignee === '__ALL__') {
+      const curDoneForP = (item.doneBy && typeof item.doneBy === 'object' && Object.prototype.hasOwnProperty.call(item.doneBy, participant))
+        ? Boolean(item.doneBy[participant])
+        : Boolean(item.done);
+      if (curDoneForP !== Boolean(chk.done) && ts > localTs) {
+        result.packingChecks.push({ id, itemName: item.item || 'Packpunkt', done: Boolean(chk.done), updatedAt: ts, isAllPerPerson: true });
+      }
+    } else {
+      const curDone = Boolean(item.done || item.status === 'done');
+      if (curDone !== Boolean(chk.done) && ts > localTs) {
+        result.packingChecks.push({ id, itemName: item.item || 'Packpunkt', done: Boolean(chk.done), updatedAt: ts, isAllPerPerson: false });
+      }
     }
   });
 
@@ -33405,7 +33673,13 @@ function computePendingChangesForSubmission(sub) {
     + result.expenseDeletes.length
     + (result.profileDiff ? 1 : 0)
     + result.shoppingChecks.length
-    + result.packingChecks.length;
+    + result.packingChecks.length
+    + result.shoppingUpserts.length
+    + result.shoppingDeletes.length
+    + result.shoppingClaims.length
+    + result.packingUpserts.length
+    + result.packingDeletes.length
+    + result.packingClaims.length;
   return result;
 }
 
@@ -33467,6 +33741,29 @@ function renderRcSubmissionsPanel() {
   } else if (activeSubs.length === 0) {
     contentHtml = '<div class="muted-sm">✅ Alle Zuarbeiten aus dem Postfach sind bereits in deinem lokalen Stand enthalten. Tippe bei Bedarf auf <strong>🔄 Mit Cloud abgleichen &amp; hochladen</strong>, damit alle Teilnehmer den aktuellen Stand erhalten.</div>';
   } else {
+    // Übergreifende Konflikt-/Duplikat-Maps über alle offenen Zuarbeiten
+    const shopClaimantsById = new Map();
+    const packClaimantsById = new Map();
+    const newShopProposals = [];
+    const newPackProposals = [];
+    activeSubs.forEach(entry => {
+      const pName = entry.sub.participant;
+      entry.diff.shoppingClaims.forEach(c => {
+        if (!shopClaimantsById.has(c.id)) shopClaimantsById.set(c.id, []);
+        shopClaimantsById.get(c.id).push(pName);
+      });
+      entry.diff.packingClaims.forEach(c => {
+        if (!packClaimantsById.has(c.id)) packClaimantsById.set(c.id, []);
+        packClaimantsById.get(c.id).push(pName);
+      });
+      entry.diff.shoppingUpserts.filter(u => u.isNew).forEach(u => newShopProposals.push({ id: u.id, pName, item: u.item.item }));
+      entry.diff.packingUpserts.filter(u => u.isNew).forEach(u => newPackProposals.push({ id: u.id, pName, item: u.item.item }));
+    });
+    const whereShortMap = Object.fromEntries(SHOPPING_WHERE_OPTIONS.map(o => [o.id, o.short || o.label]));
+    const bagShortMap = Object.fromEntries(BAGGAGE_OPTIONS.map(o => [o.id, o.short || o.label]));
+    const makeRejectItemBtn = (fileName, listType, changeKind, itemId, title) =>
+      `<button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger); padding:2px 7px; font-size:11px;" data-action="gh-reject-submission-item" data-file="${escapeHtml(fileName)}" data-list-type="${escapeHtml(listType)}" data-change-kind="${escapeHtml(changeKind)}" data-item-id="${escapeHtml(itemId)}" title="${escapeHtml(title)}">❌ Ablehnen</button>`;
+
     const cardsHtml = activeSubs.map(entry => {
       const p = entry.sub.participant;
       const d = entry.diff;
@@ -33484,11 +33781,85 @@ function renderRcSubmissionsPanel() {
       if (d.profileDiff) {
         bullets.push(`<li>🪪 <strong>Eigene Daten geändert:</strong> ${escapeHtml(d.profileDiff.changedFields.join(', '))}</li>`);
       }
+
+      // Einkaufsliste: Neue / Geänderte Einträge
+      d.shoppingUpserts.forEach(u => {
+        const it = u.item;
+        const metaParts = [
+          it.quantity || '',
+          it.purchaseWhere && whereShortMap[it.purchaseWhere] ? whereShortMap[it.purchaseWhere] : '',
+          it.assignee === '__ALL__' ? '👥 Alle' : (it.assignee || '🔓 Offen'),
+          it.note || ''
+        ].filter(Boolean);
+        let warnHtml = '';
+        if (u.isNew) {
+          const crossDups = newShopProposals
+            .filter(x => x.id !== u.id && rcNormalizeListItemName(x.item) === rcNormalizeListItemName(it.item))
+            .map(x => `${x.item} (von ${x.pName})`);
+          const allDups = [...(u.duplicateNames || []), ...crossDups];
+          if (allDups.length > 0) {
+            warnHtml = `<div style="color:var(--accent-text, #b45309); font-size:11px; font-weight:700; margin-top:2px;">⚠️ Mögl. Duplikat zu: ${escapeHtml(allDups.slice(0, 3).join(', '))}</div>`;
+          }
+        }
+        const diffHtml = (!u.isNew && u.fieldDiffs.length > 0)
+          ? `<div class="muted-xs" style="margin-top:2px;">${escapeHtml(u.fieldDiffs.join(' · '))}</div>`
+          : '';
+        bullets.push(`<li style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>${u.isNew ? '🛒 <strong>Neuer Einkauf:</strong>' : '✏️ <strong>Einkauf geändert:</strong>'} ${escapeHtml(it.item)}${metaParts.length ? ` <span class="muted-xs">(${escapeHtml(metaParts.join(' · '))})</span>` : ''}${diffHtml}${warnHtml}</span>${makeRejectItemBtn(entry.fileName, 'shopping', 'upsert', u.id, 'Diesen Einkaufsvorschlag ablehnen & Teilnehmer informieren')}</li>`);
+      });
+      d.shoppingDeletes.forEach(del => {
+        bullets.push(`<li style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>🗑️ <strong>Einkauf löschen:</strong> ${escapeHtml(del.itemName)}</span>${makeRejectItemBtn(entry.fileName, 'shopping', 'delete', del.id, 'Löschwunsch ablehnen')}</li>`);
+      });
+      d.shoppingClaims.forEach(cl => {
+        const others = (shopClaimantsById.get(cl.id) || []).filter(n => n !== p);
+        const conflictHtml = others.length > 0
+          ? `<div style="color:var(--accent-text, #b45309); font-size:11px; font-weight:700; margin-top:2px;">⚠️ Konflikt: Auch von ${escapeHtml(others.join(', '))} beansprucht!</div>`
+          : '';
+        bullets.push(`<li style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>✋ <strong>Einkauf übernehmen:</strong> ${escapeHtml(cl.itemName)} → <strong>${escapeHtml(p)}</strong>${conflictHtml}</span>${makeRejectItemBtn(entry.fileName, 'shopping', 'claim', cl.id, 'Übernahmewunsch ablehnen')}</li>`);
+      });
       d.shoppingChecks.forEach(c => {
-        bullets.push(`<li>🛒 <strong>Einkauf ${c.done ? 'erledigt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
+        bullets.push(`<li style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>🛒 <strong>Einkauf ${c.done ? 'erledigt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</span>${makeRejectItemBtn(entry.fileName, 'shopping', 'check', c.id, 'Statusänderung ablehnen')}</li>`);
+      });
+
+      // Packliste: Neue / Geänderte Einträge
+      d.packingUpserts.forEach(u => {
+        const it = u.item;
+        const metaParts = [
+          it.quantity || '',
+          it.weightKg > 0 ? `${it.weightKg} kg` : '',
+          it.baggage && bagShortMap[it.baggage] ? bagShortMap[it.baggage] : '',
+          it.assignee === '__ALL__' ? '👥 Jeder selbst' : (it.assignee || '🔓 Offen'),
+          it.category || ''
+        ].filter(Boolean);
+        let warnHtml = '';
+        if (u.isNew) {
+          const crossDups = newPackProposals
+            .filter(x => x.id !== u.id && rcNormalizeListItemName(x.item) === rcNormalizeListItemName(it.item))
+            .map(x => `${x.item} (von ${x.pName})`);
+          const allDups = [...(u.duplicateNames || []), ...crossDups];
+          if (allDups.length > 0) {
+            warnHtml = `<div style="color:var(--accent-text, #b45309); font-size:11px; font-weight:700; margin-top:2px;">⚠️ Mögl. Duplikat zu: ${escapeHtml(allDups.slice(0, 3).join(', '))}</div>`;
+          }
+        }
+        const diffHtml = (!u.isNew && u.fieldDiffs.length > 0)
+          ? `<div class="muted-xs" style="margin-top:2px;">${escapeHtml(u.fieldDiffs.join(' · '))}</div>`
+          : '';
+        bullets.push(`<li style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>${u.isNew ? '🎒 <strong>Neuer Packpunkt:</strong>' : '✏️ <strong>Packpunkt geändert:</strong>'} ${escapeHtml(it.item)}${metaParts.length ? ` <span class="muted-xs">(${escapeHtml(metaParts.join(' · '))})</span>` : ''}${diffHtml}${warnHtml}</span>${makeRejectItemBtn(entry.fileName, 'packing', 'upsert', u.id, 'Diesen Packlisten-Vorschlag ablehnen & Teilnehmer informieren')}</li>`);
+      });
+      d.packingDeletes.forEach(del => {
+        bullets.push(`<li style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>🗑️ <strong>Packpunkt löschen:</strong> ${escapeHtml(del.itemName)}</span>${makeRejectItemBtn(entry.fileName, 'packing', 'delete', del.id, 'Löschwunsch ablehnen')}</li>`);
+      });
+      d.packingClaims.forEach(cl => {
+        const others = (packClaimantsById.get(cl.id) || []).filter(n => n !== p);
+        const conflictHtml = others.length > 0
+          ? `<div style="color:var(--accent-text, #b45309); font-size:11px; font-weight:700; margin-top:2px;">⚠️ Konflikt: Auch von ${escapeHtml(others.join(', '))} beansprucht!</div>`
+          : '';
+        bullets.push(`<li style="display:flex; align-items:flex-start; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>✋ <strong>Packpunkt übernehmen:</strong> ${escapeHtml(cl.itemName)} → <strong>${escapeHtml(p)}</strong>${conflictHtml}</span>${makeRejectItemBtn(entry.fileName, 'packing', 'claim', cl.id, 'Übernahmewunsch ablehnen')}</li>`);
       });
       d.packingChecks.forEach(c => {
-        bullets.push(`<li>🎒 <strong>Packliste ${c.done ? 'eingepackt' : 'wieder offen'}:</strong> ${escapeHtml(c.itemName)}</li>`);
+        const labelTxt = c.isAllPerPerson
+          ? `Packliste (${escapeHtml(p)}: ${c.done ? 'eingepackt' : 'wieder offen'})`
+          : `Packliste ${c.done ? 'eingepackt' : 'wieder offen'}`;
+        bullets.push(`<li style="display:flex; align-items:center; justify-content:space-between; gap:6px; flex-wrap:wrap;"><span>🎒 <strong>${labelTxt}:</strong> ${escapeHtml(c.itemName)}</span>${makeRejectItemBtn(entry.fileName, 'packing', 'check', c.id, 'Statusänderung ablehnen')}</li>`);
       });
 
       return `
@@ -33595,10 +33966,14 @@ async function applyRcClientSubmissions(fileNames = null, { pushAfter = false } 
     if (!state.itemMeta.packingList) state.itemMeta.packingList = {};
     if (!state.deletedItems || typeof state.deletedItems !== 'object') state.deletedItems = {};
     if (!state.deletedItems.expenses) state.deletedItems.expenses = {};
+    if (!state.deletedItems.shoppingList) state.deletedItems.shoppingList = {};
+    if (!state.deletedItems.packingList) state.deletedItems.packingList = {};
     if (!state.participantDetailsMeta || typeof state.participantDetailsMeta !== 'object') state.participantDetailsMeta = {};
     if (!state.participantDetails || typeof state.participantDetails !== 'object') state.participantDetails = {};
     if (!state.travelPlan || typeof state.travelPlan !== 'object') state.travelPlan = clone(DEFAULT_TRAVEL_PLAN);
     if (!state.travelPlan.participantTravel || typeof state.travelPlan.participantTravel !== 'object') state.travelPlan.participantTravel = {};
+    if (!Array.isArray(state.shoppingList)) state.shoppingList = [];
+    if (!Array.isArray(state.packingList)) state.packingList = [];
 
     const receiptIdsToPull = [];
     let addedExp = 0;
@@ -33606,6 +33981,10 @@ async function applyRcClientSubmissions(fileNames = null, { pushAfter = false } 
     let deletedExp = 0;
     let updatedProfiles = 0;
     let updatedChecks = 0;
+    let addedListItems = 0;
+    let editedListItems = 0;
+    let deletedListItems = 0;
+    let claimedListItems = 0;
 
     withDiff.forEach(({ sub, diff }) => {
       const p = String(sub.participant).trim();
@@ -33674,20 +34053,123 @@ async function applyRcClientSubmissions(fileNames = null, { pushAfter = false } 
         updatedProfiles++;
       }
 
-      // 4. Einkaufs- & Packlisten-Haken
+      // 4. Einkaufsliste: Neue Einträge, Bearbeitungen (feldweise), Löschungen, Übernahmen & Haken
+      diff.shoppingUpserts.forEach(u => {
+        const idx = state.shoppingList.findIndex(x => x.id === u.id);
+        const tsVal = Math.max(Number(u.updatedAt || 0), now);
+        if (idx === -1) {
+          state.shoppingList.push({ ...clone(u.item), id: u.id, createdBy: p });
+          addedListItems++;
+        } else if (rcCanParticipantEditListItem(state.shoppingList[idx], p)) {
+          state.shoppingList[idx] = {
+            ...state.shoppingList[idx],
+            item: u.item.item,
+            quantity: u.item.quantity,
+            purchaseWhere: u.item.purchaseWhere,
+            assignee: u.item.assignee,
+            note: u.item.note
+          };
+          editedListItems++;
+        }
+        state.itemMeta.shoppingList['id:' + u.id] = tsVal;
+        state.itemMeta.shoppingList[u.id] = tsVal;
+        delete state.deletedItems.shoppingList['id:' + u.id];
+        delete state.deletedItems.shoppingList[u.id];
+      });
+      diff.shoppingDeletes.forEach(del => {
+        const idx = state.shoppingList.findIndex(x => x.id === del.id && rcCanParticipantEditListItem(x, p));
+        if (idx !== -1) {
+          state.shoppingList.splice(idx, 1);
+          const tsVal = Math.max(Number(del.deletedAt || 0), now);
+          state.deletedItems.shoppingList['id:' + del.id] = tsVal;
+          deletedListItems++;
+        }
+      });
+      diff.shoppingClaims.forEach(cl => {
+        const it = state.shoppingList.find(x => x.id === cl.id);
+        if (it && !it.assignee) {
+          it.assignee = p;
+          const tsVal = Math.max(Number(cl.updatedAt || 0), now);
+          state.itemMeta.shoppingList['id:' + cl.id] = tsVal;
+          state.itemMeta.shoppingList[cl.id] = tsVal;
+          claimedListItems++;
+        }
+      });
       diff.shoppingChecks.forEach(c => {
-        const it = (state.shoppingList || []).find(x => x.id === c.id);
+        const it = state.shoppingList.find(x => x.id === c.id);
         if (it) {
           it.done = Boolean(c.done);
-          state.itemMeta.shoppingList[c.id] = Math.max(Number(c.updatedAt || 0), now);
+          it.doneAt = it.done ? new Date().toLocaleDateString('de-DE') : '';
+          const tsVal = Math.max(Number(c.updatedAt || 0), now);
+          state.itemMeta.shoppingList['id:' + c.id] = tsVal;
+          state.itemMeta.shoppingList[c.id] = tsVal;
           updatedChecks++;
         }
       });
+
+      // 5. Packliste: Neue Einträge, Bearbeitungen (feldweise), Löschungen, Übernahmen & Haken
+      diff.packingUpserts.forEach(u => {
+        const idx = state.packingList.findIndex(x => x.id === u.id);
+        const tsVal = Math.max(Number(u.updatedAt || 0), now);
+        if (idx === -1) {
+          state.packingList.push({ ...clone(u.item), id: u.id, createdBy: p });
+          addedListItems++;
+        } else if (rcCanParticipantEditListItem(state.packingList[idx], p)) {
+          state.packingList[idx] = {
+            ...state.packingList[idx],
+            item: u.item.item,
+            category: u.item.category,
+            baggage: u.item.baggage,
+            weightKg: u.item.weightKg,
+            quantity: u.item.quantity,
+            assignee: u.item.assignee,
+            note: u.item.note
+          };
+          editedListItems++;
+        }
+        state.itemMeta.packingList['id:' + u.id] = tsVal;
+        state.itemMeta.packingList[u.id] = tsVal;
+        delete state.deletedItems.packingList['id:' + u.id];
+        delete state.deletedItems.packingList[u.id];
+      });
+      diff.packingDeletes.forEach(del => {
+        const idx = state.packingList.findIndex(x => x.id === del.id && rcCanParticipantEditListItem(x, p));
+        if (idx !== -1) {
+          state.packingList.splice(idx, 1);
+          const tsVal = Math.max(Number(del.deletedAt || 0), now);
+          state.deletedItems.packingList['id:' + del.id] = tsVal;
+          deletedListItems++;
+        }
+      });
+      diff.packingClaims.forEach(cl => {
+        const it = state.packingList.find(x => x.id === cl.id);
+        if (it && !it.assignee && it.status !== 'onsite') {
+          it.assignee = p;
+          const tsVal = Math.max(Number(cl.updatedAt || 0), now);
+          state.itemMeta.packingList['id:' + cl.id] = tsVal;
+          state.itemMeta.packingList[cl.id] = tsVal;
+          claimedListItems++;
+        }
+      });
       diff.packingChecks.forEach(c => {
-        const it = (state.packingList || []).find(x => x.id === c.id);
-        if (it) {
-          it.done = Boolean(c.done);
-          state.itemMeta.packingList[c.id] = Math.max(Number(c.updatedAt || 0), now);
+        const it = state.packingList.find(x => x.id === c.id);
+        if (it && it.status !== 'onsite') {
+          if (it.assignee === '__ALL__') {
+            if (!it.doneBy || typeof it.doneBy !== 'object') it.doneBy = {};
+            it.doneBy[p] = Boolean(c.done);
+            const activePs = state.participants || [];
+            const allPacked = activePs.length > 0 && activePs.every(name => Boolean(it.doneBy[name]));
+            it.status = allPacked ? 'done' : 'open';
+            it.done = allPacked;
+            it.doneAt = allPacked ? new Date().toLocaleDateString('de-DE') : '';
+          } else {
+            it.status = c.done ? 'done' : 'open';
+            it.done = Boolean(c.done);
+            it.doneAt = c.done ? new Date().toLocaleDateString('de-DE') : '';
+          }
+          const tsVal = Math.max(Number(c.updatedAt || 0), now);
+          state.itemMeta.packingList['id:' + c.id] = tsVal;
+          state.itemMeta.packingList[c.id] = tsVal;
           updatedChecks++;
         }
       });
@@ -33706,6 +34188,10 @@ async function applyRcClientSubmissions(fileNames = null, { pushAfter = false } 
     if (editedExp) parts.push(`${editedExp} Ausg. geändert`);
     if (deletedExp) parts.push(`${deletedExp} Ausg. gelöscht`);
     if (updatedProfiles) parts.push(`${updatedProfiles}× Teilnehmerdaten`);
+    if (addedListItems) parts.push(`+${addedListItems} Listenpunkte`);
+    if (editedListItems) parts.push(`${editedListItems} Listenpunkte geändert`);
+    if (deletedListItems) parts.push(`${deletedListItems} Listenpunkte gelöscht`);
+    if (claimedListItems) parts.push(`${claimedListItems}× Übernahme`);
     if (updatedChecks) parts.push(`${updatedChecks}× Listen-Haken`);
     const summaryText = parts.join(' · ') || 'Aktualisiert';
 
@@ -33839,6 +34325,100 @@ function rejectRcSubmissionExpense(fileName, expId) {
   );
 }
 
+function rejectRcSubmissionListItem(fileName, listType, changeKind, itemId) {
+  const cfg = getRcGhConfig();
+  const entry = rcPendingSubmissions.find(e => e.fileName === fileName);
+  if (!entry || !isRcGhConfigured(cfg)) return;
+  if (listType !== 'shopping' && listType !== 'packing') return;
+  const diff = computePendingChangesForSubmission(entry.sub);
+  const labelPrefix = listType === 'shopping' ? '🛒 Einkaufsliste' : '🎒 Packliste';
+  let itemTitle = 'Eintrag';
+  if (changeKind === 'upsert') {
+    const found = (listType === 'shopping' ? diff.shoppingUpserts : diff.packingUpserts).find(u => u.id === itemId);
+    if (!found) return;
+    itemTitle = found.item?.item || itemTitle;
+  } else if (changeKind === 'delete') {
+    const found = (listType === 'shopping' ? diff.shoppingDeletes : diff.packingDeletes).find(d => d.id === itemId);
+    if (!found) return;
+    itemTitle = found.itemName || itemTitle;
+  } else if (changeKind === 'claim') {
+    const found = (listType === 'shopping' ? diff.shoppingClaims : diff.packingClaims).find(c => c.id === itemId);
+    if (!found) return;
+    itemTitle = found.itemName || itemTitle;
+  } else if (changeKind === 'check') {
+    const found = (listType === 'shopping' ? diff.shoppingChecks : diff.packingChecks).find(c => c.id === itemId);
+    if (!found) return;
+    itemTitle = found.itemName || itemTitle;
+  } else {
+    return;
+  }
+
+  openRcGhConfirmModal(
+    `❌ Listen-Vorschlag von ${escapeHtml(entry.sub.participant)} ablehnen?`,
+    `<p style="margin:0 0 10px;">Der Vorschlag <strong>${escapeHtml(itemTitle)}</strong> (${escapeHtml(labelPrefix)}) wird nicht übernommen und beim nächsten Abruf im ReiseClient von <strong>${escapeHtml(entry.sub.participant)}</strong> mit Hinweis zurückgesetzt.</p>
+     <label class="muted-xs fw-bold" for="rc-reject-reason-input" style="display:block; margin-bottom:4px;">Hinweis / Grund für den Teilnehmer (optional):</label>
+     <input type="text" id="rc-reject-reason-input" class="input-field input-compact" placeholder="z. B. Bereits vorhanden, übernimmt schon jemand anderes…">`,
+    '❌ Vorschlag ablehnen',
+    'btn-danger',
+    async () => {
+      const reason = (document.getElementById('rc-reject-reason-input')?.value || '').trim();
+      setRcGhBusy(true, '❌ Lehne Listen-Vorschlag ab und benachrichtige Teilnehmer ...');
+      try {
+        const now = Date.now();
+        await appendRcRejectedItemsToCloud(cfg, entry.sub.participant, entry.fileName, [{
+          rejectionId: `rej_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+          type: listType,
+          itemId,
+          expenseId: '',
+          amount: 0,
+          category: labelPrefix,
+          note: itemTitle,
+          date: '',
+          reason,
+          rejectedAt: now
+        }]);
+
+        const updatedSub = clone(entry.sub);
+        const bucket = updatedSub[listType];
+        if (changeKind === 'upsert' && bucket && Array.isArray(bucket.upserts)) {
+          bucket.upserts = bucket.upserts.filter(u => u.id !== itemId);
+        } else if (changeKind === 'delete' && bucket && bucket.deletes) {
+          delete bucket.deletes[itemId];
+        } else if (changeKind === 'claim' && bucket && bucket.claims) {
+          delete bucket.claims[itemId];
+        } else if (changeKind === 'check') {
+          const chkKey = listType === 'shopping' ? 'shoppingChecks' : 'packingChecks';
+          if (updatedSub[chkKey]) delete updatedSub[chkKey][itemId];
+        }
+        const remainingDiff = computePendingChangesForSubmission(updatedSub);
+        if (remainingDiff.totalCount === 0) {
+          await rcGithubDeleteFile(cfg, entry.repoPath, entry.sha, `ReiseCockpit: Zuarbeit von ${entry.sub.participant} bereinigt (abgelehnt)`);
+          rcPendingSubmissions = rcPendingSubmissions.filter(x => x.fileName !== entry.fileName);
+        } else {
+          const putRes = await rcGithubPutTextFile(
+            cfg,
+            entry.repoPath,
+            JSON.stringify(updatedSub, null, 2),
+            entry.sha,
+            `ReiseCockpit: Listen-Vorschlag von ${entry.sub.participant} abgelehnt`
+          );
+          entry.sub = updatedSub;
+          if (putRes && putRes.content && putRes.content.sha) entry.sha = putRes.content.sha;
+        }
+        renderRcSubmissionsPanel();
+        logActivity(`Listen-Vorschlag von ${entry.sub.participant} abgelehnt (${itemTitle})`, '❌');
+        saveState();
+        setRcGhLog(`❌ Vorschlag „${itemTitle}“ von ${entry.sub.participant} abgelehnt – Teilnehmer erhält beim nächsten Abruf eine Info.`, false);
+        showToast('❌ Vorschlag abgelehnt & Hinweis für Teilnehmer hinterlegt');
+      } catch (err) {
+        setRcGhLog(`❌ Ablehnen fehlgeschlagen: ${err.message}`, true);
+      } finally {
+        setRcGhBusy(false);
+      }
+    }
+  );
+}
+
 function discardRcClientSubmission(fileName) {
   const cfg = getRcGhConfig();
   const entry = rcPendingSubmissions.find(e => e.fileName === fileName);
@@ -33870,7 +34450,44 @@ function discardRcClientSubmission(fileName) {
             rejectedAt: now
           });
         });
-        if (rejectedItems.length === 0) {
+        diff.shoppingUpserts.forEach(u => {
+          rejectedItems.push({
+            rejectionId: `rej_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            type: 'shopping',
+            itemId: u.id,
+            expenseId: '',
+            amount: 0,
+            category: '🛒 Einkaufsliste',
+            note: u.item?.item || '',
+            date: '',
+            reason,
+            rejectedAt: now
+          });
+        });
+        diff.packingUpserts.forEach(u => {
+          rejectedItems.push({
+            rejectionId: `rej_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
+            type: 'packing',
+            itemId: u.id,
+            expenseId: '',
+            amount: 0,
+            category: '🎒 Packliste',
+            note: u.item?.item || '',
+            date: '',
+            reason,
+            rejectedAt: now
+          });
+        });
+        const hasOtherNonUpsertChanges = Boolean(
+          diff.profileDiff
+          || diff.shoppingChecks.length
+          || diff.packingChecks.length
+          || diff.shoppingClaims.length
+          || diff.packingClaims.length
+          || diff.shoppingDeletes.length
+          || diff.packingDeletes.length
+        );
+        if (rejectedItems.length === 0 || hasOtherNonUpsertChanges) {
           rejectedItems.push({
             rejectionId: `rej_${now.toString(36)}_${Math.random().toString(36).slice(2, 6)}`,
             type: 'submission',
