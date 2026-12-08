@@ -1,5 +1,6 @@
-// ReiseClient Offline Service Worker (iOS / Android / PWA)
-const CACHE_NAME = 'reiseclient-pwa-20261208205730';
+// ReiseCockpit Offline Service Worker (iOS / PWA)
+const CACHE_NAME = 'reisecockpit-pwa-20261208205730';
+const OCR_CACHE_NAME = 'reisecockpit-ocr-v1';
 
 const APP_SHELL = [
   './',
@@ -24,23 +25,38 @@ self.addEventListener('activate', (event) => {
     caches.keys()
       .then((keys) => Promise.all(
         keys
-          .filter((k) => k.startsWith('reiseclient-pwa-') && k !== CACHE_NAME)
+          .filter((k) => k.startsWith('reisecockpit-pwa-') && k !== CACHE_NAME && k !== OCR_CACHE_NAME)
           .map((k) => caches.delete(k))
       ))
       .then(() => self.clients.claim())
   );
 });
 
+function isOcrCdnRequest(url) {
+  return (
+    url.hostname === 'cdn.jsdelivr.net' ||
+    url.hostname === 'unpkg.com' ||
+    url.pathname.includes('tesseract') ||
+    url.pathname.endsWith('.traineddata.gz') ||
+    url.pathname.endsWith('.wasm')
+  );
+}
+
 self.addEventListener('fetch', (event) => {
   const req = event.request;
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
+
+  // Niemals GitHub API Requests oder den separaten /client/ (ReiseClient PWA) abfangen!
   if (url.hostname === 'api.github.com' || url.hostname.endsWith('.github.com')) {
     return;
   }
+  if (url.pathname.includes('/client/')) {
+    return;
+  }
 
-  // Navigation / index.html: Network-First mit Offline-Cache-Fallback
+  // 1. Navigation / index.html: Network-First mit Offline-Cache-Fallback
   if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')))) {
     event.respondWith(
       fetch(req)
@@ -56,7 +72,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Lokale App-Ressourcen: Cache-First
+  // 2. Lokale App-Ressourcen (Icons, Manifest): Cache-First
   if (url.origin === self.location.origin) {
     event.respondWith(
       caches.match(req).then((cached) => {
@@ -69,6 +85,24 @@ self.addEventListener('fetch', (event) => {
           return res;
         });
       })
+    );
+    return;
+  }
+
+  // 3. Tesseract.js OCR-Dateien (Skript, WASM, Sprachdaten): dauerhaft für Offline-OCR cachen
+  if (isOcrCdnRequest(url)) {
+    event.respondWith(
+      caches.open(OCR_CACHE_NAME).then((cache) =>
+        cache.match(req).then((cached) => {
+          if (cached) return cached;
+          return fetch(req).then((res) => {
+            if (res && (res.ok || res.type === 'opaque')) {
+              cache.put(req, res.clone()).catch(() => {});
+            }
+            return res;
+          });
+        })
+      )
     );
   }
 });
