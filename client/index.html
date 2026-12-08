@@ -307,6 +307,13 @@
       border: 1px solid var(--border);
       background: var(--bg-soft);
       margin-bottom: 7px;
+    }
+    .check-row-main {
+      display: flex;
+      align-items: flex-start;
+      gap: 10px;
+      flex: 1;
+      min-width: 0;
       cursor: pointer;
     }
     .check-row input[type="checkbox"] {
@@ -316,8 +323,29 @@
       accent-color: var(--success);
       flex-shrink: 0;
     }
-    .check-row.done { opacity: 0.68; }
+    .check-row-actions {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      flex-shrink: 0;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+    .check-row.done { opacity: 0.72; }
     .check-row.done .check-title { text-decoration: line-through; }
+    .list-mini-badge {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 10.5px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    .list-mini-badge.draft { background: var(--warn-light); color: var(--warn); }
+    .list-mini-badge.ok { background: var(--success-light); color: var(--success); }
+    .list-mini-badge.info { background: var(--primary-light); color: var(--primary); }
     .receipt-preview-box {
       display: flex;
       align-items: flex-start;
@@ -894,6 +922,7 @@
         <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="docs">📄 Unterlagen</button>
       </div>
 
+      <div id="trip-rejected-notices"></div>
       <div id="trip-sub-plan"></div>
       <div id="trip-sub-group" class="hidden"></div>
       <div id="trip-sub-shopping" class="hidden"></div>
@@ -1079,7 +1108,7 @@
             <strong>🔄 Alltag (100 % offline-fähig):</strong>
             <ol class="help-ol">
               <li><code>⬇️ Aus Cloud abrufen</code> holt aktuelle Reiseplanung, Zuteilungen, Unterlagen &amp; deinen Abrechnungsstand vom Reiseleiter.</li>
-              <li>Deine eigenen Ausgaben, Belegfotos, Kontaktdaten &amp; abgehakten Einkaufs-/Packpunkte sendest du bei Empfang per <code>📤 Änderungen senden</code> ins Zuarbeits-Postfach des Reiseleiters.</li>
+              <li>Deine eigenen Ausgaben, Belegfotos, Kontaktdaten sowie Einkaufs- &amp; Packlisten-Änderungen (Haken, Übernahmen &amp; eigene Punkte) sendest du bei Empfang per <code>📤 Änderungen senden</code> ins Zuarbeits-Postfach des Reiseleiters.</li>
             </ol>
           </div>
         </details>
@@ -1163,6 +1192,96 @@
   </div>
 </div>
 
+<!-- MODAL: Einkaufspunkt hinzufügen / bearbeiten -->
+<div class="modal-overlay" id="shop-item-modal" data-backdrop="shop-item-modal">
+  <div class="modal-card">
+    <div class="flex-between mb-sm">
+      <h3 id="shop-modal-title" style="margin:0;">🛒 Einkaufspunkt hinzufügen</h3>
+      <button type="button" class="btn btn-secondary btn-xs" data-action="close-modal" data-modal="shop-item-modal">✕</button>
+    </div>
+    <form id="shop-item-form">
+      <input type="hidden" id="shop-edit-id" value="">
+      <div class="form-group">
+        <label class="form-label" for="shop-item-input">Artikel *</label>
+        <input type="text" id="shop-item-input" class="input-field" placeholder="z. B. Kaffee, Butter, Müllbeutel…" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="shop-qty-input">Menge</label>
+          <input type="text" id="shop-qty-input" class="input-field" placeholder="z. B. 2 Pack, 1 kg">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="shop-where-select">Wo besorgen?</label>
+          <select id="shop-where-select" class="input-field"></select>
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="shop-assignee-select">Zuständigkeit</label>
+        <select id="shop-assignee-select" class="input-field"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="shop-note-input">Notiz (optional)</label>
+        <input type="text" id="shop-note-input" class="input-field" placeholder="z. B. laktosefrei, gemahlen…">
+      </div>
+      <div class="muted-xs mb-sm">💡 Der Eintrag wird nach <strong>📤 Änderungen senden</strong> dem Reiseleiter zur Übernahme vorgelegt.</div>
+      <div class="flex-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal" data-modal="shop-item-modal">Abbrechen</button>
+        <button type="submit" class="btn btn-primary btn-sm" id="shop-submit-btn">💾 Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
+<!-- MODAL: Packpunkt hinzufügen / bearbeiten -->
+<div class="modal-overlay" id="pack-item-modal" data-backdrop="pack-item-modal">
+  <div class="modal-card">
+    <div class="flex-between mb-sm">
+      <h3 id="pack-modal-title" style="margin:0;">🎒 Packpunkt hinzufügen</h3>
+      <button type="button" class="btn btn-secondary btn-xs" data-action="close-modal" data-modal="pack-item-modal">✕</button>
+    </div>
+    <form id="pack-item-form">
+      <input type="hidden" id="pack-edit-id" value="">
+      <div class="form-group">
+        <label class="form-label" for="pack-item-input">Ausrüstung / Gegenstand *</label>
+        <input type="text" id="pack-item-input" class="input-field" placeholder="z. B. Stirnlampe, Filetiermesser, Powerbank…" required>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="pack-cat-select">Kategorie</label>
+          <select id="pack-cat-select" class="input-field"></select>
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pack-bag-select">Gepäckstück</label>
+          <select id="pack-bag-select" class="input-field"></select>
+        </div>
+      </div>
+      <div class="grid-2">
+        <div class="form-group">
+          <label class="form-label" for="pack-qty-input">Menge</label>
+          <input type="text" id="pack-qty-input" class="input-field" placeholder="z. B. 1×, 2 Paar">
+        </div>
+        <div class="form-group">
+          <label class="form-label" for="pack-weight-input">Gewicht (kg, opt.)</label>
+          <input type="text" inputmode="decimal" id="pack-weight-input" class="input-field" placeholder="z. B. 0,5">
+        </div>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pack-assignee-select">Zuständigkeit</label>
+        <select id="pack-assignee-select" class="input-field"></select>
+      </div>
+      <div class="form-group">
+        <label class="form-label" for="pack-note-input">Notiz (optional)</label>
+        <input type="text" id="pack-note-input" class="input-field" placeholder="z. B. Akkus voll laden…">
+      </div>
+      <div class="muted-xs mb-sm">💡 Der Eintrag wird nach <strong>📤 Änderungen senden</strong> dem Reiseleiter zur Übernahme vorgelegt.</div>
+      <div class="flex-row" style="justify-content:flex-end;">
+        <button type="button" class="btn btn-secondary btn-sm" data-action="close-modal" data-modal="pack-item-modal">Abbrechen</button>
+        <button type="submit" class="btn btn-primary btn-sm" id="pack-submit-btn">💾 Speichern</button>
+      </div>
+    </form>
+  </div>
+</div>
+
 <!-- MODAL: Generische Bestätigung -->
 <div class="modal-overlay" id="confirm-modal">
   <div class="modal-card">
@@ -1198,6 +1317,35 @@
     { id: 'Getränke & Bar', icon: '🍹', label: 'Getränke' },
     { id: 'Angeln & Ausrüstung', icon: '🎣', label: 'Angeln' },
     { id: 'Sonstiges', icon: '📦', label: 'Sonstiges' }
+  ];
+
+  const SHOPPING_WHERE_OPTIONS = [
+    { id: '', label: 'Ohne Angabe', short: '' },
+    { id: 'bring', label: '✈️ Aus DE mitnehmen', short: '✈️ Aus DE' },
+    { id: 'dutyfree', label: '🛍️ Duty-Free (Flughafen)', short: '🛍️ Duty-Free' },
+    { id: 'norway', label: '🇳🇴 In Norwegen kaufen', short: '🇳🇴 Norwegen' }
+  ];
+
+  const PACKING_CATEGORIES = [
+    '✈️ Handgepäck & Flug',
+    '🚗 Auto & Fähre',
+    '🎣 Angelgerät',
+    '🚤 Boot & Sicherheit',
+    '🧥 Kleidung & Wetter',
+    '🏕️ Camp & Küche',
+    '📄 Dokumente & Technik',
+    '🧴 Sonstiges'
+  ];
+
+  const BAGGAGE_OPTIONS = [
+    { id: '', label: 'Ohne Angabe', short: '' },
+    { id: 'cabin', label: '🎒 Handgepäck (Kabine)', short: '🎒 Handgepäck' },
+    { id: 'checked', label: '🧳 Aufgabegepäck (Koffer)', short: '🧳 Aufgabegepäck' },
+    { id: 'rod_tube', label: '🎣 Rutenrohr / Sportgepäck', short: '🎣 Rutenrohr' },
+    { id: 'car_trunk', label: '🚗 Kofferraum', short: '🚗 Kofferraum' },
+    { id: 'car_roofbox', label: '📦 Dachbox', short: '📦 Dachbox' },
+    { id: 'car_trailer', label: '🛞 Anhänger', short: '🛞 Anhänger' },
+    { id: 'ferry_bag', label: '⛴️ Fähr-Tasche (Kabine)', short: '⛴️ Fähr-Tasche' }
   ];
 
   const AIRLINE_CHECKIN_LINKS = [
@@ -1539,7 +1687,9 @@
         expenses: { upserts: {}, deletes: {} },
         profile: null,
         shoppingChecks: {},
-        packingChecks: {}
+        packingChecks: {},
+        shopping: { upserts: {}, deletes: {}, claims: {} },
+        packing: { upserts: {}, deletes: {}, claims: {} }
       }
     };
   }
@@ -1901,6 +2051,42 @@
     return { owner, repo, branch, path, token, syncReceipts: parsed.sr !== 0, syncDocs: parsed.sd !== 0 };
   }
 
+  function ensureListDraftBuckets(d) {
+    if (!d) return;
+    if (!d.shopping || typeof d.shopping !== 'object') d.shopping = { upserts: {}, deletes: {}, claims: {} };
+    if (!d.shopping.upserts) d.shopping.upserts = {};
+    if (!d.shopping.deletes) d.shopping.deletes = {};
+    if (!d.shopping.claims) d.shopping.claims = {};
+    if (!d.packing || typeof d.packing !== 'object') d.packing = { upserts: {}, deletes: {}, claims: {} };
+    if (!d.packing.upserts) d.packing.upserts = {};
+    if (!d.packing.deletes) d.packing.deletes = {};
+    if (!d.packing.claims) d.packing.claims = {};
+    if (!d.shoppingChecks) d.shoppingChecks = {};
+    if (!d.packingChecks) d.packingChecks = {};
+  }
+
+  function getMetaTs(metaMap, id) {
+    if (!metaMap || !id) return 0;
+    return Math.max(Number(metaMap[id] || 0), Number(metaMap['id:' + id] || 0));
+  }
+
+  function isPackingItemDoneForParticipant(item, participant) {
+    if (!item) return false;
+    if (item.status === 'onsite') return true;
+    if (item.assignee === '__ALL__' && participant) {
+      if (item.doneBy && typeof item.doneBy === 'object' && Object.prototype.hasOwnProperty.call(item.doneBy, participant)) {
+        return Boolean(item.doneBy[participant]);
+      }
+      return Boolean(item.done);
+    }
+    return Boolean(item.done || item.status === 'done');
+  }
+
+  function canEditListItem(item, me) {
+    if (!item || !me) return false;
+    return item.createdBy === me || item.assignee === me;
+  }
+
   // --- Effective State (Cloud-Stand + eigene lokale Änderungen überlagert) ---
   function getEffectiveState() {
     if (!appData.cloudState) return null;
@@ -1908,7 +2094,8 @@
     const me = appData.identity;
     if (!me) return st;
 
-    const draft = appData.localDraft || { expenses: { upserts: {}, deletes: {} }, profile: null, shoppingChecks: {}, packingChecks: {} };
+    const draft = appData.localDraft || createEmptyClientData().localDraft;
+    ensureListDraftBuckets(draft);
 
     // 1. Eigene Ausgaben-Löschungen
     const deletes = draft.expenses?.deletes || {};
@@ -1933,14 +2120,93 @@
       if (draft.profile.travel) st.travelPlan.participantTravel[me] = clone(draft.profile.travel);
     }
 
-    // 4. Eigene Einkaufs- & Packlisten-Haken
+    // 4. Eigene Einkaufslisten-Änderungen (Löschungen, Upserts, Übernahmen, Haken)
+    if (!Array.isArray(st.shoppingList)) st.shoppingList = [];
+    const shopDeletes = draft.shopping.deletes || {};
+    st.shoppingList = st.shoppingList.filter(it => !(canEditListItem(it, me) && shopDeletes[it.id]));
+
+    Object.values(draft.shopping.upserts || {}).forEach(u => {
+      if (!u || !u.item || !u.id) return;
+      const idx = st.shoppingList.findIndex(x => x.id === u.id);
+      if (idx === -1) {
+        st.shoppingList.push({
+          ...clone(u.item),
+          id: u.id,
+          createdBy: u.item.createdBy || me
+        });
+      } else if (canEditListItem(st.shoppingList[idx], me)) {
+        st.shoppingList[idx] = {
+          ...st.shoppingList[idx],
+          item: u.item.item,
+          quantity: u.item.quantity || '',
+          purchaseWhere: u.item.purchaseWhere || '',
+          assignee: u.item.assignee ?? '',
+          note: u.item.note || ''
+        };
+      }
+    });
+
+    Object.entries(draft.shopping.claims || {}).forEach(([id, cl]) => {
+      if (!cl) return;
+      const it = st.shoppingList.find(x => x.id === id);
+      if (it && !it.assignee) {
+        it.assignee = me;
+        it._localClaimed = true;
+      }
+    });
+
     Object.entries(draft.shoppingChecks || {}).forEach(([id, chk]) => {
-      const it = (st.shoppingList || []).find(x => x.id === id);
+      const it = st.shoppingList.find(x => x.id === id);
       if (it && chk) it.done = Boolean(chk.done);
     });
+
+    // 5. Eigene Packlisten-Änderungen (Löschungen, Upserts, Übernahmen, Haken)
+    if (!Array.isArray(st.packingList)) st.packingList = [];
+    const packDeletes = draft.packing.deletes || {};
+    st.packingList = st.packingList.filter(it => !(canEditListItem(it, me) && packDeletes[it.id]));
+
+    Object.values(draft.packing.upserts || {}).forEach(u => {
+      if (!u || !u.item || !u.id) return;
+      const idx = st.packingList.findIndex(x => x.id === u.id);
+      if (idx === -1) {
+        st.packingList.push({
+          ...clone(u.item),
+          id: u.id,
+          createdBy: u.item.createdBy || me
+        });
+      } else if (canEditListItem(st.packingList[idx], me)) {
+        st.packingList[idx] = {
+          ...st.packingList[idx],
+          item: u.item.item,
+          category: u.item.category || st.packingList[idx].category || '🧴 Sonstiges',
+          baggage: u.item.baggage || '',
+          weightKg: Number(u.item.weightKg || 0),
+          quantity: u.item.quantity || '',
+          assignee: u.item.assignee ?? '',
+          note: u.item.note || ''
+        };
+      }
+    });
+
+    Object.entries(draft.packing.claims || {}).forEach(([id, cl]) => {
+      if (!cl) return;
+      const it = st.packingList.find(x => x.id === id);
+      if (it && !it.assignee) {
+        it.assignee = me;
+        it._localClaimed = true;
+      }
+    });
+
     Object.entries(draft.packingChecks || {}).forEach(([id, chk]) => {
-      const it = (st.packingList || []).find(x => x.id === id);
-      if (it && chk) it.done = Boolean(chk.done);
+      const it = st.packingList.find(x => x.id === id);
+      if (!it || !chk) return;
+      if (it.assignee === '__ALL__') {
+        if (!it.doneBy || typeof it.doneBy !== 'object') it.doneBy = {};
+        it.doneBy[me] = Boolean(chk.done);
+      } else {
+        it.done = Boolean(chk.done);
+        if (it.status !== 'onsite') it.status = chk.done ? 'done' : 'open';
+      }
     });
 
     return st;
@@ -1949,28 +2215,30 @@
   function countUnsentChanges() {
     const d = appData.localDraft;
     if (!d) return { unsent: 0, submittedWaiting: 0 };
+    ensureListDraftBuckets(d);
     let unsent = 0;
     let submittedWaiting = 0;
-    Object.values(d.expenses?.upserts || {}).forEach(u => {
-      if (!u.submittedAt || u.updatedAt > u.submittedAt) unsent++;
-      else submittedWaiting++;
-    });
-    Object.values(d.expenses?.deletes || {}).forEach(del => {
-      if (!del.submittedAt || del.deletedAt > del.submittedAt) unsent++;
-      else submittedWaiting++;
-    });
+    const countMap = (map, tsKey = 'updatedAt') => {
+      Object.values(map || {}).forEach(entry => {
+        if (!entry) return;
+        if (!entry.submittedAt || Number(entry[tsKey] || 0) > Number(entry.submittedAt || 0)) unsent++;
+        else submittedWaiting++;
+      });
+    };
+    countMap(d.expenses?.upserts, 'updatedAt');
+    countMap(d.expenses?.deletes, 'deletedAt');
     if (d.profile) {
       if (!d.profile.submittedAt || d.profile.updatedAt > d.profile.submittedAt) unsent++;
       else submittedWaiting++;
     }
-    Object.values(d.shoppingChecks || {}).forEach(c => {
-      if (!c.submittedAt || c.updatedAt > c.submittedAt) unsent++;
-      else submittedWaiting++;
-    });
-    Object.values(d.packingChecks || {}).forEach(c => {
-      if (!c.submittedAt || c.updatedAt > c.submittedAt) unsent++;
-      else submittedWaiting++;
-    });
+    countMap(d.shoppingChecks, 'updatedAt');
+    countMap(d.packingChecks, 'updatedAt');
+    countMap(d.shopping.upserts, 'updatedAt');
+    countMap(d.shopping.deletes, 'deletedAt');
+    countMap(d.shopping.claims, 'updatedAt');
+    countMap(d.packing.upserts, 'updatedAt');
+    countMap(d.packing.deletes, 'deletedAt');
+    countMap(d.packing.claims, 'updatedAt');
     return { unsent, submittedWaiting };
   }
 
@@ -1979,24 +2247,27 @@
     const me = appData.identity;
     if (!st || !me || !appData.localDraft) return;
     const d = appData.localDraft;
+    ensureListDraftBuckets(d);
     const expMeta = (st.itemMeta && st.itemMeta.expenses) || {};
     const delExp = (st.deletedItems && st.deletedItems.expenses) || {};
     const shopMeta = (st.itemMeta && st.itemMeta.shoppingList) || {};
     const packMeta = (st.itemMeta && st.itemMeta.packingList) || {};
+    const delShop = (st.deletedItems && st.deletedItems.shoppingList) || {};
+    const delPack = (st.deletedItems && st.deletedItems.packingList) || {};
     const detMeta = st.participantDetailsMeta || {};
 
     // Upserts aufräumen, die im Cloud-Stand bereits übernommen sind
     Object.entries(d.expenses.upserts || {}).forEach(([id, u]) => {
       const remoteExp = (st.expenses || []).find(e => e.id === id);
       if (remoteExp) {
-        const rTs = Number(expMeta[id] || remoteExp.createdAt || 0);
+        const rTs = Math.max(getMetaTs(expMeta, id), Number(remoteExp.createdAt || 0));
         const sameAmt = Math.round(Number(remoteExp.amount || 0) * 100) === Math.round(Number(u.expense?.amount || 0) * 100);
         const sameNote = String(remoteExp.note || '') === String(u.expense?.note || '');
         const sameCat = String(remoteExp.category || '') === String(u.expense?.category || '');
         if (rTs >= Number(u.updatedAt || 0) || (u.submittedAt && sameAmt && sameNote && sameCat)) {
           delete d.expenses.upserts[id];
         }
-      } else if (delExp[id] && Number(delExp[id]) >= Number(u.updatedAt || 0)) {
+      } else if (getMetaTs(delExp, id) >= Number(u.updatedAt || 0) && getMetaTs(delExp, id) > 0) {
         delete d.expenses.upserts[id];
       }
     });
@@ -2019,16 +2290,73 @@
       }
     }
 
-    // Listen-Haken aufräumen
+    // Einkaufslisten-Upserts, -Deletes, -Claims, -Haken aufräumen
+    Object.entries(d.shopping.upserts || {}).forEach(([id, u]) => {
+      const remoteIt = (st.shoppingList || []).find(x => x.id === id);
+      if (remoteIt) {
+        const rTs = getMetaTs(shopMeta, id);
+        const sameFields =
+          String(remoteIt.item || '').trim() === String(u.item?.item || '').trim()
+          && String(remoteIt.quantity || '').trim() === String(u.item?.quantity || '').trim()
+          && String(remoteIt.purchaseWhere || '') === String(u.item?.purchaseWhere || '')
+          && String(remoteIt.assignee || '') === String(u.item?.assignee || '')
+          && String(remoteIt.note || '').trim() === String(u.item?.note || '').trim();
+        if (rTs >= Number(u.updatedAt || 0) || (u.submittedAt && sameFields)) {
+          delete d.shopping.upserts[id];
+        }
+      } else if (getMetaTs(delShop, id) >= Number(u.updatedAt || 0) && getMetaTs(delShop, id) > 0) {
+        delete d.shopping.upserts[id];
+      }
+    });
+    Object.entries(d.shopping.deletes || {}).forEach(([id]) => {
+      if (!(st.shoppingList || []).some(x => x.id === id)) delete d.shopping.deletes[id];
+    });
+    Object.entries(d.shopping.claims || {}).forEach(([id, cl]) => {
+      const it = (st.shoppingList || []).find(x => x.id === id);
+      if (!it || it.assignee === me || (it.assignee && it.assignee !== me) || getMetaTs(shopMeta, id) >= Number(cl.updatedAt || 0)) {
+        delete d.shopping.claims[id];
+      }
+    });
     Object.entries(d.shoppingChecks || {}).forEach(([id, chk]) => {
       const it = (st.shoppingList || []).find(x => x.id === id);
-      if (!it || Boolean(it.done) === Boolean(chk.done) || Number(shopMeta[id] || 0) >= Number(chk.updatedAt || 0)) {
+      if (!it || Boolean(it.done) === Boolean(chk.done) || getMetaTs(shopMeta, id) >= Number(chk.updatedAt || 0)) {
         delete d.shoppingChecks[id];
+      }
+    });
+
+    // Packlisten-Upserts, -Deletes, -Claims, -Haken aufräumen
+    Object.entries(d.packing.upserts || {}).forEach(([id, u]) => {
+      const remoteIt = (st.packingList || []).find(x => x.id === id);
+      if (remoteIt) {
+        const rTs = getMetaTs(packMeta, id);
+        const sameFields =
+          String(remoteIt.item || '').trim() === String(u.item?.item || '').trim()
+          && String(remoteIt.category || '') === String(u.item?.category || '')
+          && String(remoteIt.baggage || '') === String(u.item?.baggage || '')
+          && Math.round(Number(remoteIt.weightKg || 0) * 100) === Math.round(Number(u.item?.weightKg || 0) * 100)
+          && String(remoteIt.quantity || '').trim() === String(u.item?.quantity || '').trim()
+          && String(remoteIt.assignee || '') === String(u.item?.assignee || '')
+          && String(remoteIt.note || '').trim() === String(u.item?.note || '').trim();
+        if (rTs >= Number(u.updatedAt || 0) || (u.submittedAt && sameFields)) {
+          delete d.packing.upserts[id];
+        }
+      } else if (getMetaTs(delPack, id) >= Number(u.updatedAt || 0) && getMetaTs(delPack, id) > 0) {
+        delete d.packing.upserts[id];
+      }
+    });
+    Object.entries(d.packing.deletes || {}).forEach(([id]) => {
+      if (!(st.packingList || []).some(x => x.id === id)) delete d.packing.deletes[id];
+    });
+    Object.entries(d.packing.claims || {}).forEach(([id, cl]) => {
+      const it = (st.packingList || []).find(x => x.id === id);
+      if (!it || it.assignee === me || (it.assignee && it.assignee !== me) || getMetaTs(packMeta, id) >= Number(cl.updatedAt || 0)) {
+        delete d.packing.claims[id];
       }
     });
     Object.entries(d.packingChecks || {}).forEach(([id, chk]) => {
       const it = (st.packingList || []).find(x => x.id === id);
-      if (!it || Boolean(it.done) === Boolean(chk.done) || Number(packMeta[id] || 0) >= Number(chk.updatedAt || 0)) {
+      const remoteDone = it ? isPackingItemDoneForParticipant(it, me) : false;
+      if (!it || remoteDone === Boolean(chk.done) || getMetaTs(packMeta, id) >= Number(chk.updatedAt || 0)) {
         delete d.packingChecks[id];
       }
     });
@@ -2474,6 +2802,7 @@
 
         const rejFile = await ghGetTextFile(rejPath);
         const rejectedIdsThisSync = new Set();
+        ensureListDraftBuckets(appData.localDraft);
         if (rejFile.exists) {
           try {
             const rejParsed = JSON.parse(rejFile.text);
@@ -2486,24 +2815,44 @@
                 rejectedIdsThisSync.add(rej.expenseId);
                 delete appData.localDraft.expenses.upserts[rej.expenseId];
                 delete appData.localDraft.expenses.deletes[rej.expenseId];
+              } else if (rej.type === 'shopping' && rej.itemId) {
+                rejectedIdsThisSync.add(rej.itemId);
+                delete appData.localDraft.shopping.upserts[rej.itemId];
+                delete appData.localDraft.shopping.deletes[rej.itemId];
+                delete appData.localDraft.shopping.claims[rej.itemId];
+                delete appData.localDraft.shoppingChecks[rej.itemId];
+              } else if (rej.type === 'packing' && rej.itemId) {
+                rejectedIdsThisSync.add(rej.itemId);
+                delete appData.localDraft.packing.upserts[rej.itemId];
+                delete appData.localDraft.packing.deletes[rej.itemId];
+                delete appData.localDraft.packing.claims[rej.itemId];
+                delete appData.localDraft.packingChecks[rej.itemId];
               } else if (rej.type === 'submission') {
                 // Gesamte Nicht-Ausgaben-Zuarbeit abgelehnt -> bereits gesendeten Draft zurücksetzen
                 if (appData.localDraft.profile?.submittedAt && appData.localDraft.profile.updatedAt <= appData.localDraft.profile.submittedAt) {
                   appData.localDraft.profile = null;
                 }
-                Object.entries(appData.localDraft.shoppingChecks || {}).forEach(([k, v]) => {
-                  if (v.submittedAt && v.updatedAt <= v.submittedAt) delete appData.localDraft.shoppingChecks[k];
-                });
-                Object.entries(appData.localDraft.packingChecks || {}).forEach(([k, v]) => {
-                  if (v.submittedAt && v.updatedAt <= v.submittedAt) delete appData.localDraft.packingChecks[k];
-                });
+                const clearSubmitted = (map, tsKey = 'updatedAt') => {
+                  Object.entries(map || {}).forEach(([k, v]) => {
+                    if (v && v.submittedAt && Number(v[tsKey] || 0) <= Number(v.submittedAt || 0)) delete map[k];
+                  });
+                };
+                clearSubmitted(appData.localDraft.shoppingChecks);
+                clearSubmitted(appData.localDraft.packingChecks);
+                clearSubmitted(appData.localDraft.shopping.upserts);
+                clearSubmitted(appData.localDraft.shopping.deletes, 'deletedAt');
+                clearSubmitted(appData.localDraft.shopping.claims);
+                clearSubmitted(appData.localDraft.packing.upserts);
+                clearSubmitted(appData.localDraft.packing.deletes, 'deletedAt');
+                clearSubmitted(appData.localDraft.packing.claims);
               }
               appData.rejectedNotices.unshift({
                 id: rej.rejectionId,
                 type: rej.type || 'expense',
                 expenseId: rej.expenseId || '',
+                itemId: rej.itemId || '',
                 amount: Number(rej.amount || 0),
-                category: rej.category || 'Ausgabe',
+                category: rej.category || (rej.type === 'shopping' ? 'Einkaufsliste' : (rej.type === 'packing' ? 'Packliste' : 'Ausgabe')),
                 note: rej.note || '',
                 date: rej.date || '',
                 reason: String(rej.reason || '').trim(),
@@ -2549,6 +2898,38 @@
               newlyRejectedCount++;
             }
           });
+          // Fallback für bereits gesendete Einkaufs-/Packlisten-Vorschläge, die nicht übernommen wurden
+          const pruneUnacceptedListDrafts = (bucketKey, listKey, label) => {
+            const b = appData.localDraft[bucketKey];
+            const remoteList = remoteState[listKey] || [];
+            Object.entries(b.upserts || {}).forEach(([id, u]) => {
+              if (!u || !u.submittedAt || u.updatedAt > u.submittedAt) return;
+              const inCloud = remoteList.some(it => it.id === id);
+              if (!inCloud && !rejectedIdsThisSync.has(id)) {
+                delete b.upserts[id];
+                appData.rejectedNotices.unshift({
+                  id: `rej_fb_${bucketKey}_${id}_${Date.now()}`,
+                  type: bucketKey,
+                  itemId: id,
+                  amount: 0,
+                  category: label,
+                  note: u.item?.item || '',
+                  date: '',
+                  reason: 'Vom Reiseleiter nicht übernommen',
+                  rejectedAt: Date.now()
+                });
+                newlyRejectedCount++;
+              }
+            });
+            Object.entries(b.claims || {}).forEach(([id, cl]) => {
+              if (cl && cl.submittedAt && cl.updatedAt <= cl.submittedAt) delete b.claims[id];
+            });
+            Object.entries(b.deletes || {}).forEach(([id, dl]) => {
+              if (dl && dl.submittedAt && dl.deletedAt <= dl.submittedAt) delete b.deletes[id];
+            });
+          };
+          pruneUnacceptedListDrafts('shopping', 'shoppingList', '🛒 Einkaufsliste');
+          pruneUnacceptedListDrafts('packing', 'packingList', '🎒 Packliste');
         }
         reconcileDraftWithCloud();
       } else if (appData.identity && !remoteState.participants.includes(appData.identity)) {
@@ -2608,14 +2989,14 @@
 
       setSyncLog(
         newlyRejectedCount > 0
-          ? `⚠️ Aktualisiert – ${newlyRejectedCount} eingereichte Buchung(en) wurden vom Reiseleiter abgelehnt und entfernt.`
+          ? `⚠️ Aktualisiert – ${newlyRejectedCount} eingereichte Zuarbeit(en) wurden vom Reiseleiter nicht übernommen.`
           : `✅ Aktueller Stand „${remoteState.tripName || 'Reise'}“ aus der Cloud geladen.`,
         newlyRejectedCount > 0
       );
       if (!silent || newlyRejectedCount > 0) {
         showToast(
           newlyRejectedCount > 0
-            ? `❌ ${newlyRejectedCount} abgelehnte Buchung(en) entfernt – Details im Hinweis!`
+            ? `❌ ${newlyRejectedCount} Zuarbeit(en) abgelehnt – Details im Hinweis!`
             : `⬇️ „${remoteState.tripName || 'Reise'}“ aktualisiert ✓`
         );
       }
@@ -2635,6 +3016,7 @@
 
   function mergeRemoteOwnSubmissionIntoLocalDraft(sub) {
     const d = appData.localDraft;
+    ensureListDraftBuckets(d);
     const subTs = Date.parse(sub.updatedAt || '') || Date.now();
     (sub.expenses?.upserts || []).forEach(u => {
       if (!u || !u.id || !u.expense) return;
@@ -2663,6 +3045,31 @@
       if (!cur || Number(c.updatedAt || 0) > Number(cur.updatedAt || 0)) {
         d.packingChecks[id] = { done: Boolean(c.done), updatedAt: Number(c.updatedAt || subTs), submittedAt: subTs };
       }
+    });
+    ['shopping', 'packing'].forEach(bucketKey => {
+      const inc = sub[bucketKey];
+      if (!inc || typeof inc !== 'object') return;
+      (inc.upserts || []).forEach(u => {
+        if (!u || !u.id || !u.item) return;
+        const cur = d[bucketKey].upserts[u.id];
+        if (!cur || Number(u.updatedAt || 0) > Number(cur.updatedAt || 0)) {
+          d[bucketKey].upserts[u.id] = { id: u.id, updatedAt: Number(u.updatedAt || subTs), item: clone(u.item), submittedAt: subTs };
+        }
+      });
+      Object.entries(inc.deletes || {}).forEach(([id, ts]) => {
+        const cur = d[bucketKey].deletes[id];
+        if (!cur || Number(ts || 0) > Number(cur.deletedAt || 0)) {
+          d[bucketKey].deletes[id] = { deletedAt: Number(ts || subTs), submittedAt: subTs };
+        }
+      });
+      Object.entries(inc.claims || {}).forEach(([id, cl]) => {
+        if (!cl) return;
+        const cur = d[bucketKey].claims[id];
+        const ts = Number(cl.updatedAt || subTs);
+        if (!cur || ts > Number(cur.updatedAt || 0)) {
+          d[bucketKey].claims[id] = { assignee: String(cl.assignee || sub.participant || ''), updatedAt: ts, submittedAt: subTs };
+        }
+      });
     });
   }
 
@@ -2708,11 +3115,12 @@
       }
 
       // 2. Zuarbeits-Datei submissions/<slug>.json schreiben (mit SHA falls schon vorhanden)
+      ensureListDraftBuckets(d);
       const subPath = `${getSubmissionsDir()}/${submissionFileNameFor(me)}`;
       const existingFile = await ghGetTextFile(subPath);
       const submissionPayload = {
         app: 'ReiseClient',
-        submissionFormat: 1,
+        submissionFormat: 2,
         participant: me,
         tripName: appData.cloudState?.tripName || 'Reise',
         updatedAt: new Date(now).toISOString(),
@@ -2736,14 +3144,52 @@
         ),
         packingChecks: Object.fromEntries(
           Object.entries(d.packingChecks || {}).map(([id, c]) => [id, { done: Boolean(c.done), updatedAt: c.updatedAt }])
-        )
+        ),
+        shopping: {
+          upserts: Object.values(d.shopping.upserts || {}).map(u => ({
+            id: u.id,
+            updatedAt: u.updatedAt,
+            item: { ...u.item, id: u.id }
+          })),
+          deletes: Object.fromEntries(
+            Object.entries(d.shopping.deletes || {}).map(([id, obj]) => [id, obj.deletedAt])
+          ),
+          claims: Object.fromEntries(
+            Object.entries(d.shopping.claims || {}).map(([id, cl]) => [id, { assignee: me, updatedAt: cl.updatedAt }])
+          )
+        },
+        packing: {
+          upserts: Object.values(d.packing.upserts || {}).map(u => ({
+            id: u.id,
+            updatedAt: u.updatedAt,
+            item: { ...u.item, id: u.id }
+          })),
+          deletes: Object.fromEntries(
+            Object.entries(d.packing.deletes || {}).map(([id, obj]) => [id, obj.deletedAt])
+          ),
+          claims: Object.fromEntries(
+            Object.entries(d.packing.claims || {}).map(([id, cl]) => [id, { assignee: me, updatedAt: cl.updatedAt }])
+          )
+        }
       };
 
+      const listChangesCount =
+        submissionPayload.shopping.upserts.length
+        + Object.keys(submissionPayload.shopping.deletes).length
+        + Object.keys(submissionPayload.shopping.claims).length
+        + Object.keys(submissionPayload.shoppingChecks).length
+        + submissionPayload.packing.upserts.length
+        + Object.keys(submissionPayload.packing.deletes).length
+        + Object.keys(submissionPayload.packing.claims).length
+        + Object.keys(submissionPayload.packingChecks).length;
+      const summaryTags = [];
+      if (submissionPayload.expenses.upserts.length) summaryTags.push(`${submissionPayload.expenses.upserts.length} Ausg.`);
+      if (listChangesCount) summaryTags.push(`${listChangesCount} Listen`);
       await ghPutTextFile(
         subPath,
         JSON.stringify(submissionPayload, null, 2),
         existingFile.exists ? existingFile.sha : null,
-        `ReiseClient Zuarbeit von ${me} (${submissionPayload.expenses.upserts.length} Ausg.)`
+        `ReiseClient Zuarbeit von ${me}${summaryTags.length ? ' (' + summaryTags.join(', ') + ')' : ''}`
       );
 
       // Als gesendet markieren
@@ -2752,6 +3198,12 @@
       if (d.profile) d.profile.submittedAt = now;
       Object.values(d.shoppingChecks || {}).forEach(c => { c.submittedAt = now; });
       Object.values(d.packingChecks || {}).forEach(c => { c.submittedAt = now; });
+      Object.values(d.shopping.upserts || {}).forEach(u => { u.submittedAt = now; });
+      Object.values(d.shopping.deletes || {}).forEach(del => { del.submittedAt = now; });
+      Object.values(d.shopping.claims || {}).forEach(cl => { cl.submittedAt = now; });
+      Object.values(d.packing.upserts || {}).forEach(u => { u.submittedAt = now; });
+      Object.values(d.packing.deletes || {}).forEach(del => { del.submittedAt = now; });
+      Object.values(d.packing.claims || {}).forEach(cl => { cl.submittedAt = now; });
 
       ghCfg.lastSyncAt = new Date(now).toISOString();
       ghCfg.lastSyncAction = 'Zuarbeit an Reiseleiter gesendet';
@@ -3826,11 +4278,11 @@
           <strong style="color:var(--danger);">❌ Abgelehnte Zuarbeit${list.length === 1 ? '' : 'en'} vom Reiseleiter (${list.length})</strong>
           <button type="button" class="btn btn-secondary btn-xs" data-action="dismiss-all-rejections">✓ Alle ausblenden</button>
         </div>
-        <div class="muted-xs mb-xs">Diese Buchung${list.length === 1 ? ' wurde' : 'en wurden'} vom Reiseleiter nicht übernommen und aus deinen Ausgaben gelöscht:</div>
+        <div class="muted-xs mb-xs">Diese Zuarbeit${list.length === 1 ? ' wurde' : 'en wurden'} vom Reiseleiter nicht übernommen:</div>
         ${list.map(n => `
           <div style="padding:7px 9px; border-radius:8px; background:var(--bg-card); border:1px solid var(--border); margin-top:6px;">
             <div class="flex-between">
-              <span><strong>${n.type === 'expense' ? formatCurrency(n.amount) + ' · ' : ''}${escapeHtml(n.category || 'Buchung')}</strong>${n.note ? ' – ' + escapeHtml(n.note) : ''}${n.date ? ' <span class="muted-xs">(' + formatDateDE(n.date) + ')</span>' : ''}</span>
+              <span><strong>${n.type === 'expense' ? formatCurrency(n.amount) + ' · ' : ''}${escapeHtml(n.category || 'Zuarbeit')}</strong>${n.note ? ' – ' + escapeHtml(n.note) : ''}${n.date ? ' <span class="muted-xs">(' + formatDateDE(n.date) + ')</span>' : ''}</span>
               <button type="button" class="btn btn-secondary btn-xs" data-action="dismiss-rejection" data-id="${escapeHtml(n.id)}" title="Hinweis entfernen">✓</button>
             </div>
             ${n.reason ? `<div class="muted-xs" style="margin-top:3px;">💬 <strong>Hinweis:</strong> ${escapeHtml(n.reason)}</div>` : ''}
@@ -3840,8 +4292,10 @@
     `;
     const homeEl = document.getElementById('home-rejected-notices');
     const expEl = document.getElementById('exp-rejected-notices');
+    const tripEl = document.getElementById('trip-rejected-notices');
     if (homeEl) homeEl.innerHTML = html;
     if (expEl) expEl.innerHTML = html;
+    if (tripEl) tripEl.innerHTML = html;
   }
 
   function isFlightTripForParticipant(st, me) {
@@ -3881,7 +4335,7 @@
 
   function countMyOpenTasks(st, me) {
     const openShop = (st.shoppingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__')).length;
-    const openPack = (st.packingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__')).length;
+    const openPack = (st.packingList || []).filter(i => !isPackingItemDoneForParticipant(i, me) && (i.assignee === me || i.assignee === '__ALL__')).length;
     return openShop + openPack;
   }
 
@@ -4918,27 +5372,57 @@
     document.getElementById('trip-sub-plan').innerHTML = planHtml;
 
     // 2. Einkaufsliste
+    ensureListDraftBuckets(appData.localDraft);
     const allShop = st.shoppingList || [];
-    const myShop = allShop.filter(i => i.assignee === me || i.assignee === '__ALL__');
+    const myShop = allShop.filter(i => i.assignee === me || i.assignee === '__ALL__' || i.createdBy === me);
+    const openUnassignedShopCount = allShop.filter(i => !i.assignee && !i.done).length;
     const visibleShop = ui.showAllShopping ? allShop : myShop;
+    const whereLabelMap = Object.fromEntries(SHOPPING_WHERE_OPTIONS.map(o => [o.id, o.short || o.label]));
     document.getElementById('trip-sub-shopping').innerHTML = `
       <div class="card">
         <div class="card-title">
           <span>🛒 ${ui.showAllShopping ? 'Gesamte Einkaufsliste' : 'Meine Einkaufsliste'} (${visibleShop.filter(i => !i.done).length} offen)</span>
-          <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-shopping">${ui.showAllShopping ? 'Nur meine' : 'Alle anzeigen'}</button>
+          <div class="flex-row" style="gap:6px;">
+            <button type="button" class="btn btn-primary btn-xs" data-action="shop-open-add">➕ Hinzufügen</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-shopping">${ui.showAllShopping ? 'Nur meine' : 'Alle anzeigen'}</button>
+          </div>
         </div>
-        <p class="muted-xs" style="margin-top:0;">Hake deine erledigten Punkte einfach ab – beim nächsten <strong>📤 Änderungen senden</strong> übernimmt der Reiseleiter deinen Status.</p>
-        ${visibleShop.length === 0 ? '<div class="muted-sm">Keine Einkäufe zugeordnet.</div>' : visibleShop.map(item => {
+        <p class="muted-xs" style="margin-top:0;">
+          Eigene Punkte kannst du abhaken, anlegen oder bearbeiten – offene Punkte per <strong>✋ Übernehme ich</strong> beanspruchen. Über <strong>📤 Änderungen senden</strong> gehen sie ins Postfach des Reiseleiters.
+        </p>
+        ${!ui.showAllShopping && openUnassignedShopCount > 0 ? `
+          <div class="banner" style="padding:7px 10px; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>🔓 <strong>${openUnassignedShopCount}</strong> offene Einkaufspunkt${openUnassignedShopCount === 1 ? '' : 'e'} ohne Zuständigkeit</span>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-shopping">Alle ansehen &amp; übernehmen</button>
+          </div>
+        ` : ''}
+        ${visibleShop.length === 0 ? '<div class="muted-sm">Keine Einkäufe zugeordnet. Tippe auf <strong>➕ Hinzufügen</strong> oder schalte auf <strong>Alle anzeigen</strong>.</div>' : visibleShop.map(item => {
           const canCheck = item.assignee === me || item.assignee === '__ALL__';
-          const who = item.assignee === '__ALL__' ? '👥 Alle' : (item.assignee || 'Offen');
+          const canEdit = canEditListItem(item, me);
+          const isClaimedLocally = Boolean(appData.localDraft.shopping.claims?.[item.id]);
+          const isNewDraft = Boolean(appData.localDraft.shopping.upserts?.[item.id]) && !(appData.cloudState?.shoppingList || []).some(x => x.id === item.id);
+          const isEditedDraft = Boolean(appData.localDraft.shopping.upserts?.[item.id]) && !isNewDraft;
+          const who = item.assignee === '__ALL__' ? '👥 Alle' : (item.assignee || '🔓 Offen');
+          const whereTag = item.purchaseWhere && whereLabelMap[item.purchaseWhere] ? ` · ${whereLabelMap[item.purchaseWhere]}` : '';
+          const draftTag = isNewDraft
+            ? `<span class="list-mini-badge draft">📤 Neu</span>`
+            : (isEditedDraft ? `<span class="list-mini-badge draft">📤 Geändert</span>` : (isClaimedLocally ? `<span class="list-mini-badge info">✋ Vorgemerkt</span>` : ''));
           return `
-            <label class="check-row ${item.done ? 'done' : ''}">
-              <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-shop-done" data-id="${escapeHtml(item.id)}">
-              <div style="flex:1;">
-                <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''}</div>
-                <div class="muted-xs">${escapeHtml(who)}${item.purchaseWhere === 'norway' ? ' · 🛍️ Vor Ort kaufen' : ' · 🎒 Mitbringen'}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+            <div class="check-row ${item.done ? 'done' : ''}">
+              <label class="check-row-main">
+                <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-shop-done" data-id="${escapeHtml(item.id)}">
+                <div style="flex:1; min-width:0;">
+                  <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${draftTag}</div>
+                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(whereTag)}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+                </div>
+              </label>
+              <div class="check-row-actions">
+                ${!item.assignee ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-claim" data-id="${escapeHtml(item.id)}" title="Diesen Einkauf übernehmen">✋ Übernehme ich</button>` : ''}
+                ${isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-unclaim" data-id="${escapeHtml(item.id)}" title="Übernahme zurücknehmen">↩️</button>` : ''}
+                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-edit" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>` : ''}
+                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-delete" data-id="${escapeHtml(item.id)}" title="Löschen">🗑️</button>` : ''}
               </div>
-            </label>
+            </div>
           `;
         }).join('')}
       </div>
@@ -4946,27 +5430,65 @@
 
     // 3. Packliste
     const allPack = st.packingList || [];
-    const myPack = allPack.filter(i => i.assignee === me || i.assignee === '__ALL__');
+    const myPack = allPack.filter(i => i.assignee === me || i.assignee === '__ALL__' || i.createdBy === me);
+    const openUnassignedPackCount = allPack.filter(i => !i.assignee && !isPackingItemDoneForParticipant(i, me)).length;
     const visiblePack = ui.showAllPacking ? allPack : myPack;
-    const myWeight = myPack.reduce((s, i) => s + Number(i.weightKg || 0), 0);
+    const myWeight = myPack.filter(i => i.status !== 'onsite' && i.assignee === me).reduce((s, i) => s + Number(i.weightKg || 0), 0);
+    const bagLabelMap = Object.fromEntries(BAGGAGE_OPTIONS.map(o => [o.id, o.short || o.label]));
+    const activePartCount = (st.participants || []).length;
     document.getElementById('trip-sub-packing').innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>🎒 ${ui.showAllPacking ? 'Gesamte Packliste' : 'Meine Packliste'} (${visiblePack.filter(i => !i.done).length} offen)</span>
-          <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-packing">${ui.showAllPacking ? 'Nur meine' : 'Alle anzeigen'}</button>
+          <span>🎒 ${ui.showAllPacking ? 'Gesamte Packliste' : 'Meine Packliste'} (${visiblePack.filter(i => !isPackingItemDoneForParticipant(i, me)).length} offen)</span>
+          <div class="flex-row" style="gap:6px;">
+            <button type="button" class="btn btn-primary btn-xs" data-action="pack-open-add">➕ Hinzufügen</button>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-packing">${ui.showAllPacking ? 'Nur meine' : 'Alle anzeigen'}</button>
+          </div>
         </div>
         ${myWeight > 0 ? `<div class="muted-xs mb-sm">⚖️ Mein zugeordnetes Gesamtgewicht: <strong>${myWeight.toFixed(1).replace('.', ',')} kg</strong></div>` : ''}
-        ${visiblePack.length === 0 ? '<div class="muted-sm">Keine Packpunkte zugeordnet.</div>' : visiblePack.map(item => {
-          const canCheck = item.assignee === me || item.assignee === '__ALL__';
-          const who = item.assignee === '__ALL__' ? '👥 Alle' : (item.assignee || 'Offen');
+        ${!ui.showAllPacking && openUnassignedPackCount > 0 ? `
+          <div class="banner" style="padding:7px 10px; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>🔓 <strong>${openUnassignedPackCount}</strong> offene Packpunkt${openUnassignedPackCount === 1 ? '' : 'e'} ohne Zuständigkeit</span>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-packing">Alle ansehen &amp; übernehmen</button>
+          </div>
+        ` : ''}
+        ${visiblePack.length === 0 ? '<div class="muted-sm">Keine Packpunkte zugeordnet. Tippe auf <strong>➕ Hinzufügen</strong> oder schalte auf <strong>Alle anzeigen</strong>.</div>' : visiblePack.map(item => {
+          const isOnsite = item.status === 'onsite';
+          const isDoneForMe = isPackingItemDoneForParticipant(item, me);
+          const canCheck = !isOnsite && (item.assignee === me || item.assignee === '__ALL__');
+          const canEdit = canEditListItem(item, me);
+          const isClaimedLocally = Boolean(appData.localDraft.packing.claims?.[item.id]);
+          const isNewDraft = Boolean(appData.localDraft.packing.upserts?.[item.id]) && !(appData.cloudState?.packingList || []).some(x => x.id === item.id);
+          const isEditedDraft = Boolean(appData.localDraft.packing.upserts?.[item.id]) && !isNewDraft;
+          const who = item.assignee === '__ALL__' ? '👥 Jeder selbst' : (item.assignee || '🔓 Offen');
+          const bagTag = item.baggage && bagLabelMap[item.baggage] ? ` · ${bagLabelMap[item.baggage]}` : '';
+          const draftTag = isNewDraft
+            ? `<span class="list-mini-badge draft">📤 Neu</span>`
+            : (isEditedDraft ? `<span class="list-mini-badge draft">📤 Geändert</span>` : (isClaimedLocally ? `<span class="list-mini-badge info">✋ Vorgemerkt</span>` : ''));
+          const onsiteTag = isOnsite ? `<span class="list-mini-badge ok">🏕️ Vor Ort</span>` : '';
+          let allDoneTag = '';
+          if (item.assignee === '__ALL__' && !isOnsite && item.doneBy && typeof item.doneBy === 'object') {
+            const packedCount = Object.values(item.doneBy).filter(Boolean).length;
+            if (packedCount > 0) {
+              allDoneTag = `<span class="list-mini-badge ok">✅ ${packedCount}${activePartCount ? '/' + activePartCount : ''}</span>`;
+            }
+          }
           return `
-            <label class="check-row ${item.done ? 'done' : ''}">
-              <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-pack-done" data-id="${escapeHtml(item.id)}">
-              <div style="flex:1;">
-                <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''}</div>
-                <div class="muted-xs">${escapeHtml(who)}${item.weightKg ? ` · ⚖️ ${Number(item.weightKg).toFixed(1).replace('.', ',')} kg` : ''}${item.category ? ' · ' + escapeHtml(item.category) : ''}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+            <div class="check-row ${isDoneForMe ? 'done' : ''}">
+              <label class="check-row-main">
+                <input type="checkbox" ${isDoneForMe ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-pack-done" data-id="${escapeHtml(item.id)}">
+                <div style="flex:1; min-width:0;">
+                  <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${onsiteTag} ${allDoneTag} ${draftTag}</div>
+                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(bagTag)}${item.weightKg ? ` · ⚖️ ${Number(item.weightKg).toFixed(1).replace('.', ',')} kg` : ''}${item.category ? ' · ' + escapeHtml(item.category) : ''}${item.note ? ' · ' + escapeHtml(item.note) : ''}</div>
+                </div>
+              </label>
+              <div class="check-row-actions">
+                ${!item.assignee && !isOnsite ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-claim" data-id="${escapeHtml(item.id)}" title="Diesen Packpunkt übernehmen">✋ Übernehme ich</button>` : ''}
+                ${isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-unclaim" data-id="${escapeHtml(item.id)}" title="Übernahme zurücknehmen">↩️</button>` : ''}
+                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-edit" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>` : ''}
+                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-delete" data-id="${escapeHtml(item.id)}" title="Löschen">🗑️</button>` : ''}
               </div>
-            </label>
+            </div>
           `;
         }).join('')}
       </div>
@@ -5207,6 +5729,270 @@
     showToast('💾 Deine Daten wurden lokal gespeichert – tippe auf „Änderungen senden“ ✓');
   }
 
+  // --- Einkaufsliste & Packliste: Hinzufügen, Bearbeiten, Löschen, Übernehmen ---
+  function openShopItemModal(editId = '') {
+    const me = appData.identity;
+    if (!me) { openIdentityModal(false); return; }
+    const st = getEffectiveState();
+    const existing = editId ? (st?.shoppingList || []).find(x => x.id === editId) : null;
+    if (editId && (!existing || !canEditListItem(existing, me))) {
+      showToast('Nur eigene oder selbst angelegte Einträge können bearbeitet werden.');
+      return;
+    }
+
+    const whereSel = document.getElementById('shop-where-select');
+    whereSel.innerHTML = SHOPPING_WHERE_OPTIONS.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`).join('');
+    const assSel = document.getElementById('shop-assignee-select');
+    assSel.innerHTML = `
+      <option value="${escapeHtml(me)}">👤 Ich (${escapeHtml(me)})</option>
+      <option value="">🔓 Offen (noch niemand zugeordnet)</option>
+      <option value="__ALL__">👥 Alle</option>
+    `;
+
+    document.getElementById('shop-edit-id').value = existing ? existing.id : '';
+    document.getElementById('shop-modal-title').textContent = existing ? '✏️ Einkaufspunkt bearbeiten' : '🛒 Einkaufspunkt hinzufügen';
+    document.getElementById('shop-item-input').value = existing ? (existing.item || '') : '';
+    document.getElementById('shop-qty-input').value = existing ? (existing.quantity || '') : '';
+    whereSel.value = existing ? (existing.purchaseWhere || '') : '';
+    assSel.value = existing ? (existing.assignee === '__ALL__' ? '__ALL__' : (existing.assignee === me ? me : '')) : me;
+    document.getElementById('shop-note-input').value = existing ? (existing.note || '') : '';
+    openModal('shop-item-modal');
+    setTimeout(() => { try { document.getElementById('shop-item-input').focus(); } catch (_) {} }, 50);
+  }
+
+  function handleShopItemSubmit(e) {
+    e.preventDefault();
+    const me = appData.identity;
+    if (!me) return;
+    ensureListDraftBuckets(appData.localDraft);
+    const name = (document.getElementById('shop-item-input').value || '').trim();
+    if (!name) { showToast('Bitte einen Artikel eingeben!'); return; }
+    const editId = (document.getElementById('shop-edit-id').value || '').trim();
+    const quantity = (document.getElementById('shop-qty-input').value || '').trim();
+    const purchaseWhere = document.getElementById('shop-where-select').value || '';
+    const rawAss = document.getElementById('shop-assignee-select').value;
+    const assignee = (rawAss === me || rawAss === '__ALL__' || rawAss === '') ? rawAss : me;
+    const note = (document.getElementById('shop-note-input').value || '').trim();
+    const now = Date.now();
+
+    const st = getEffectiveState();
+    const prev = editId ? (st?.shoppingList || []).find(x => x.id === editId) : null;
+    if (editId && prev && !canEditListItem(prev, me)) {
+      showToast('Nur eigene oder selbst angelegte Einträge können bearbeitet werden.');
+      return;
+    }
+
+    const id = editId || makeId('shop_cl');
+    const itemObj = {
+      id,
+      item: name,
+      quantity,
+      purchaseWhere,
+      assignee,
+      note,
+      done: prev ? Boolean(prev.done) : false,
+      doneAt: prev ? (prev.doneAt || '') : '',
+      createdBy: prev ? (prev.createdBy || (prev.assignee === me ? me : '')) : me,
+      createdAt: prev ? Number(prev.createdAt || now) : now
+    };
+    appData.localDraft.shopping.upserts[id] = { id, updatedAt: now, submittedAt: null, item: itemObj };
+    delete appData.localDraft.shopping.deletes[id];
+    delete appData.localDraft.shopping.claims[id];
+    saveAppData();
+    closeModal('shop-item-modal');
+    renderAll();
+    showToast(editId ? `✏️ „${name}“ lokal geändert – bereit zum Senden ✓` : `🛒 „${name}“ hinzugefügt – bereit zum Senden ✓`);
+  }
+
+  function confirmDeleteShopItem(id) {
+    const me = appData.identity;
+    const st = getEffectiveState();
+    const it = (st?.shoppingList || []).find(x => x.id === id);
+    if (!it || !canEditListItem(it, me)) {
+      showToast('Nur eigene oder selbst angelegte Einträge können gelöscht werden.');
+      return;
+    }
+    openConfirm(
+      '🗑️ Einkaufspunkt löschen?',
+      `Möchtest du <strong>${escapeHtml(it.item)}</strong> wirklich entfernen?`,
+      '🗑️ Löschen',
+      'btn-danger',
+      () => {
+        ensureListDraftBuckets(appData.localDraft);
+        const inCloud = (appData.cloudState?.shoppingList || []).some(x => x.id === id);
+        delete appData.localDraft.shopping.upserts[id];
+        delete appData.localDraft.shopping.claims[id];
+        delete appData.localDraft.shoppingChecks[id];
+        if (inCloud) {
+          appData.localDraft.shopping.deletes[id] = { deletedAt: Date.now(), submittedAt: null };
+        }
+        saveAppData();
+        renderAll();
+        showToast(inCloud ? `🗑️ „${it.item}“ zum Löschen vorgemerkt` : `🗑️ Entwurf „${it.item}“ entfernt`);
+      }
+    );
+  }
+
+  function claimShopItem(id) {
+    const me = appData.identity;
+    if (!me) return;
+    ensureListDraftBuckets(appData.localDraft);
+    const st = getEffectiveState();
+    const it = (st?.shoppingList || []).find(x => x.id === id);
+    if (!it || it.assignee) return;
+    appData.localDraft.shopping.claims[id] = { assignee: me, updatedAt: Date.now(), submittedAt: null };
+    saveAppData();
+    renderAll();
+    showToast(`✋ „${it.item}“ für dich vorgemerkt – jetzt per „Änderungen senden“ melden!`);
+  }
+
+  function unclaimShopItem(id) {
+    ensureListDraftBuckets(appData.localDraft);
+    delete appData.localDraft.shopping.claims[id];
+    delete appData.localDraft.shoppingChecks[id];
+    saveAppData();
+    renderAll();
+    showToast('↩️ Übernahme zurückgenommen');
+  }
+
+  function openPackItemModal(editId = '') {
+    const me = appData.identity;
+    if (!me) { openIdentityModal(false); return; }
+    const st = getEffectiveState();
+    const existing = editId ? (st?.packingList || []).find(x => x.id === editId) : null;
+    if (editId && (!existing || !canEditListItem(existing, me))) {
+      showToast('Nur eigene oder selbst angelegte Packpunkte können bearbeitet werden.');
+      return;
+    }
+
+    const catSel = document.getElementById('pack-cat-select');
+    catSel.innerHTML = PACKING_CATEGORIES.map(c => `<option value="${escapeHtml(c)}">${escapeHtml(c)}</option>`).join('');
+    const bagSel = document.getElementById('pack-bag-select');
+    bagSel.innerHTML = BAGGAGE_OPTIONS.map(o => `<option value="${escapeHtml(o.id)}">${escapeHtml(o.label)}</option>`).join('');
+    const assSel = document.getElementById('pack-assignee-select');
+    assSel.innerHTML = `
+      <option value="${escapeHtml(me)}">👤 Ich (${escapeHtml(me)})</option>
+      <option value="">🔓 Offen (noch niemand zugeordnet)</option>
+      <option value="__ALL__">👥 Jeder selbst</option>
+    `;
+
+    document.getElementById('pack-edit-id').value = existing ? existing.id : '';
+    document.getElementById('pack-modal-title').textContent = existing ? '✏️ Packpunkt bearbeiten' : '🎒 Packpunkt hinzufügen';
+    document.getElementById('pack-item-input').value = existing ? (existing.item || '') : '';
+    catSel.value = existing && PACKING_CATEGORIES.includes(existing.category) ? existing.category : PACKING_CATEGORIES[2];
+    bagSel.value = existing ? (existing.baggage || '') : '';
+    document.getElementById('pack-qty-input').value = existing ? (existing.quantity || '') : '';
+    document.getElementById('pack-weight-input').value = existing && Number(existing.weightKg || 0) > 0 ? String(existing.weightKg).replace('.', ',') : '';
+    assSel.value = existing ? (existing.assignee === '__ALL__' ? '__ALL__' : (existing.assignee === me ? me : '')) : me;
+    document.getElementById('pack-note-input').value = existing ? (existing.note || '') : '';
+    openModal('pack-item-modal');
+    setTimeout(() => { try { document.getElementById('pack-item-input').focus(); } catch (_) {} }, 50);
+  }
+
+  function handlePackItemSubmit(e) {
+    e.preventDefault();
+    const me = appData.identity;
+    if (!me) return;
+    ensureListDraftBuckets(appData.localDraft);
+    const name = (document.getElementById('pack-item-input').value || '').trim();
+    if (!name) { showToast('Bitte eine Bezeichnung eingeben!'); return; }
+    const editId = (document.getElementById('pack-edit-id').value || '').trim();
+    const category = document.getElementById('pack-cat-select').value || '🧴 Sonstiges';
+    const baggage = document.getElementById('pack-bag-select').value || '';
+    const quantity = (document.getElementById('pack-qty-input').value || '').trim();
+    const rawWeight = parseGermanAmount(document.getElementById('pack-weight-input').value || '');
+    const weightKg = (!Number.isNaN(rawWeight) && rawWeight > 0) ? Math.round(rawWeight * 100) / 100 : 0;
+    const rawAss = document.getElementById('pack-assignee-select').value;
+    const assignee = (rawAss === me || rawAss === '__ALL__' || rawAss === '') ? rawAss : me;
+    const note = (document.getElementById('pack-note-input').value || '').trim();
+    const now = Date.now();
+
+    const st = getEffectiveState();
+    const prev = editId ? (st?.packingList || []).find(x => x.id === editId) : null;
+    if (editId && prev && !canEditListItem(prev, me)) {
+      showToast('Nur eigene oder selbst angelegte Packpunkte können bearbeitet werden.');
+      return;
+    }
+
+    const id = editId || makeId('pack_cl');
+    const itemObj = {
+      id,
+      item: name,
+      category,
+      baggage,
+      weightKg,
+      direction: prev ? (prev.direction || 'both') : 'both',
+      carId: prev ? (prev.carId || '') : '',
+      status: prev ? (prev.status || (prev.done ? 'done' : 'open')) : 'open',
+      quantity,
+      assignee,
+      note,
+      done: prev ? Boolean(prev.done) : false,
+      doneAt: prev ? (prev.doneAt || '') : '',
+      doneBy: prev && prev.doneBy ? clone(prev.doneBy) : {},
+      createdBy: prev ? (prev.createdBy || (prev.assignee === me ? me : '')) : me,
+      createdAt: prev ? Number(prev.createdAt || now) : now
+    };
+    appData.localDraft.packing.upserts[id] = { id, updatedAt: now, submittedAt: null, item: itemObj };
+    delete appData.localDraft.packing.deletes[id];
+    delete appData.localDraft.packing.claims[id];
+    saveAppData();
+    closeModal('pack-item-modal');
+    renderAll();
+    showToast(editId ? `✏️ „${name}“ lokal geändert – bereit zum Senden ✓` : `🎒 „${name}“ hinzugefügt – bereit zum Senden ✓`);
+  }
+
+  function confirmDeletePackItem(id) {
+    const me = appData.identity;
+    const st = getEffectiveState();
+    const it = (st?.packingList || []).find(x => x.id === id);
+    if (!it || !canEditListItem(it, me)) {
+      showToast('Nur eigene oder selbst angelegte Packpunkte können gelöscht werden.');
+      return;
+    }
+    openConfirm(
+      '🗑️ Packpunkt löschen?',
+      `Möchtest du <strong>${escapeHtml(it.item)}</strong> wirklich entfernen?`,
+      '🗑️ Löschen',
+      'btn-danger',
+      () => {
+        ensureListDraftBuckets(appData.localDraft);
+        const inCloud = (appData.cloudState?.packingList || []).some(x => x.id === id);
+        delete appData.localDraft.packing.upserts[id];
+        delete appData.localDraft.packing.claims[id];
+        delete appData.localDraft.packingChecks[id];
+        if (inCloud) {
+          appData.localDraft.packing.deletes[id] = { deletedAt: Date.now(), submittedAt: null };
+        }
+        saveAppData();
+        renderAll();
+        showToast(inCloud ? `🗑️ „${it.item}“ zum Löschen vorgemerkt` : `🗑️ Entwurf „${it.item}“ entfernt`);
+      }
+    );
+  }
+
+  function claimPackItem(id) {
+    const me = appData.identity;
+    if (!me) return;
+    ensureListDraftBuckets(appData.localDraft);
+    const st = getEffectiveState();
+    const it = (st?.packingList || []).find(x => x.id === id);
+    if (!it || it.assignee) return;
+    appData.localDraft.packing.claims[id] = { assignee: me, updatedAt: Date.now(), submittedAt: null };
+    saveAppData();
+    renderAll();
+    showToast(`✋ „${it.item}“ für dich vorgemerkt – jetzt per „Änderungen senden“ melden!`);
+  }
+
+  function unclaimPackItem(id) {
+    ensureListDraftBuckets(appData.localDraft);
+    delete appData.localDraft.packing.claims[id];
+    delete appData.localDraft.packingChecks[id];
+    saveAppData();
+    renderAll();
+    showToast('↩️ Übernahme zurückgenommen');
+  }
+
   // --- Identitäts-Auswahl ("Wer bin ich?") ---
   function openIdentityModal(allowCancel = true) {
     const participants = appData.cloudState?.participants || [];
@@ -5233,7 +6019,7 @@
     if (!name) return;
     if (appData.identity && appData.identity !== name) {
       // Beim Personenwechsel lokalen Draft & Hinweise zurücksetzen, damit nichts vermischt wird
-      appData.localDraft = { expenses: { upserts: {}, deletes: {} }, profile: null, shoppingChecks: {}, packingChecks: {} };
+      appData.localDraft = createEmptyClientData().localDraft;
       appData.rejectedNotices = [];
     }
     appData.identity = name;
@@ -5774,6 +6560,16 @@
       case 'toggle-all-shopping': ui.showAllShopping = !ui.showAllShopping; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-all-packing': ui.showAllPacking = !ui.showAllPacking; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-all-meals': ui.showAllMeals = !ui.showAllMeals; renderTripTab(getEffectiveState(), appData.identity); break;
+      case 'shop-open-add': openShopItemModal(''); break;
+      case 'shop-edit': openShopItemModal(btn.dataset.id); break;
+      case 'shop-delete': confirmDeleteShopItem(btn.dataset.id); break;
+      case 'shop-claim': claimShopItem(btn.dataset.id); break;
+      case 'shop-unclaim': unclaimShopItem(btn.dataset.id); break;
+      case 'pack-open-add': openPackItemModal(''); break;
+      case 'pack-edit': openPackItemModal(btn.dataset.id); break;
+      case 'pack-delete': confirmDeletePackItem(btn.dataset.id); break;
+      case 'pack-claim': claimPackItem(btn.dataset.id); break;
+      case 'pack-unclaim': unclaimPackItem(btn.dataset.id); break;
       case 'dismiss-rejection':
         appData.rejectedNotices = (appData.rejectedNotices || []).filter(n => n.id !== btn.dataset.id);
         saveAppData();
@@ -5829,13 +6625,36 @@
       ghCfg.syncDocs = document.getElementById('cfg-sync-docs').checked;
       saveGhCfg();
     } else if (ch === 'toggle-shop-done') {
+      ensureListDraftBuckets(appData.localDraft);
       const id = el.dataset.id;
-      appData.localDraft.shoppingChecks[id] = { done: el.checked, updatedAt: Date.now(), submittedAt: null };
+      const inCloud = (appData.cloudState?.shoppingList || []).some(x => x.id === id);
+      if (!inCloud && appData.localDraft.shopping.upserts[id]) {
+        appData.localDraft.shopping.upserts[id].item.done = el.checked;
+        appData.localDraft.shopping.upserts[id].updatedAt = Date.now();
+        appData.localDraft.shopping.upserts[id].submittedAt = null;
+      } else {
+        appData.localDraft.shoppingChecks[id] = { done: el.checked, updatedAt: Date.now(), submittedAt: null };
+      }
       saveAppData();
       renderAll();
     } else if (ch === 'toggle-pack-done') {
+      ensureListDraftBuckets(appData.localDraft);
       const id = el.dataset.id;
-      appData.localDraft.packingChecks[id] = { done: el.checked, updatedAt: Date.now(), submittedAt: null };
+      const inCloud = (appData.cloudState?.packingList || []).some(x => x.id === id);
+      if (!inCloud && appData.localDraft.packing.upserts[id]) {
+        const upItem = appData.localDraft.packing.upserts[id].item;
+        if (upItem.assignee === '__ALL__' && appData.identity) {
+          if (!upItem.doneBy || typeof upItem.doneBy !== 'object') upItem.doneBy = {};
+          upItem.doneBy[appData.identity] = el.checked;
+        } else {
+          upItem.done = el.checked;
+          if (upItem.status !== 'onsite') upItem.status = el.checked ? 'done' : 'open';
+        }
+        appData.localDraft.packing.upserts[id].updatedAt = Date.now();
+        appData.localDraft.packing.upserts[id].submittedAt = null;
+      } else {
+        appData.localDraft.packingChecks[id] = { done: el.checked, updatedAt: Date.now(), submittedAt: null };
+      }
       saveAppData();
       renderAll();
     }
@@ -5857,6 +6676,8 @@
 
   document.getElementById('expense-form').addEventListener('submit', handleExpenseSubmit);
   document.getElementById('profile-form').addEventListener('submit', handleProfileSubmit);
+  document.getElementById('shop-item-form').addEventListener('submit', handleShopItemSubmit);
+  document.getElementById('pack-item-form').addEventListener('submit', handlePackItemSubmit);
 
   // --- Initialisierung ---
   async function init() {
@@ -5890,8 +6711,7 @@
 
     if (!appData.localDraft) appData.localDraft = createEmptyClientData().localDraft;
     if (!appData.localDraft.expenses) appData.localDraft.expenses = { upserts: {}, deletes: {} };
-    if (!appData.localDraft.shoppingChecks) appData.localDraft.shoppingChecks = {};
-    if (!appData.localDraft.packingChecks) appData.localDraft.packingChecks = {};
+    ensureListDraftBuckets(appData.localDraft);
     if (!Array.isArray(appData.rejectedNotices)) appData.rejectedNotices = [];
     if (!appData.processedRejectionIds || typeof appData.processedRejectionIds !== 'object') appData.processedRejectionIds = {};
 
