@@ -12,6 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
+  <meta name="app-build-version" content="20261209183119">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -3398,6 +3399,33 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   color: #fff;
   border-color: var(--primary);
 }
+.rc-update-bar {
+  background: var(--primary-light);
+  color: var(--text-main);
+  border: 1px solid var(--primary);
+  border-radius: var(--radius-md);
+  padding: 9px 14px;
+  margin: 0 0 12px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  font-size: 13px;
+  font-weight: 700;
+}
+.rc-app-version-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  margin-top: 10px;
+  padding: 8px 10px;
+  border-radius: var(--radius-sm);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+}
 </style>
 </head>
 <body>
@@ -3474,6 +3502,11 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="M9.09 9a3 3 0 0 1 5.83 1c0 2-3 3-3 3"/><line x1="12" y1="17" x2="12.01" y2="17"/></svg>
             <span>Hilfe &amp; Funktionsübersicht</span>
           </button>
+          <button type="button" class="header-menu-item" role="menuitem" data-action="rc-check-app-update">
+            <span aria-hidden="true">🔄</span>
+            <span>App-Update prüfen</span>
+            <span id="rc-menu-version-badge" class="muted-xs" style="margin-left:auto; font-weight:600;"></span>
+          </button>
           <div class="header-menu-sep" role="separator"></div>
           <button type="button" class="header-menu-item danger" role="menuitem" data-action="open-new-trip-modal" data-mode="clear">
             <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><polyline points="3 6 5 6 21 6"/><path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"/></svg>
@@ -3483,6 +3516,11 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </div>
     </div>
   </header>
+
+  <div id="rc-app-update-banner" class="rc-update-bar hidden">
+    <span id="rc-app-update-text">🆕 Neue ReiseCockpit-Version verfügbar – deine Daten bleiben erhalten.</span>
+    <button type="button" class="btn btn-primary btn-xs" id="rc-btn-apply-app-update" data-action="rc-apply-app-update">🔄 Jetzt aktualisieren</button>
+  </div>
 
   <!-- Kompakte Kennzahlen-Leiste -->
   <section class="summary-strip" aria-label="Kennzahlen">
@@ -5352,6 +5390,14 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
               </p>
               <div id="rc-submissions-list" style="margin-top:8px;">
                 <div class="muted-xs">Tippe auf <strong>🔍 Zuarbeiten prüfen</strong> (wird auch nach dem Cloud-Abruf automatisch geprüft).</div>
+              </div>
+            </div>
+
+            <div class="rc-app-version-row">
+              <span class="muted-xs" id="rc-app-version-label">App-Stand: –</span>
+              <div class="flex-row" style="gap:6px;">
+                <button type="button" class="btn btn-secondary btn-xs" id="rc-btn-check-app-update" data-action="rc-check-app-update">🔄 App-Update prüfen</button>
+                <button type="button" class="btn btn-secondary btn-xs" id="rc-btn-force-app-reload" data-action="rc-force-app-reload" title="App-Cache leeren und Seite frisch laden (alle Daten &amp; OCR-Cache bleiben erhalten)">↻ Neu laden</button>
               </div>
             </div>
 
@@ -30697,6 +30743,17 @@ function bindEvents() {
       case 'toggle-presence-popover': toggleHeaderPresencePopover(); break;
       case 'refresh-presence': checkRcClientPresence({ silent: false }); break;
       case 'toggle-theme': toggleTheme(); break;
+      case 'rc-apply-app-update':
+        showToast('🔄 ReiseCockpit wird aktualisiert ...');
+        applyRcAppUpdate(rcPendingAppVersion || Date.now(), { isAuto: false });
+        break;
+      case 'rc-check-app-update':
+        checkForRcAppUpdate({ trigger: 'manual', allowAutoReload: false });
+        break;
+      case 'rc-force-app-reload':
+        showToast('↻ Lade ReiseCockpit frisch vom Server ...');
+        applyRcAppUpdate(Date.now(), { isAuto: false });
+        break;
       case 'focus-global-search':
         openGlobalSearchModal();
         break;
@@ -33304,6 +33361,9 @@ async function syncRcGhPullMerge({ silent = false, auto = false } = {}) {
     // Im Hintergrund prüfen, ob Teilnehmer-Zuarbeiten im Postfach liegen & wer aktiv ist
     checkRcClientSubmissions({ silent: true }).catch(() => {});
     checkRcClientPresence({ silent: true }).catch(() => {});
+    if (!auto) {
+      checkForRcAppUpdate({ trigger: 'pull', allowAutoReload: true }).catch(() => {});
+    }
     return true;
   } catch (err) {
     if (!silent) {
@@ -35473,9 +35533,12 @@ async function initRcGitHubSync() {
     });
   }
 
-  // Beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch auf neuen Cloud-Stand & Zuarbeiten prüfen
+  // Beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch auf neue App-Version, Cloud-Stand & Zuarbeiten prüfen
   document.addEventListener('visibilitychange', () => {
     if (document.visibilityState !== 'visible') return;
+    if (navigator.onLine !== false) {
+      checkForRcAppUpdate({ trigger: 'visibility', allowAutoReload: true }).catch(() => {});
+    }
     const cfg = getRcGhConfig();
     if (!isRcGhConfigured(cfg) || navigator.onLine === false) return;
     if ((Date.now() - rcPresenceLastCheckedAt) > 30000) {
@@ -35490,6 +35553,200 @@ async function initRcGitHubSync() {
       syncRcGhPullMerge({ silent: true, auto: true }).catch(() => {});
     }
   });
+}
+
+// --- App-Update-Erkennung & sicherer iOS/iPadOS-Reload (Option B, analog ReiseClient) ---
+let rcPendingAppVersion = '';
+let rcLastUpdateCheckMs = 0;
+let rcReloadingForUpdate = false;
+
+function getRcAppBuildVersion() {
+  return String(document.querySelector('meta[name="app-build-version"]')?.getAttribute('content') || 'dev').trim();
+}
+
+function formatRcAppBuildLabel(ver) {
+  const v = String(ver || '').trim();
+  const m = v.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?$/);
+  if (m) return `${m[3]}.${m[2]}.${m[1]}, ${m[4]}:${m[5]}`;
+  if (!v || v === 'dev') return 'Lokal (direkt geöffnet)';
+  return v;
+}
+
+function updateRcAppVersionLabels() {
+  const curVer = getRcAppBuildVersion();
+  const formatted = formatRcAppBuildLabel(curVer);
+  const labelEl = document.getElementById('rc-app-version-label');
+  if (labelEl) labelEl.textContent = `App-Stand: ${formatted}`;
+  const menuEl = document.getElementById('rc-menu-version-badge');
+  if (menuEl) {
+    const m = curVer.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})/);
+    menuEl.textContent = m ? `${m[3]}.${m[2]}. ${m[4]}:${m[5]}` : '';
+  }
+}
+
+function cleanRcUpdateQueryParamOnBoot() {
+  try {
+    const u = new URL(window.location.href);
+    if (u.searchParams.has('rc_v')) {
+      u.searchParams.delete('rc_v');
+      const cleaned = u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash;
+      window.history.replaceState(null, '', cleaned);
+    }
+  } catch (_) {}
+}
+
+function canAutoReloadRcForUpdate(targetVersion) {
+  if (!targetVersion || rcReloadingForUpdate) return false;
+  if (window.AndroidBridge) return false;
+  if ((window.location.hash || '').includes('ghsync=')) return false;
+  if (typeof rcGhBusy !== 'undefined' && rcGhBusy) return false;
+  if (document.querySelector('.modal-overlay.active')) return false;
+  if (document.querySelector('[id^="cancel-"][id$="-edit-btn"]:not(.hidden)')) return false;
+  const activeEl = document.activeElement;
+  const activeTag = activeEl?.tagName;
+  if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT' || activeEl?.isContentEditable) return false;
+  try {
+    if (sessionStorage.getItem('rc_cockpit_auto_update_attempted') === String(targetVersion)) {
+      return false;
+    }
+  } catch (_) {}
+  return true;
+}
+
+function showRcAppUpdateBanner(targetVersion) {
+  const bar = document.getElementById('rc-app-update-banner');
+  const txt = document.getElementById('rc-app-update-text');
+  if (!bar) return;
+  const label = targetVersion && targetVersion !== 'new' && !String(targetVersion).startsWith('sw-')
+    ? ` (Stand ${formatRcAppBuildLabel(targetVersion)})`
+    : '';
+  if (txt) {
+    txt.textContent = `🆕 Neue ReiseCockpit-Version verfügbar${label} – deine Daten bleiben erhalten.`;
+  }
+  bar.classList.remove('hidden');
+}
+
+async function applyRcAppUpdate(targetVersion = '', { isAuto = false } = {}) {
+  if (rcReloadingForUpdate) return;
+  rcReloadingForUpdate = true;
+  const stamp = String(targetVersion || Date.now());
+
+  try {
+    if (typeof saveState === 'function') saveState();
+  } catch (_) {}
+
+  try {
+    if (isAuto && targetVersion) {
+      sessionStorage.setItem('rc_cockpit_auto_update_attempted', String(targetVersion));
+    }
+    sessionStorage.setItem('rc_cockpit_just_updated', stamp);
+  } catch (_) {}
+
+  // Nur App-Shell-Caches löschen – Offline-OCR-Cache (reisecockpit-ocr-v1) & alle Daten in localStorage/IndexedDB bleiben erhalten!
+  try {
+    if ('caches' in window) {
+      const keys = await caches.keys();
+      await Promise.all(
+        keys
+          .filter(k => k.startsWith('reisecockpit-pwa-'))
+          .map(k => caches.delete(k).catch(() => {}))
+      );
+    }
+  } catch (_) {}
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        if (reg.waiting) {
+          try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+        }
+        await reg.update().catch(() => {});
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const u = new URL(window.location.href);
+    u.searchParams.set('rc_v', stamp);
+    window.location.replace(u.toString());
+  } catch (_) {
+    window.location.reload();
+  }
+}
+
+async function checkForRcAppUpdate({ trigger = 'auto', allowAutoReload = false } = {}) {
+  const isManual = trigger === 'manual';
+  if (window.AndroidBridge) {
+    if (isManual) showToast('ℹ️ Android-App-Version wird über die APK aktualisiert.');
+    return false;
+  }
+  if (window.location.protocol === 'file:') {
+    if (isManual) showToast('ℹ️ Lokale HTML-Datei – bitte direkt neu öffnen.');
+    return false;
+  }
+  if (navigator.onLine === false) {
+    if (isManual) showToast('📡 Offline – Update-Prüfung nur mit Internetverbindung möglich.');
+    return false;
+  }
+
+  const now = Date.now();
+  if (!isManual && (now - rcLastUpdateCheckMs) < 30000) return false;
+  rcLastUpdateCheckMs = now;
+
+  const currentVer = getRcAppBuildVersion();
+  let remoteVer = '';
+  let hasWaitingSw = false;
+
+  try {
+    if ('serviceWorker' in navigator) {
+      const reg = await navigator.serviceWorker.getRegistration();
+      if (reg) {
+        await reg.update().catch(() => {});
+        if (reg.waiting) hasWaitingSw = true;
+      }
+    }
+  } catch (_) {}
+
+  try {
+    const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+    if (res && res.ok) {
+      const data = await res.json();
+      if (data && typeof data.version === 'string') {
+        remoteVer = data.version.trim();
+      }
+    }
+  } catch (_) {}
+
+  const versionChanged = Boolean(
+    remoteVer &&
+    currentVer &&
+    currentVer !== 'dev' &&
+    remoteVer !== currentVer &&
+    remoteVer > currentVer
+  );
+
+  if (versionChanged || hasWaitingSw) {
+    const targetVer = remoteVer || (hasWaitingSw ? 'sw-' + Date.now() : 'new');
+    rcPendingAppVersion = targetVer;
+    if (isManual) {
+      showToast('🆕 Neue ReiseCockpit-Version gefunden – aktualisiere ...');
+      await applyRcAppUpdate(targetVer, { isAuto: false });
+      return true;
+    }
+    if (allowAutoReload && canAutoReloadRcForUpdate(targetVer)) {
+      showToast('🆕 Neue ReiseCockpit-Version wird geladen ...');
+      await applyRcAppUpdate(targetVer, { isAuto: true });
+      return true;
+    }
+    showRcAppUpdateBanner(targetVer);
+    return true;
+  }
+
+  if (isManual) {
+    showToast(`✅ Du nutzt bereits die neueste ReiseCockpit-Version (${formatRcAppBuildLabel(currentVer)}).`);
+  }
+  return false;
 }
 
 // --- Zero-Dependency ISO/IEC 18004 QR-Code Encoder (Byte Mode, ECC L, V1..V20) ---
@@ -35680,8 +35937,10 @@ function rcGenerateQrMatrix(text) {
 }
 
 async function initApp() {
+  cleanRcUpdateQueryParamOnBoot();
   loadState();
   applyTheme();
+  updateRcAppVersionLabels();
   setDefaultDates();
   document.querySelectorAll('.modal-overlay').forEach(m => {
     if (!m.hasAttribute('role')) m.setAttribute('role', 'dialog');
@@ -35714,6 +35973,27 @@ async function initApp() {
       if (pendingJson) window.__onNativeReceiptIncoming(pendingJson);
     } catch (_) {}
   }
+
+  // App-Update-Überwachung (Online-Wechsel, neuer Service Worker, Boot-Check)
+  window.addEventListener('online', () => {
+    checkForRcAppUpdate({ trigger: 'online', allowAutoReload: true }).catch(() => {});
+  });
+  if ('serviceWorker' in navigator) {
+    navigator.serviceWorker.addEventListener('controllerchange', () => {
+      if (!rcReloadingForUpdate) {
+        checkForRcAppUpdate({ trigger: 'sw', allowAutoReload: true }).catch(() => {});
+      }
+    });
+  }
+  try {
+    if (sessionStorage.getItem('rc_cockpit_just_updated')) {
+      sessionStorage.removeItem('rc_cockpit_just_updated');
+      showToast(`✅ ReiseCockpit aktualisiert (Stand: ${formatRcAppBuildLabel(getRcAppBuildVersion())})`);
+    }
+  } catch (_) {}
+  if (!hasSetupHash && !confirmOpen && navigator.onLine !== false) {
+    checkForRcAppUpdate({ trigger: 'boot', allowAutoReload: true }).catch(() => {});
+  }
 }
 
 window.addEventListener('DOMContentLoaded', initApp);
@@ -35722,7 +36002,9 @@ window.addEventListener('DOMContentLoaded', initApp);
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      try { reg.update(); } catch (_) {}
+    }).catch(function () {});
   });
 }
 </script>

@@ -1,5 +1,5 @@
 // ReiseCockpit Offline Service Worker (iOS / PWA)
-const CACHE_NAME = 'reisecockpit-pwa-20261208205730';
+const CACHE_NAME = 'reisecockpit-pwa-20261209183119';
 const OCR_CACHE_NAME = 'reisecockpit-ocr-v1';
 
 const APP_SHELL = [
@@ -12,10 +12,22 @@ const APP_SHELL = [
   './icon.svg'
 ];
 
+self.addEventListener('message', (event) => {
+  if (event.data && event.data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+  }
+});
+
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches.open(CACHE_NAME)
-      .then((cache) => cache.addAll(APP_SHELL))
+      .then((cache) => Promise.all(
+        APP_SHELL.map((asset) =>
+          fetch(new Request(asset, { cache: 'no-cache' }))
+            .then((res) => (res && res.ok ? cache.put(asset, res) : null))
+            .catch(() => null)
+        )
+      ))
       .then(() => self.skipWaiting())
   );
 });
@@ -56,10 +68,18 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // 1. Navigation / index.html: Network-First mit Offline-Cache-Fallback
+  // version.json: niemals cachen – immer frisch vom Server für zuverlässige iOS-Update-Erkennung
+  if (url.origin === self.location.origin && url.pathname.endsWith('/version.json')) {
+    event.respondWith(
+      fetch(new Request(req.url, { cache: 'no-store', credentials: 'same-origin' }))
+    );
+    return;
+  }
+
+  // 1. Navigation / index.html: Network-First mit cache:'no-cache' und Offline-Cache-Fallback
   if (req.mode === 'navigate' || (url.origin === self.location.origin && (url.pathname.endsWith('/') || url.pathname.endsWith('/index.html')))) {
     event.respondWith(
-      fetch(req)
+      fetch(new Request(req.url, { cache: 'no-cache', credentials: 'same-origin' }))
         .then((res) => {
           if (res && res.ok) {
             const copy = res.clone();
