@@ -981,7 +981,7 @@
           <div class="grid-2">
             <div class="form-group">
               <label class="form-label" for="prof-idType">Ausweistyp</label>
-              <select id="prof-idType" class="input-field">
+              <select id="prof-idType" class="input-field" data-change="prof-expiry-check">
                 <option value="Reisepass">Reisepass</option>
                 <option value="Personalausweis">Personalausweis</option>
                 <option value="Sonstiges">Sonstiges</option>
@@ -4446,18 +4446,42 @@
     return openShop + openPack;
   }
 
-  function checkMyIdExpiryWarning(st, me) {
-    const trv = st?.travelPlan?.participantTravel?.[me];
-    const validUntil = trv?.idValidUntil || '';
-    if (!validUntil) return '';
-    const refEnd = st?.tripMeta?.endDate || st?.tripMeta?.startDate || todayISO();
-    if (validUntil < todayISO()) {
-      return `⚠️ Dein hinterlegter Ausweis (${trv.idType || 'Ausweis'}) ist bereits seit ${formatDateDE(validUntil)} abgelaufen!`;
+  function getIdDocLabel(idType) {
+    const t = String(idType || '').trim();
+    if (t === 'Reisepass' || t === 'Personalausweis' || t === 'Kinderreisepass') return t;
+    return 'Ausweis';
+  }
+
+  function buildIdExpiryWarning(validUntilRaw, idType, tripMeta, opts = {}) {
+    const validUntil = String(validUntilRaw || '').trim();
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(validUntil)) return '';
+    const today = todayISO();
+    const startRaw = String(tripMeta?.startDate || '').trim();
+    const endRaw = String(tripMeta?.endDate || '').trim();
+    const startDate = /^\d{4}-\d{2}-\d{2}$/.test(startRaw) ? startRaw : '';
+    const endDate = /^\d{4}-\d{2}-\d{2}$/.test(endRaw) ? endRaw : '';
+    const docLabel = getIdDocLabel(idType);
+    const subject = opts.personal ? `Dein ${docLabel}` : docLabel;
+
+    if (validUntil < today) {
+      return `⚠️ ${subject} ist bereits seit ${formatDateDE(validUntil)} abgelaufen!`;
     }
-    if (refEnd && validUntil < refEnd) {
-      return `⚠️ Dein Ausweis (${trv.idType || 'Ausweis'}) läuft am ${formatDateDE(validUntil)} ab – noch vor Reiseende (${formatDateDE(refEnd)})!`;
+    if (startDate && validUntil < startDate) {
+      return `⚠️ ${subject} läuft am ${formatDateDE(validUntil)} ab – noch vor Reisebeginn (${formatDateDE(startDate)})!`;
+    }
+    if (startDate && endDate && endDate >= startDate && validUntil < endDate) {
+      return `⚠️ ${subject} läuft am ${formatDateDE(validUntil)} ab – während der Reise (${formatDateDE(startDate)} – ${formatDateDE(endDate)})!`;
+    }
+    if (endDate && validUntil < endDate) {
+      return `⚠️ ${subject} läuft am ${formatDateDE(validUntil)} ab – noch vor Reiseende (${formatDateDE(endDate)})!`;
     }
     return '';
+  }
+
+  function checkMyIdExpiryWarning(st, me) {
+    const trv = st?.travelPlan?.participantTravel?.[me];
+    if (!trv?.idValidUntil) return '';
+    return buildIdExpiryWarning(trv.idValidUntil, trv.idType, st?.tripMeta, { personal: true });
   }
 
   function renderHome(st, me) {
@@ -5874,15 +5898,15 @@
 
   function updateProfileExpiryLiveWarning() {
     const el = document.getElementById('prof-id-expiry-warn');
+    if (!el) return;
     const v = document.getElementById('prof-idValidUntil')?.value || '';
-    const refEnd = appData.cloudState?.tripMeta?.endDate || appData.cloudState?.tripMeta?.startDate || todayISO();
-    if (v && v < todayISO()) {
-      el.textContent = `⚠️ Ausweis ist seit ${formatDateDE(v)} abgelaufen!`;
-      el.classList.remove('hidden');
-    } else if (v && refEnd && v < refEnd) {
-      el.textContent = `⚠️ Ausweis läuft vor Reiseende (${formatDateDE(refEnd)}) ab!`;
+    const idType = document.getElementById('prof-idType')?.value || '';
+    const msg = buildIdExpiryWarning(v, idType, appData.cloudState?.tripMeta, { personal: false });
+    if (msg) {
+      el.textContent = msg;
       el.classList.remove('hidden');
     } else {
+      el.textContent = '';
       el.classList.add('hidden');
     }
   }
@@ -6865,6 +6889,9 @@
     if (e.target.id === 'exp-rate-override') {
       ui.expRateOverride = e.target.value;
       renderExpenseLivePreview(getEffectiveState());
+    }
+    if (e.target.id === 'prof-idValidUntil') {
+      updateProfileExpiryLiveWarning();
     }
     if (e.target.dataset?.splitMember) {
       ui.expSplitValues[e.target.dataset.splitMember] = e.target.value;
