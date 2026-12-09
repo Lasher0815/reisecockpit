@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>ReiseClient – Mein Reise-Begleiter</title>
-  <meta name="app-build-version" content="20261209180137">
+  <meta name="app-build-version" content="20261209181719">
   <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ReiseClient">
@@ -280,6 +280,8 @@
       gap: 8px;
       margin-bottom: 10px;
     }
+    #home-settlement-kpis { margin-bottom: 0; }
+    #home-settlement-details:not(:empty) { margin-top: 10px; }
     .kpi-box {
       padding: 10px 12px;
       border-radius: 10px;
@@ -5062,13 +5064,9 @@
     document.getElementById('home-sync-status').textContent = syncParts.join(' · ') || 'Verbunden mit Cloud';
 
     // Offene Anzahlungs-Forderungen (vom Reiseleiter vorgegeben, noch nicht als erledigt markiert)
-    const myAllDeposits = (st.deposits || []).filter(d => d.participant === me);
-    const myOpenDeposits = myAllDeposits
-      .filter(d => d.status === 'open')
+    const myOpenDeposits = (st.deposits || [])
+      .filter(d => d.participant === me && d.status === 'open')
       .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
-    const myPaidDeposits = myAllDeposits
-      .filter(d => d.status !== 'open')
-      .sort((a, b) => (b.paidAt || b.date || '').localeCompare(a.paidAt || a.date || ''));
     const openDepTotal = myOpenDeposits.reduce((s, d) => s + Number(d.amount || 0), 0);
 
     if (openDepBox && myOpenDeposits.length > 0) {
@@ -5179,8 +5177,6 @@
       </button>
     `;
 
-    const myOpenTransfers = settlement.transfers.filter(t => t.from === me || t.to === me);
-    const mySettled = settlement.settledTransfers.filter(t => t.from === me || t.to === me);
     const subgroupById = new Map((st.subgroups || []).map(sg => [sg.id, sg]));
     const myCautions = (st.cautions || []).filter(c => {
       if (!c) return false;
@@ -5195,61 +5191,6 @@
       return list.includes(me);
     });
 
-    // Ausgaben mit meiner Beteiligung (Woraus besteht mein Kostenanteil?)
-    const myShareRows = [];
-    (st.expenses || []).forEach(exp => {
-      const info = getExpenseSplitInfo(exp, st);
-      if (info.mode === 'PERSONAL') {
-        if (exp.payer === me && Math.abs(Number(exp.amount || 0)) >= 0.01) {
-          myShareRows.push({
-            exp,
-            modeTag: '🙋 Eigen',
-            myShare: Number(exp.amount || 0),
-            total: Number(exp.amount || 0),
-            isPersonal: true
-          });
-        }
-        return;
-      }
-      const shares = computeExpenseSharesMap(exp, info, st);
-      const myCents = shares.roundedCentsByMember[me] || 0;
-      if (Math.abs(myCents) < 1) return;
-      const modeTag = info.mode === 'ALL'
-        ? '👥 Alle'
-        : (info.mode === 'GROUP' ? `${info.subgroupIcon || '🚗'} ${info.subgroupName || 'Gruppe'}` : '🎯 Auslage');
-      myShareRows.push({
-        exp,
-        modeTag,
-        myShare: myCents / 100,
-        total: Number(exp.amount || 0),
-        isPersonal: false
-      });
-    });
-    myShareRows.sort((a, b) => (b.exp.date || '').localeCompare(a.exp.date || '') || Number(b.exp.createdAt || 0) - Number(a.exp.createdAt || 0));
-
-    const myShareListHtml = myShareRows.length > 0 ? `
-      <details class="mt-sm" style="border-top:1px dashed var(--border); padding-top:8px;">
-        <summary class="fw-bold" style="cursor:pointer; font-size:12.5px;">🧾 Ausgaben mit meiner Beteiligung (${myShareRows.length})</summary>
-        <div style="margin-top:6px; max-height:280px; overflow-y:auto;">
-          ${myShareRows.map(r => {
-            const e = r.exp;
-            const foreignMeta = (e.originalCurrency && e.originalCurrency !== 'EUR' && Number.isFinite(Number(e.originalAmount)))
-              ? ` · ${Number(e.originalAmount).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(e.originalCurrency)}`
-              : '';
-            return `
-              <div class="share-row">
-                <div style="min-width:0;">
-                  <div class="fw-bold">${escapeHtml(e.category || 'Sonstiges')}${e.note ? ' · ' + escapeHtml(e.note) : ''}</div>
-                  <div class="muted-xs">${formatDateDE(e.date)} · ${escapeHtml(r.modeTag)} · bez. v. ${escapeHtml(e.payer || '–')} (${formatCurrency(r.total)}${foreignMeta})</div>
-                </div>
-                <strong style="white-space:nowrap;">${formatCurrency(r.myShare)}</strong>
-              </div>
-            `;
-          }).join('')}
-        </div>
-      </details>
-    ` : '';
-
     const formatCautionStatus = (c) => {
       if (c.status === 'refunded' || c.status === 'returned') return '✅ Zurückerhalten';
       if (c.status === 'withheld' || c.status === 'retained') {
@@ -5259,41 +5200,16 @@
       return '⏳ Hinterlegt (offen)';
     };
 
-    let detHtml = '';
-    if (myOpenTransfers.length > 0) {
-      detHtml += `<div class="section-label">Offene Ausgleichszahlungen</div>`;
-      myOpenTransfers.forEach(t => {
-        const isPay = t.from === me;
-        detHtml += `
-          <div class="item-card" style="padding:8px 10px;">
-            <div class="flex-between">
-              <span>${isPay ? `➡️ Du zahlst an <strong>${escapeHtml(t.to)}</strong>` : `⬅️ <strong>${escapeHtml(t.from)}</strong> zahlt an dich`}</span>
-              <strong style="color:${isPay ? 'var(--danger)' : 'var(--success)'};">${formatCurrency(t.amount)}</strong>
-            </div>
-            <div class="muted-xs">${escapeHtml(t.label)}</div>
-          </div>
-        `;
-      });
-    } else {
-      detHtml += `<div class="banner ok" style="margin-bottom:8px;">✅ Aktuell keine offenen Ausgleichszahlungen für dich!</div>`;
-    }
-
-    detHtml += `
+    const detHtml = myCautions.length > 0 ? `
       <details class="acc">
-        <summary>📊 Kosten-Aufschlüsselung, Anzahlungen &amp; Kautionen</summary>
+        <summary>🛡️ Mich betreffende Kautionen (${myCautions.length})</summary>
         <div class="mt-sm" style="font-size:13px;">
-          <div>👥 Gemeinschaftsanteil: <strong>${formatCurrency(bal.sharedShare)}</strong></div>
-          <div>🚗 Kleingruppen-Anteil: <strong>${formatCurrency(bal.groupShare)}</strong></div>
-          <div>🎯 Direkte Auslagen für mich: <strong>${formatCurrency(bal.individualShare)}</strong></div>
-          ${bal.personalCost > 0.005 ? `<div>🙋 Nur für mich (Eigenausgaben): <strong>${formatCurrency(bal.personalCost)}</strong></div>` : ''}
-          ${myOpenDeposits.length > 0 ? `<div class="mt-sm"><strong>⏳ Offene Anzahlungs-Forderungen (noch nicht angerechnet):</strong><ul style="margin:4px 0 0; padding-left:18px;">${myOpenDeposits.map(d => `<li>fällig ${formatDateDE(d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
-          ${myPaidDeposits.length > 0 ? `<div class="mt-sm"><strong>✅ Bestätigte Anzahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myPaidDeposits.map(d => `<li>${formatDateDE(d.paidAt || d.date)} · ${formatCurrency(d.amount)} an ${escapeHtml(d.recipient || settlement.leader)}${d.note ? ' (' + escapeHtml(d.note) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
-          ${mySettled.length > 0 ? `<div class="mt-sm"><strong>✅ Bereits beglichene Ausgleichszahlungen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${mySettled.map(s => `<li>${escapeHtml(s.from)} → ${escapeHtml(s.to)}: ${formatCurrency(s.amount)}${s.paidAt ? ' (' + formatDateDE(s.paidAt) + ')' : ''}</li>`).join('')}</ul></div>` : ''}
-          ${myCautions.length > 0 ? `<div class="mt-sm"><strong>🛡️ Mich betreffende Kautionen:</strong><ul style="margin:4px 0 0; padding-left:18px;">${myCautions.map(c => `<li><strong>${escapeHtml(c.purpose || c.title || c.category || 'Kaution')}</strong>${c.recipient ? ' (' + escapeHtml(c.recipient) + ')' : ''}: ${formatCurrency(c.amount)} · hinterlegt von ${escapeHtml(c.payer || '–')} · ${formatCautionStatus(c)}</li>`).join('')}</ul></div>` : ''}
-          ${myShareListHtml}
+          <ul style="margin:0; padding-left:18px;">
+            ${myCautions.map(c => `<li><strong>${escapeHtml(c.purpose || c.title || c.category || 'Kaution')}</strong>${c.recipient ? ' (' + escapeHtml(c.recipient) + ')' : ''}: ${formatCurrency(c.amount)} · hinterlegt von ${escapeHtml(c.payer || '–')} · ${formatCautionStatus(c)}</li>`).join('')}
+          </ul>
         </div>
       </details>
-    `;
+    ` : '';
     document.getElementById('home-settlement-details').innerHTML = detHtml;
 
     if (ui.activeKpiModal && document.getElementById('kpi-detail-modal')?.classList.contains('open')) {
@@ -5667,6 +5583,13 @@
     if (kind === 'cost-share') {
       titleEl.textContent = '📊 Mein Reisekostenanteil';
       const data = computeMyCostShareByCategory(st, me, settlement);
+      const chips = [];
+      if (Math.abs(data.sharedShare) >= 0.005) chips.push(`👥 Alle: ${formatCurrency(data.sharedShare)}`);
+      if (Math.abs(data.groupShare) >= 0.005) chips.push(`🚗 Kleingruppe: ${formatCurrency(data.groupShare)}`);
+      if (Math.abs(data.individualShare) >= 0.005) chips.push(`🎯 Direkte Auslagen: ${formatCurrency(data.individualShare)}`);
+      const chipsHtml = chips.length > 0
+        ? `<div class="kpi-modal-chips">${chips.map(ch => `<span class="kpi-modal-chip">${escapeHtml(ch)}</span>`).join('')}</div>`
+        : '';
       const categoriesHtml = renderCategoryDetailsListHtml(
         data.categories,
         'ℹ️ Bisher sind noch keine Ausgaben mit deiner Beteiligung erfasst.',
@@ -5679,6 +5602,7 @@
       const personalHtml = renderPersonalExpensesSectionHtml(data.personalItems, data.personalTotal, data.tripShare, 'Gesamt inkl. Eigenausgaben');
       body.innerHTML = `
         <div class="muted-xs mb-sm">Aufschlüsselung deines anteiligen Reisekostenblocks nach Kategorie (Kategorie zum Aufklappen der Einzelposten antippen).</div>
+        ${chipsHtml}
         ${categoriesHtml}
         <div class="cat-share-total-row">
           <span>Mein Kostenanteil gesamt</span>
