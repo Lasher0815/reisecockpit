@@ -317,6 +317,22 @@
     .kpi-box.pos .kpi-value { color: var(--success); }
     .kpi-box.neg { background: var(--danger-light); border-color: rgba(220, 38, 38, 0.35); }
     .kpi-box.neg .kpi-value { color: var(--danger); }
+    .kpi-box-btn.pos {
+      background: linear-gradient(180deg, var(--success-light), var(--bg-soft));
+      border-color: rgba(5, 150, 105, 0.45);
+    }
+    [data-theme="dark"] .kpi-box-btn.pos { border-color: rgba(52, 211, 153, 0.48); }
+    .kpi-box-btn.pos:hover { border-color: var(--success); }
+    .kpi-box-btn.pos .kpi-chevron,
+    .kpi-box-btn.pos .kpi-hint { color: var(--success); }
+    .kpi-box-btn.neg {
+      background: linear-gradient(180deg, var(--danger-light), var(--bg-soft));
+      border-color: rgba(220, 38, 38, 0.45);
+    }
+    [data-theme="dark"] .kpi-box-btn.neg { border-color: rgba(248, 113, 113, 0.48); }
+    .kpi-box-btn.neg:hover { border-color: var(--danger); }
+    .kpi-box-btn.neg .kpi-chevron,
+    .kpi-box-btn.neg .kpi-hint { color: var(--danger); }
     .banner {
       padding: 10px 12px;
       border-radius: 10px;
@@ -849,6 +865,83 @@
     }
     .cat-share-personal-box > summary::-webkit-details-marker { display: none; }
     .cat-share-personal-box[open] .cat-share-caret { transform: rotate(90deg); }
+    .cat-share-total-row.pos {
+      background: var(--success-light);
+      border-color: rgba(5, 150, 105, 0.4);
+      color: var(--success);
+    }
+    .cat-share-total-row.neg {
+      background: var(--danger-light);
+      border-color: rgba(220, 38, 38, 0.4);
+      color: var(--danger);
+    }
+    .kpi-modal-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .kpi-modal-chip {
+      font-size: 11.5px;
+      font-weight: 700;
+      padding: 4px 8px;
+      border-radius: 999px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+    .balance-calc-box {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      background: var(--bg-soft);
+      overflow: hidden;
+      margin-bottom: 10px;
+    }
+    .balance-calc-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      border-bottom: 1px solid var(--border);
+      font-size: 13px;
+    }
+    .balance-calc-row:last-child { border-bottom: none; }
+    .balance-calc-link {
+      appearance: none;
+      -webkit-appearance: none;
+      font: inherit;
+      color: inherit;
+      width: 100%;
+      background: transparent;
+      border: none;
+      border-bottom: 1px solid var(--border);
+      text-align: left;
+      cursor: pointer;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      padding: 9px 12px;
+      font-size: 13px;
+      transition: background 0.12s ease;
+    }
+    .balance-calc-link:hover { background: var(--primary-light); }
+    .balance-calc-link:last-child { border-bottom: none; }
+    .balance-calc-link-hint {
+      color: var(--primary);
+      font-size: 12px;
+      font-weight: 700;
+      margin-left: 4px;
+    }
+    .kpi-modal-section-title {
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.03em;
+      margin: 12px 0 6px;
+    }
   </style>
 </head>
 <body>
@@ -1340,14 +1433,14 @@
   </div>
 </div>
 
-<!-- MODAL: Mein Reisekostenanteil nach Kategorien -->
-<div class="modal-overlay" id="cost-share-modal" data-backdrop="cost-share-modal" role="dialog" aria-modal="true" aria-labelledby="cost-share-modal-title">
+<!-- MODAL: Abrechnungs-Details (Kostenanteil / Auslagen / Anzahlungen / Saldo) -->
+<div class="modal-overlay" id="kpi-detail-modal" data-backdrop="kpi-detail-modal" role="dialog" aria-modal="true" aria-labelledby="kpi-detail-modal-title">
   <div class="modal-card">
     <div class="flex-between mb-sm">
-      <h3 id="cost-share-modal-title" style="margin:0;">📊 Mein Reisekostenanteil</h3>
-      <button type="button" class="btn btn-secondary btn-xs" data-action="close-modal" data-modal="cost-share-modal" aria-label="Schließen">✕</button>
+      <h3 id="kpi-detail-modal-title" style="margin:0;">📊 Details</h3>
+      <button type="button" class="btn btn-secondary btn-xs" data-action="close-modal" data-modal="kpi-detail-modal" aria-label="Schließen">✕</button>
     </div>
-    <div id="cost-share-modal-body"></div>
+    <div id="kpi-detail-modal-body"></div>
   </div>
 </div>
 
@@ -1864,6 +1957,7 @@
   const ui = {
     activeTab: 'home',
     tripSubTab: 'plan',
+    activeKpiModal: null,
     showAllShopping: false,
     showAllPacking: false,
     showAllMeals: false,
@@ -1947,6 +2041,9 @@
   function closeModal(id) {
     const el = document.getElementById(id);
     if (el) el.classList.remove('open');
+    if (id === 'kpi-detail-modal') {
+      ui.activeKpiModal = null;
+    }
     if (id === 'preview-modal') {
       const body = document.getElementById('preview-body');
       if (body) body.innerHTML = '';
@@ -4826,8 +4923,9 @@
     }
 
     const balClass = openBal > 0.005 ? 'pos' : (openBal < -0.005 ? 'neg' : '');
+    const balTitle = openBal > 0.005 ? 'Du bekommst zurück' : (openBal < -0.005 ? 'Du zahlst noch' : 'Offener Saldo');
     document.getElementById('home-settlement-kpis').innerHTML = `
-      <button type="button" class="kpi-box kpi-box-btn" data-action="open-cost-share" aria-haspopup="dialog" title="Reisekostenanteil nach Kategorien anzeigen">
+      <button type="button" class="kpi-box kpi-box-btn" data-action="open-kpi-modal" data-kpi="cost-share" aria-haspopup="dialog" title="Reisekostenanteil nach Kategorien anzeigen">
         <div>
           <div class="kpi-label-row">
             <span class="kpi-label">Mein Kostenanteil</span>
@@ -4837,19 +4935,37 @@
         </div>
         <div class="kpi-hint">📊 Nach Kategorien</div>
       </button>
-      <div class="kpi-box">
-        <div class="kpi-label">Selbst ausgelegt</div>
-        <div class="kpi-value">${formatCurrency(bal.paidTotal)}</div>
-      </div>
-      <div class="kpi-box">
-        <div class="kpi-label">Bestätigte Anzahlungen</div>
-        <div class="kpi-value">${formatCurrency(bal.depositPaid)}</div>
-        ${openDepTotal > 0.005 ? `<div class="muted-xs" style="color:var(--warn); font-weight:700;">⏳ +${formatCurrency(openDepTotal)} noch offen</div>` : ''}
-      </div>
-      <div class="kpi-box ${balClass}">
-        <div class="kpi-label">${openBal > 0.005 ? 'Du bekommst zurück' : (openBal < -0.005 ? 'Du zahlst noch' : 'Offener Saldo')}</div>
-        <div class="kpi-value">${openBal > 0.005 ? '+' : ''}${formatCurrency(openBal)}</div>
-      </div>
+      <button type="button" class="kpi-box kpi-box-btn" data-action="open-kpi-modal" data-kpi="paid" aria-haspopup="dialog" title="Selbst ausgelegte Ausgaben nach Kategorien anzeigen">
+        <div>
+          <div class="kpi-label-row">
+            <span class="kpi-label">Selbst ausgelegt</span>
+            <span class="kpi-chevron" aria-hidden="true">›</span>
+          </div>
+          <div class="kpi-value">${formatCurrency(bal.paidTotal)}</div>
+        </div>
+        <div class="kpi-hint">🧾 Nach Kategorien</div>
+      </button>
+      <button type="button" class="kpi-box kpi-box-btn" data-action="open-kpi-modal" data-kpi="deposits" aria-haspopup="dialog" title="Übersicht der Anzahlungen anzeigen">
+        <div>
+          <div class="kpi-label-row">
+            <span class="kpi-label">Bestätigte Anzahlungen</span>
+            <span class="kpi-chevron" aria-hidden="true">›</span>
+          </div>
+          <div class="kpi-value">${formatCurrency(bal.depositPaid)}</div>
+          ${openDepTotal > 0.005 ? `<div class="muted-xs" style="color:var(--warn); font-weight:700;">⏳ +${formatCurrency(openDepTotal)} noch offen</div>` : ''}
+        </div>
+        <div class="kpi-hint">💳 Übersicht</div>
+      </button>
+      <button type="button" class="kpi-box kpi-box-btn ${balClass}" data-action="open-kpi-modal" data-kpi="balance" aria-haspopup="dialog" title="Saldo-Berechnung und Ausgleichszahlungen anzeigen">
+        <div>
+          <div class="kpi-label-row">
+            <span class="kpi-label">${balTitle}</span>
+            <span class="kpi-chevron" aria-hidden="true">›</span>
+          </div>
+          <div class="kpi-value">${openBal > 0.005 ? '+' : ''}${formatCurrency(openBal)}</div>
+        </div>
+        <div class="kpi-hint">🧮 Saldo-Details</div>
+      </button>
     `;
 
     const myOpenTransfers = settlement.transfers.filter(t => t.from === me || t.to === me);
@@ -4969,8 +5085,8 @@
     `;
     document.getElementById('home-settlement-details').innerHTML = detHtml;
 
-    if (document.getElementById('cost-share-modal')?.classList.contains('open')) {
-      renderCostShareModalContent(st, me, settlement);
+    if (ui.activeKpiModal && document.getElementById('kpi-detail-modal')?.classList.contains('open')) {
+      renderKpiDetailModalContent(ui.activeKpiModal, st, me, settlement);
     }
 
     // Tasks Summary
@@ -5112,105 +5228,504 @@
     };
   }
 
-  function renderCostShareModalContent(st, me, precomputedSettlement = null) {
-    const body = document.getElementById('cost-share-modal-body');
-    if (!body) return;
-    if (!st || !me) {
-      body.innerHTML = '<div class="muted-sm">Noch keine Reisedaten geladen.</div>';
-      return;
-    }
-    const data = computeMyCostShareByCategory(st, me, precomputedSettlement);
-    const totalPositiveBase = data.categories.reduce((s, c) => s + (c.amount > 0 ? c.amount : 0), 0);
+  function computeMyPaidByCategory(st, me, precomputedSettlement = null) {
+    const settlement = precomputedSettlement || calculateSettlement(st);
+    const bal = settlement.balances[me] || { paidTotal: 0, personalCost: 0 };
+    const catMap = new Map();
+    const personalItems = [];
+    let personalCents = 0;
+    let paidAllCents = 0;
+    let paidGroupCents = 0;
+    let paidIndividualCents = 0;
 
-    const renderExpenseRow = (r, showCategory = false) => {
-      const e = r.exp;
-      const foreignMeta = (e.originalCurrency && e.originalCurrency !== 'EUR' && Number.isFinite(Number(e.originalAmount)))
-        ? ` · ${Number(e.originalAmount).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(e.originalCurrency)}`
-        : '';
-      const titleText = showCategory
-        ? `${e.category || 'Sonstiges'}${e.note ? ' · ' + e.note : ''}`
-        : (e.note || e.category || 'Ausgabe');
-      return `
-        <div class="share-row">
-          <div style="min-width:0;">
-            <div class="fw-bold">${escapeHtml(titleText)}</div>
-            <div class="muted-xs">${formatDateDE(e.date)} · ${escapeHtml(r.modeTag)} · bez. v. ${escapeHtml(e.payer || '–')} (${formatCurrency(r.total)}${foreignMeta})</div>
-          </div>
-          <strong style="white-space:nowrap;">${formatCurrency(r.myShare)}</strong>
-        </div>
-      `;
+    (st?.expenses || []).forEach(exp => {
+      if (exp.payer !== me) return;
+      const cents = Math.round(Number(exp.amount || 0) * 100);
+      if (!Number.isFinite(cents) || Math.abs(cents) < 1) return;
+      const info = getExpenseSplitInfo(exp, st);
+      const cat = String(exp.category || '').trim() || 'Sonstiges';
+
+      if (info.mode === 'PERSONAL') {
+        personalCents += cents;
+        personalItems.push({
+          exp,
+          category: cat,
+          modeTag: '🙋 Eigen',
+          myShare: cents / 100,
+          total: cents / 100
+        });
+        return;
+      }
+
+      if (info.mode === 'ALL') paidAllCents += cents;
+      else if (info.mode === 'GROUP') paidGroupCents += cents;
+      else if (info.mode === 'INDIVIDUAL') paidIndividualCents += cents;
+
+      let modeTag = '👥 Alle';
+      if (info.mode === 'GROUP') {
+        modeTag = `${info.subgroupIcon || '🚗'} ${info.subgroupName || 'Gruppe'}`;
+      } else if (info.mode === 'INDIVIDUAL') {
+        const who = (info.beneficiaries || []).filter(Boolean);
+        modeTag = who.length ? `🎯 Für ${who.join(', ')}` : '🎯 Auslage';
+      }
+
+      if (!catMap.has(cat)) {
+        catMap.set(cat, { category: cat, cents: 0, items: [] });
+      }
+      const entry = catMap.get(cat);
+      entry.cents += cents;
+      entry.items.push({
+        exp,
+        modeTag,
+        myShare: cents / 100,
+        total: cents / 100
+      });
+    });
+
+    const sortByDateDesc = (a, b) => (b.exp.date || '').localeCompare(a.exp.date || '') || Number(b.exp.createdAt || 0) - Number(a.exp.createdAt || 0);
+    const categories = Array.from(catMap.values()).map(entry => {
+      entry.items.sort(sortByDateDesc);
+      return {
+        category: entry.category,
+        amount: entry.cents / 100,
+        count: entry.items.length,
+        items: entry.items
+      };
+    }).sort((a, b) => b.amount - a.amount || a.category.localeCompare(b.category, 'de'));
+
+    personalItems.sort(sortByDateDesc);
+
+    const myPaidCautions = (st?.cautions || []).filter(c => c && c.payer === me);
+
+    return {
+      paidTotal: Number(bal.paidTotal || 0),
+      paidAll: paidAllCents / 100,
+      paidGroup: paidGroupCents / 100,
+      paidIndividual: paidIndividualCents / 100,
+      categories,
+      personalTotal: personalCents / 100,
+      personalItems,
+      myPaidCautions
     };
+  }
 
-    const categoriesHtml = data.categories.length > 0
-      ? data.categories.map(c => {
-          const pct = (totalPositiveBase > 0.005 && c.amount > 0)
-            ? Math.min(100, Math.max(0, (c.amount / totalPositiveBase) * 100))
-            : 0;
-          const pctText = totalPositiveBase > 0.005 && c.amount > 0
-            ? `${pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %`
-            : '';
-          const countText = `${c.count} ${c.count === 1 ? 'Ausgabe' : 'Ausgaben'}`;
-          return `
-            <details class="cat-share-item">
-              <summary>
-                <div class="cat-share-head">
-                  <span class="cat-share-title"><span class="cat-share-caret" aria-hidden="true">▶</span><span>${escapeHtml(c.category)}</span></span>
-                  <strong style="white-space:nowrap;">${formatCurrency(c.amount)}</strong>
-                </div>
-                <div class="cat-share-meta">
-                  <span>${countText}</span>
-                  <span>${pctText}</span>
-                </div>
-                ${pct > 0 ? `<div class="cat-share-bar-track"><div class="cat-share-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>` : ''}
-              </summary>
-              <div class="cat-share-items">
-                ${c.items.map(r => renderExpenseRow(r, false)).join('')}
-              </div>
-            </details>
-          `;
-        }).join('')
-      : '<div class="banner">ℹ️ Bisher sind noch keine Ausgaben mit deiner Beteiligung erfasst.</div>';
+  function computeMyDepositsSummary(st, me, precomputedSettlement = null) {
+    const settlement = precomputedSettlement || calculateSettlement(st);
+    const bal = settlement.balances[me] || { depositPaid: 0, depositReceived: 0 };
+    const participants = st?.participants || [];
+    const leader = settlement.leader || st?.tourLeader || '';
+    const resolveRecipient = (d) => (d.recipient && participants.includes(d.recipient)) ? d.recipient : leader;
+    const deposits = st?.deposits || [];
 
-    const roundingDiff = Math.abs(Math.round(data.catSum * 100) - Math.round(data.tripShare * 100));
-    const roundingHintHtml = roundingDiff >= 1
-      ? `<div class="muted-xs mt-xs">ℹ️ Rundungsdifferenz zwischen gerundeten Kategoriensummen und exakter Gesamtabrechnung: ${(roundingDiff / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €.</div>`
+    const myPaid = deposits
+      .filter(d => d && d.participant === me && d.status !== 'open')
+      .sort((a, b) => (b.paidAt || b.date || '').localeCompare(a.paidAt || a.date || ''));
+    const myOpen = deposits
+      .filter(d => d && d.participant === me && d.status === 'open')
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+    const receivedPaid = deposits
+      .filter(d => d && d.status !== 'open' && d.participant && d.participant !== me && resolveRecipient(d) === me)
+      .sort((a, b) => (b.paidAt || b.date || '').localeCompare(a.paidAt || a.date || ''));
+    const receivedOpen = deposits
+      .filter(d => d && d.status === 'open' && d.participant && d.participant !== me && resolveRecipient(d) === me)
+      .sort((a, b) => (a.date || '').localeCompare(b.date || ''));
+
+    return {
+      leader,
+      depositPaid: Number(bal.depositPaid || 0),
+      depositReceived: Number(bal.depositReceived || 0),
+      openTotal: myOpen.reduce((s, d) => s + Number(d.amount || 0), 0),
+      receivedOpenTotal: receivedOpen.reduce((s, d) => s + Number(d.amount || 0), 0),
+      myPaid,
+      myOpen,
+      receivedPaid,
+      receivedOpen,
+      paymentInfo: String(st?.leaderPaymentInfo || '').trim()
+    };
+  }
+
+  function renderKpiExpenseRowHtml(r, opts = {}) {
+    const e = r.exp;
+    const foreignMeta = (e.originalCurrency && e.originalCurrency !== 'EUR' && Number.isFinite(Number(e.originalAmount)))
+      ? ` · ${Number(e.originalAmount).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} ${escapeHtml(e.originalCurrency)}`
       : '';
-
-    const personalHtml = data.personalItems.length > 0 ? `
-      <details class="cat-share-personal-box">
-        <summary>
-          <span class="cat-share-title" style="font-size:13px;"><span class="cat-share-caret" aria-hidden="true">▶</span><span>🙋 Eigenausgaben (Nur für mich · ${data.personalItems.length})</span></span>
-          <strong style="white-space:nowrap;">${formatCurrency(data.personalTotal)}</strong>
-        </summary>
-        <div class="cat-share-items">
-          <div class="muted-xs mb-xs">Nur für dich verbucht – fließt nicht in die gemeinsame Abrechnung ein.</div>
-          ${data.personalItems.map(r => renderExpenseRow(r, true)).join('')}
+    const titleText = opts.showCategory
+      ? `${e.category || 'Sonstiges'}${e.note ? ' · ' + e.note : ''}`
+      : (e.note || e.category || 'Ausgabe');
+    const payerPart = opts.hidePayer
+      ? (foreignMeta ? foreignMeta.slice(3) : '')
+      : `bez. v. ${escapeHtml(e.payer || '–')} (${formatCurrency(r.total)}${foreignMeta})`;
+    const metaParts = [formatDateDE(e.date), escapeHtml(r.modeTag), payerPart].filter(Boolean);
+    return `
+      <div class="share-row">
+        <div style="min-width:0;">
+          <div class="fw-bold">${escapeHtml(titleText)}</div>
+          <div class="muted-xs">${metaParts.join(' · ')}</div>
         </div>
-      </details>
-      <div class="flex-between muted-xs mt-sm" style="padding:0 4px;">
-        <span>Gesamt inkl. Eigenausgaben</span>
-        <strong>${formatCurrency(data.tripShare + data.personalTotal)}</strong>
+        <strong style="white-space:nowrap;">${formatCurrency(r.myShare)}</strong>
       </div>
-    ` : '';
-
-    body.innerHTML = `
-      <div class="muted-xs mb-sm">Aufschlüsselung deines anteiligen Reisekostenblocks nach Kategorie (Kategorie zum Aufklappen der Einzelposten antippen).</div>
-      ${categoriesHtml}
-      <div class="cat-share-total-row">
-        <span>Mein Kostenanteil gesamt</span>
-        <span>${formatCurrency(data.tripShare)}</span>
-      </div>
-      ${roundingHintHtml}
-      ${personalHtml}
     `;
   }
 
-  function openCostShareModal() {
+  function renderCategoryDetailsListHtml(categories, emptyMsg, rowOpts = {}) {
+    if (!categories.length) {
+      return `<div class="banner">${escapeHtml(emptyMsg)}</div>`;
+    }
+    const totalPositiveBase = categories.reduce((s, c) => s + (c.amount > 0 ? c.amount : 0), 0);
+    return categories.map(c => {
+      const pct = (totalPositiveBase > 0.005 && c.amount > 0)
+        ? Math.min(100, Math.max(0, (c.amount / totalPositiveBase) * 100))
+        : 0;
+      const pctText = totalPositiveBase > 0.005 && c.amount > 0
+        ? `${pct.toLocaleString('de-DE', { maximumFractionDigits: 1 })} %`
+        : '';
+      const countText = `${c.count} ${c.count === 1 ? 'Ausgabe' : 'Ausgaben'}`;
+      return `
+        <details class="cat-share-item">
+          <summary>
+            <div class="cat-share-head">
+              <span class="cat-share-title"><span class="cat-share-caret" aria-hidden="true">▶</span><span>${escapeHtml(c.category)}</span></span>
+              <strong style="white-space:nowrap;">${formatCurrency(c.amount)}</strong>
+            </div>
+            <div class="cat-share-meta">
+              <span>${countText}</span>
+              <span>${pctText}</span>
+            </div>
+            ${pct > 0 ? `<div class="cat-share-bar-track"><div class="cat-share-bar-fill" style="width:${pct.toFixed(1)}%;"></div></div>` : ''}
+          </summary>
+          <div class="cat-share-items">
+            ${c.items.map(r => renderKpiExpenseRowHtml(r, rowOpts)).join('')}
+          </div>
+        </details>
+      `;
+    }).join('');
+  }
+
+  function renderPersonalExpensesSectionHtml(personalItems, personalTotal, baseTotal, totalLabel) {
+    if (!personalItems.length) return '';
+    return `
+      <details class="cat-share-personal-box">
+        <summary>
+          <span class="cat-share-title" style="font-size:13px;"><span class="cat-share-caret" aria-hidden="true">▶</span><span>🙋 Eigenausgaben (Nur für mich · ${personalItems.length})</span></span>
+          <strong style="white-space:nowrap;">${formatCurrency(personalTotal)}</strong>
+        </summary>
+        <div class="cat-share-items">
+          <div class="muted-xs mb-xs">Nur für dich verbucht – fließt nicht in die gemeinsame Abrechnung ein.</div>
+          ${personalItems.map(r => renderKpiExpenseRowHtml(r, { showCategory: true, hidePayer: true })).join('')}
+        </div>
+      </details>
+      <div class="flex-between muted-xs mt-sm" style="padding:0 4px;">
+        <span>${escapeHtml(totalLabel)}</span>
+        <strong>${formatCurrency(baseTotal + personalTotal)}</strong>
+      </div>
+    `;
+  }
+
+  function renderLeaderPayInfoBoxHtml(payInfo, leaderName) {
+    if (!payInfo) return '';
+    return `
+      <div style="padding:8px 10px; border-radius:8px; background:var(--bg-soft); border:1px solid var(--border); margin-top:8px;">
+        <div class="flex-between" style="gap:6px;">
+          <div style="min-width:0;">
+            <div class="muted-xs fw-bold">🏦 Zahlungsinfo / Bankverbindung (👑 ${escapeHtml(leaderName || 'Reiseleiter')})</div>
+            <div style="font-size:13px; font-weight:700; word-break:break-word; margin-top:2px;">${escapeHtml(payInfo)}</div>
+          </div>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="copy-payment-info">📋 Kopieren</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function renderKpiDetailModalContent(kind, st, me, precomputedSettlement = null) {
+    const titleEl = document.getElementById('kpi-detail-modal-title');
+    const body = document.getElementById('kpi-detail-modal-body');
+    if (!body || !titleEl) return;
+    if (!st || !me) {
+      titleEl.textContent = '📊 Details';
+      body.innerHTML = '<div class="muted-sm">Noch keine Reisedaten geladen.</div>';
+      return;
+    }
+
+    const settlement = precomputedSettlement || calculateSettlement(st);
+    const bal = settlement.balances[me] || {
+      tripShare: 0, sharedShare: 0, groupShare: 0, individualShare: 0,
+      personalCost: 0, paidTotal: 0, depositPaid: 0, depositReceived: 0,
+      settledPaid: 0, settledReceived: 0, openBalance: 0
+    };
+
+    if (kind === 'cost-share') {
+      titleEl.textContent = '📊 Mein Reisekostenanteil';
+      const data = computeMyCostShareByCategory(st, me, settlement);
+      const categoriesHtml = renderCategoryDetailsListHtml(
+        data.categories,
+        'ℹ️ Bisher sind noch keine Ausgaben mit deiner Beteiligung erfasst.',
+        { showCategory: false, hidePayer: false }
+      );
+      const roundingDiff = Math.abs(Math.round(data.catSum * 100) - Math.round(data.tripShare * 100));
+      const roundingHintHtml = roundingDiff >= 1
+        ? `<div class="muted-xs mt-xs">ℹ️ Rundungsdifferenz zwischen gerundeten Kategoriensummen und exakter Gesamtabrechnung: ${(roundingDiff / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} €.</div>`
+        : '';
+      const personalHtml = renderPersonalExpensesSectionHtml(data.personalItems, data.personalTotal, data.tripShare, 'Gesamt inkl. Eigenausgaben');
+      body.innerHTML = `
+        <div class="muted-xs mb-sm">Aufschlüsselung deines anteiligen Reisekostenblocks nach Kategorie (Kategorie zum Aufklappen der Einzelposten antippen).</div>
+        ${categoriesHtml}
+        <div class="cat-share-total-row">
+          <span>Mein Kostenanteil gesamt</span>
+          <span>${formatCurrency(data.tripShare)}</span>
+        </div>
+        ${roundingHintHtml}
+        ${personalHtml}
+      `;
+      return;
+    }
+
+    if (kind === 'paid') {
+      titleEl.textContent = '🧾 Selbst ausgelegt';
+      const data = computeMyPaidByCategory(st, me, settlement);
+      const chips = [];
+      if (Math.abs(data.paidAll) >= 0.005) chips.push(`👥 Alle: ${formatCurrency(data.paidAll)}`);
+      if (Math.abs(data.paidGroup) >= 0.005) chips.push(`🚗 Kleingruppe: ${formatCurrency(data.paidGroup)}`);
+      if (Math.abs(data.paidIndividual) >= 0.005) chips.push(`🎯 Einzelauslagen: ${formatCurrency(data.paidIndividual)}`);
+      const chipsHtml = chips.length > 0
+        ? `<div class="kpi-modal-chips">${chips.map(ch => `<span class="kpi-modal-chip">${escapeHtml(ch)}</span>`).join('')}</div>`
+        : '';
+      const categoriesHtml = renderCategoryDetailsListHtml(
+        data.categories,
+        'ℹ️ Du hast bisher noch keine gemeinsamen oder fremden Ausgaben vorgestreckt.',
+        { showCategory: false, hidePayer: true }
+      );
+      const personalHtml = renderPersonalExpensesSectionHtml(data.personalItems, data.personalTotal, data.paidTotal, 'Gesamt bezahlt inkl. Eigenausgaben');
+      const formatCautionState = (c) => {
+        if (c.status === 'refunded' || c.status === 'returned') return '✅ Zurückerhalten';
+        if (c.status === 'withheld' || c.status === 'retained') {
+          const wAmt = Number(c.withheldAmount || 0);
+          return wAmt > 0 ? `⚠️ Einbehalten (${formatCurrency(wAmt)})` : '⚠️ Einbehalten';
+        }
+        return '⏳ Hinterlegt (offen)';
+      };
+      const cautionsHtml = data.myPaidCautions.length > 0 ? `
+        <details class="cat-share-personal-box">
+          <summary>
+            <span class="cat-share-title" style="font-size:13px;"><span class="cat-share-caret" aria-hidden="true">▶</span><span>🛡️ Selbst hinterlegte Kautionen (${data.myPaidCautions.length})</span></span>
+            <strong style="white-space:nowrap;">${formatCurrency(data.myPaidCautions.reduce((s, c) => s + Number(c.amount || 0), 0))}</strong>
+          </summary>
+          <div class="cat-share-items">
+            <div class="muted-xs mb-xs">Kautionen werden separat verwaltet und fließen nicht in die normalen Reiseausgaben ein.</div>
+            ${data.myPaidCautions.map(c => `
+              <div class="share-row">
+                <div style="min-width:0;">
+                  <div class="fw-bold">${escapeHtml(c.purpose || c.title || c.category || 'Kaution')}${c.recipient ? ' · ' + escapeHtml(c.recipient) : ''}</div>
+                  <div class="muted-xs">${formatCautionState(c)}</div>
+                </div>
+                <strong style="white-space:nowrap;">${formatCurrency(c.amount)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      ` : '';
+      body.innerHTML = `
+        <div class="muted-xs mb-sm">Alle von dir für die Gruppe oder andere Teilnehmer bezahlten Ausgaben nach Kategorie (zum Aufklappen antippen).</div>
+        ${chipsHtml}
+        ${categoriesHtml}
+        <div class="cat-share-total-row">
+          <span>Selbst ausgelegt gesamt</span>
+          <span>${formatCurrency(data.paidTotal)}</span>
+        </div>
+        ${personalHtml}
+        ${cautionsHtml}
+      `;
+      return;
+    }
+
+    if (kind === 'deposits') {
+      titleEl.textContent = '💳 Meine Anzahlungen';
+      const dep = computeMyDepositsSummary(st, me, settlement);
+      const today = todayISO();
+
+      const paidHtml = dep.myPaid.length > 0
+        ? `<div class="balance-calc-box">${dep.myPaid.map(d => `
+            <div class="balance-calc-row">
+              <div style="min-width:0;">
+                <div class="fw-bold">✅ an ${escapeHtml(d.recipient || dep.leader || 'Reiseleiter')}${d.note ? ' · ' + escapeHtml(d.note) : ''}</div>
+                <div class="muted-xs">${formatDateDE(d.paidAt || d.date) || 'bestätigt'}</div>
+              </div>
+              <strong style="white-space:nowrap; color:var(--success);">${formatCurrency(d.amount)}</strong>
+            </div>
+          `).join('')}</div>`
+        : '<div class="banner">ℹ️ Bisher sind keine bestätigten Anzahlungen für dich hinterlegt.</div>';
+
+      const openHtml = dep.myOpen.length > 0 ? `
+        <div class="kpi-modal-section-title">⏳ Offene Anzahlungs-Forderungen (noch nicht angerechnet)</div>
+        <div class="balance-calc-box" style="border-color:var(--warn);">
+          ${dep.myOpen.map(d => {
+            const isOverdue = Boolean(d.date && d.date < today);
+            return `
+              <div class="balance-calc-row">
+                <div style="min-width:0;">
+                  <div class="fw-bold">an ${escapeHtml(d.recipient || dep.leader || 'Reiseleiter')}${d.note ? ' · ' + escapeHtml(d.note) : ''}</div>
+                  <div class="muted-xs">📅 Fällig bis: <strong style="${isOverdue ? 'color:var(--danger);' : ''}">${formatDateDE(d.date) || 'offen'}</strong>${isOverdue ? ' · 🔴 Überfällig' : ''}</div>
+                </div>
+                <strong style="white-space:nowrap; color:var(--warn);">${formatCurrency(d.amount)}</strong>
+              </div>
+            `;
+          }).join('')}
+        </div>
+        ${renderLeaderPayInfoBoxHtml(dep.paymentInfo, dep.leader)}
+      ` : '';
+
+      const receivedCount = dep.receivedPaid.length + dep.receivedOpen.length;
+      const receivedHtml = receivedCount > 0 ? `
+        <details class="cat-share-personal-box">
+          <summary>
+            <span class="cat-share-title" style="font-size:13px;"><span class="cat-share-caret" aria-hidden="true">▶</span><span>📥 Erhaltene Anzahlungen von Teilnehmern (${dep.receivedPaid.length} bestätigt${dep.receivedOpen.length ? `, ${dep.receivedOpen.length} offen` : ''})</span></span>
+            <strong style="white-space:nowrap;">${formatCurrency(dep.depositReceived)}</strong>
+          </summary>
+          <div class="cat-share-items">
+            <div class="muted-xs mb-xs">Bestätigte eingegangene Anzahlungen werden in deinem offenen Saldo gegengerechnet.</div>
+            ${dep.receivedPaid.map(d => `
+              <div class="share-row">
+                <div style="min-width:0;">
+                  <div class="fw-bold">✅ von ${escapeHtml(d.participant)}${d.note ? ' · ' + escapeHtml(d.note) : ''}</div>
+                  <div class="muted-xs">${formatDateDE(d.paidAt || d.date) || 'bestätigt'}</div>
+                </div>
+                <strong style="white-space:nowrap;">${formatCurrency(d.amount)}</strong>
+              </div>
+            `).join('')}
+            ${dep.receivedOpen.map(d => `
+              <div class="share-row">
+                <div style="min-width:0;">
+                  <div class="fw-bold">⏳ von ${escapeHtml(d.participant)}${d.note ? ' · ' + escapeHtml(d.note) : ''}</div>
+                  <div class="muted-xs">noch offen · fällig ${formatDateDE(d.date) || 'offen'}</div>
+                </div>
+                <strong style="white-space:nowrap; color:var(--warn);">${formatCurrency(d.amount)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      ` : '';
+
+      body.innerHTML = `
+        <div class="muted-xs mb-sm">Vom Reiseleiter bestätigte Anzahlungen werden automatisch auf deinen Reisekostenanteil angerechnet.</div>
+        <div class="kpi-modal-section-title" style="margin-top:0;">✅ Bestätigte Anzahlungen</div>
+        ${paidHtml}
+        <div class="cat-share-total-row">
+          <span>Bestätigte Anzahlungen gesamt</span>
+          <span>${formatCurrency(dep.depositPaid)}</span>
+        </div>
+        ${openHtml}
+        ${receivedHtml}
+      `;
+      return;
+    }
+
+    if (kind === 'balance') {
+      const openBal = Number(bal.openBalance || 0);
+      const balCls = openBal > 0.005 ? 'pos' : (openBal < -0.005 ? 'neg' : '');
+      titleEl.textContent = openBal > 0.005
+        ? '🧮 Du bekommst zurück'
+        : (openBal < -0.005 ? '🧮 Du zahlst noch' : '🧮 Offener Saldo');
+
+      const rawNet = bal.paidTotal - bal.tripShare + bal.depositPaid - bal.depositReceived + bal.settledPaid - bal.settledReceived;
+      const calcDiff = Math.abs(Math.round(rawNet * 100) - Math.round(openBal * 100));
+      const calcDiffHint = calcDiff >= 1
+        ? `<div class="muted-xs mt-xs">ℹ️ Abweichung von ${(calcDiff / 100).toLocaleString('de-DE', { minimumFractionDigits: 2, maximumFractionDigits: 2 })} € durch Rundung oder getrennte Einzel-/Gruppen-Abrechnungen.</div>`
+        : '';
+
+      const myOpenTransfers = settlement.transfers.filter(t => t.from === me || t.to === me);
+      const mySettled = settlement.settledTransfers.filter(t => t.from === me || t.to === me);
+      const paysLeader = myOpenTransfers.some(t => t.from === me && t.to === settlement.leader);
+      const payInfo = String(st?.leaderPaymentInfo || '').trim();
+
+      const openTransfersHtml = myOpenTransfers.length > 0
+        ? myOpenTransfers.map(t => {
+            const isPay = t.from === me;
+            return `
+              <div class="item-card" style="padding:8px 10px; margin-bottom:6px;">
+                <div class="flex-between">
+                  <span>${isPay ? `➡️ Du zahlst an <strong>${escapeHtml(t.to)}</strong>` : `⬅️ <strong>${escapeHtml(t.from)}</strong> zahlt an dich`}</span>
+                  <strong style="color:${isPay ? 'var(--danger)' : 'var(--success)'};">${formatCurrency(t.amount)}</strong>
+                </div>
+                <div class="muted-xs">${escapeHtml(t.label)}</div>
+              </div>
+            `;
+          }).join('') + (paysLeader ? renderLeaderPayInfoBoxHtml(payInfo, settlement.leader) : '')
+        : '<div class="banner ok">✅ Aktuell keine offenen Ausgleichszahlungen – alles ausgeglichen!</div>';
+
+      const settledHtml = mySettled.length > 0 ? `
+        <details class="cat-share-personal-box">
+          <summary>
+            <span class="cat-share-title" style="font-size:13px;"><span class="cat-share-caret" aria-hidden="true">▶</span><span>✅ Bereits beglichene Ausgleichszahlungen (${mySettled.length})</span></span>
+            <strong style="white-space:nowrap;">${formatCurrency(mySettled.reduce((s, x) => s + Number(x.amount || 0), 0))}</strong>
+          </summary>
+          <div class="cat-share-items">
+            ${mySettled.map(s => `
+              <div class="share-row">
+                <div style="min-width:0;">
+                  <div class="fw-bold">${escapeHtml(s.from)} → ${escapeHtml(s.to)}</div>
+                  <div class="muted-xs">${s.paidAt ? formatDateDE(s.paidAt) + ' · ' : ''}${escapeHtml(s.label || 'Ausgleichszahlung')}</div>
+                </div>
+                <strong style="white-space:nowrap;">${formatCurrency(s.amount)}</strong>
+              </div>
+            `).join('')}
+          </div>
+        </details>
+      ` : '';
+
+      body.innerHTML = `
+        <div class="muted-xs mb-sm">So setzt sich dein aktueller Saldo zusammen (tippe auf einen Posten für die Detailansicht).</div>
+        <div class="balance-calc-box">
+          <button type="button" class="balance-calc-link" data-action="open-kpi-modal" data-kpi="paid">
+            <span>+ Selbst ausgelegt <span class="balance-calc-link-hint">›</span></span>
+            <strong>+${formatCurrency(bal.paidTotal)}</strong>
+          </button>
+          <button type="button" class="balance-calc-link" data-action="open-kpi-modal" data-kpi="cost-share">
+            <span>− Mein Kostenanteil <span class="balance-calc-link-hint">›</span></span>
+            <strong>−${formatCurrency(bal.tripShare)}</strong>
+          </button>
+          <button type="button" class="balance-calc-link" data-action="open-kpi-modal" data-kpi="deposits">
+            <span>+ Bestätigte Anzahlungen <span class="balance-calc-link-hint">›</span></span>
+            <strong>+${formatCurrency(bal.depositPaid)}</strong>
+          </button>
+          ${bal.depositReceived > 0.005 ? `
+            <button type="button" class="balance-calc-link" data-action="open-kpi-modal" data-kpi="deposits">
+              <span>− Erhaltene Anzahlungen <span class="balance-calc-link-hint">›</span></span>
+              <strong>−${formatCurrency(bal.depositReceived)}</strong>
+            </button>
+          ` : ''}
+          ${bal.settledPaid > 0.005 ? `
+            <div class="balance-calc-row">
+              <span>+ Bereits gezahlte Ausgleichszahlungen</span>
+              <strong>+${formatCurrency(bal.settledPaid)}</strong>
+            </div>
+          ` : ''}
+          ${bal.settledReceived > 0.005 ? `
+            <div class="balance-calc-row">
+              <span>− Bereits erhaltene Ausgleichszahlungen</span>
+              <strong>−${formatCurrency(bal.settledReceived)}</strong>
+            </div>
+          ` : ''}
+        </div>
+        <div class="cat-share-total-row ${balCls}">
+          <span>${openBal > 0.005 ? 'Du bekommst zurück' : (openBal < -0.005 ? 'Du zahlst noch' : 'Offener Saldo')}</span>
+          <span>${openBal > 0.005 ? '+' : ''}${formatCurrency(openBal)}</span>
+        </div>
+        ${calcDiffHint}
+        <div class="kpi-modal-section-title">Offene Ausgleichszahlungen</div>
+        ${openTransfersHtml}
+        ${settledHtml}
+      `;
+    }
+  }
+
+  function openKpiDetailModal(kind) {
     const st = getEffectiveState();
     const me = appData.identity;
     if (!st || !me) return;
-    renderCostShareModalContent(st, me);
-    openModal('cost-share-modal');
+    ui.activeKpiModal = kind || 'cost-share';
+    renderKpiDetailModalContent(ui.activeKpiModal, st, me);
+    openModal('kpi-detail-modal');
+    const card = document.querySelector('#kpi-detail-modal .modal-card');
+    if (card) card.scrollTop = 0;
   }
 
   function renderHomeSyncChanges() {
@@ -6987,7 +7502,7 @@
       case 'push-submission': await pushSubmissionToCloud(); break;
       case 'open-welcome': openWelcomeModal(); break;
       case 'open-identity-modal': openIdentityModal(true); break;
-      case 'open-cost-share': openCostShareModal(); break;
+      case 'open-kpi-modal': openKpiDetailModal(btn.dataset.kpi); break;
       case 'choose-identity': await selectIdentity(btn.dataset.name); break;
       case 'close-modal': closeModal(btn.dataset.modal); break;
       case 'confirm-ok':
