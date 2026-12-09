@@ -4,6 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>ReiseClient – Mein Reise-Begleiter</title>
+  <meta name="app-build-version" content="20261209180137">
   <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ReiseClient">
@@ -132,6 +133,30 @@
       background: rgba(251, 191, 36, 0.18);
       color: #fde68a;
       border-bottom-color: rgba(251, 191, 36, 0.4);
+    }
+    .update-bar {
+      background: var(--primary-light);
+      color: var(--text-main);
+      border-bottom: 1px solid var(--primary);
+      padding: 8px 14px;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      font-size: 13px;
+      font-weight: 700;
+    }
+    .app-version-row {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 8px 10px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
     }
     .main-content {
       padding: 14px 12px 20px;
@@ -960,6 +985,11 @@
     </div>
   </header>
 
+  <div id="app-update-banner" class="update-bar hidden">
+    <span id="app-update-text">🆕 Neue App-Version verfügbar – deine Daten bleiben erhalten.</span>
+    <button type="button" class="btn btn-primary btn-xs" id="btn-apply-app-update" data-action="apply-app-update">🔄 Jetzt aktualisieren</button>
+  </div>
+
   <div id="pending-sync-bar" class="pending-bar hidden">
     <span id="pending-sync-text">📤 Du hast ungesendete Änderungen</span>
     <button type="button" class="btn btn-primary btn-xs" data-action="push-submission">📤 Jetzt an Reiseleiter senden</button>
@@ -1292,6 +1322,14 @@
           <button type="button" class="btn btn-success btn-sm hidden" id="btn-sync-push" data-action="push-submission">📤 Änderungen senden</button>
         </div>
         <div id="sync-log" class="banner hidden" style="margin-top:8px; margin-bottom:0;"></div>
+
+        <div class="app-version-row mt-sm">
+          <span class="muted-xs" id="app-version-label">App-Stand: –</span>
+          <div class="flex-row" style="gap:6px;">
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-check-app-update" data-action="check-app-update">🔄 App-Update prüfen</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="btn-force-app-reload" data-action="force-app-reload" title="App-Cache leeren und Seite neu laden (alle Daten bleiben erhalten)">↻ Neu laden</button>
+          </div>
+        </div>
 
         <details class="acc mt-sm" id="cfg-details">
           <summary>⚙️ Cloud-Zugang &amp; Einrichtungslink</summary>
@@ -1958,6 +1996,9 @@
     activeTab: 'home',
     tripSubTab: 'plan',
     activeKpiModal: null,
+    pendingAppVersion: '',
+    lastUpdateCheckMs: 0,
+    reloadingForUpdate: false,
     showAllShopping: false,
     showAllPacking: false,
     showAllMeals: false,
@@ -2010,6 +2051,176 @@
 
   function isStandalonePwa() {
     return Boolean(window.matchMedia?.('(display-mode: standalone)')?.matches || window.navigator.standalone === true);
+  }
+
+  // --- App-Update-Erkennung & sicherer iOS/iPadOS-Reload (Option B) ---
+  function getCurrentAppBuildVersion() {
+    return String(document.querySelector('meta[name="app-build-version"]')?.getAttribute('content') || 'dev').trim();
+  }
+
+  function formatAppBuildLabel(ver) {
+    const v = String(ver || '').trim();
+    const m = v.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})?$/);
+    if (m) return `${m[3]}.${m[2]}.${m[1]}, ${m[4]}:${m[5]}`;
+    if (!v || v === 'dev') return 'Lokal (direkt geöffnet)';
+    return v;
+  }
+
+  function cleanUpdateQueryParamOnBoot() {
+    try {
+      const u = new URL(window.location.href);
+      if (u.searchParams.has('rc_v')) {
+        u.searchParams.delete('rc_v');
+        const cleaned = u.pathname + (u.searchParams.toString() ? '?' + u.searchParams.toString() : '') + u.hash;
+        window.history.replaceState(null, '', cleaned);
+      }
+    } catch (_) {}
+  }
+
+  function canAutoReloadForUpdate(targetVersion) {
+    if (!targetVersion || ui.reloadingForUpdate) return false;
+    if ((window.location.hash || '').includes('ghsync=')) return false;
+    if (ui.activeTab !== 'home') return false;
+    if (ui.busy) return false;
+    if (document.querySelector('.modal-overlay.open')) return false;
+    const activeTag = document.activeElement?.tagName;
+    if (activeTag === 'INPUT' || activeTag === 'TEXTAREA' || activeTag === 'SELECT') return false;
+    try {
+      if (sessionStorage.getItem('rc_auto_update_attempted') === String(targetVersion)) {
+        return false;
+      }
+    } catch (_) {}
+    return true;
+  }
+
+  function showAppUpdateBanner(targetVersion) {
+    const bar = document.getElementById('app-update-banner');
+    const txt = document.getElementById('app-update-text');
+    if (!bar) return;
+    const label = targetVersion && targetVersion !== 'new' ? ` (Stand ${formatAppBuildLabel(targetVersion)})` : '';
+    if (txt) {
+      txt.textContent = `🆕 Neue App-Version verfügbar${label} – deine Daten bleiben erhalten.`;
+    }
+    bar.classList.remove('hidden');
+  }
+
+  async function applyAppUpdate(targetVersion = '', { isAuto = false } = {}) {
+    if (ui.reloadingForUpdate) return;
+    ui.reloadingForUpdate = true;
+    const stamp = String(targetVersion || Date.now());
+
+    try {
+      saveAppData();
+      saveGhCfg();
+    } catch (_) {}
+
+    try {
+      if (isAuto && targetVersion) {
+        sessionStorage.setItem('rc_auto_update_attempted', String(targetVersion));
+      }
+      sessionStorage.setItem('rc_just_updated', stamp);
+    } catch (_) {}
+
+    try {
+      if ('caches' in window) {
+        const keys = await caches.keys();
+        await Promise.all(
+          keys
+            .filter(k => k.startsWith('reiseclient-pwa-'))
+            .map(k => caches.delete(k).catch(() => {}))
+        );
+      }
+    } catch (_) {}
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          if (reg.waiting) {
+            try { reg.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
+          }
+          await reg.update().catch(() => {});
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const u = new URL(window.location.href);
+      u.searchParams.set('rc_v', stamp);
+      window.location.replace(u.toString());
+    } catch (_) {
+      window.location.reload();
+    }
+  }
+
+  async function checkForAppUpdate({ trigger = 'auto', allowAutoReload = false } = {}) {
+    const isManual = trigger === 'manual';
+    if (window.location.protocol === 'file:') {
+      if (isManual) showToast('ℹ️ Lokale HTML-Datei – bitte direkt neu öffnen.');
+      return false;
+    }
+    if (navigator.onLine === false) {
+      if (isManual) showToast('📡 Offline – Update-Prüfung nur mit Internetverbindung möglich.');
+      return false;
+    }
+
+    const now = Date.now();
+    if (!isManual && (now - ui.lastUpdateCheckMs) < 30000) return false;
+    ui.lastUpdateCheckMs = now;
+
+    const currentVer = getCurrentAppBuildVersion();
+    let remoteVer = '';
+    let hasWaitingSw = false;
+
+    try {
+      if ('serviceWorker' in navigator) {
+        const reg = await navigator.serviceWorker.getRegistration();
+        if (reg) {
+          await reg.update().catch(() => {});
+          if (reg.waiting) hasWaitingSw = true;
+        }
+      }
+    } catch (_) {}
+
+    try {
+      const res = await fetch(`./version.json?t=${Date.now()}`, { cache: 'no-store' });
+      if (res && res.ok) {
+        const data = await res.json();
+        if (data && typeof data.version === 'string') {
+          remoteVer = data.version.trim();
+        }
+      }
+    } catch (_) {}
+
+    const versionChanged = Boolean(
+      remoteVer &&
+      currentVer &&
+      currentVer !== 'dev' &&
+      remoteVer !== currentVer &&
+      remoteVer > currentVer
+    );
+
+    if (versionChanged || hasWaitingSw) {
+      const targetVer = remoteVer || (hasWaitingSw ? 'sw-' + Date.now() : 'new');
+      ui.pendingAppVersion = targetVer;
+      if (isManual) {
+        showToast('🆕 Neue App-Version gefunden – aktualisiere ...');
+        await applyAppUpdate(targetVer, { isAuto: false });
+        return true;
+      }
+      if (allowAutoReload && canAutoReloadForUpdate(targetVer)) {
+        showToast('🆕 Neue App-Version wird geladen ...');
+        await applyAppUpdate(targetVer, { isAuto: true });
+        return true;
+      }
+      showAppUpdateBanner(targetVer);
+      return true;
+    }
+
+    if (isManual) {
+      showToast(`✅ Du nutzt bereits die neueste App-Version (${formatAppBuildLabel(currentVer)}).`);
+    }
+    return false;
   }
 
   // --- Toast & Modals ---
@@ -6766,6 +6977,12 @@
     } else {
       iosHint.classList.add('hidden');
     }
+
+    const verEl = document.getElementById('app-version-label');
+    if (verEl) {
+      const curVer = getCurrentAppBuildVersion();
+      verEl.textContent = `App-Stand: ${formatAppBuildLabel(curVer)}`;
+    }
   }
 
   function updateProfileExpiryLiveWarning() {
@@ -7498,8 +7715,22 @@
       case 'switch-trip-sub': ui.tripSubTab = btn.dataset.sub; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'toggle-theme': appData.theme = appData.theme === 'dark' ? 'light' : 'dark'; saveAppData(); applyTheme(); break;
       case 'quick-pull':
-      case 'pull-cloud': await pullFromCloud({ silent: false }); break;
+      case 'pull-cloud':
+        await pullFromCloud({ silent: false });
+        checkForAppUpdate({ trigger: 'pull', allowAutoReload: true });
+        break;
       case 'push-submission': await pushSubmissionToCloud(); break;
+      case 'apply-app-update':
+        showToast('🔄 App wird aktualisiert ...');
+        await applyAppUpdate(ui.pendingAppVersion || Date.now(), { isAuto: false });
+        break;
+      case 'check-app-update':
+        await checkForAppUpdate({ trigger: 'manual', allowAutoReload: false });
+        break;
+      case 'force-app-reload':
+        showToast('↻ Lade App frisch vom Server ...');
+        await applyAppUpdate(Date.now(), { isAuto: false });
+        break;
       case 'open-welcome': openWelcomeModal(); break;
       case 'open-identity-modal': openIdentityModal(true); break;
       case 'open-kpi-modal': openKpiDetailModal(btn.dataset.kpi); break;
@@ -7785,6 +8016,7 @@
 
   // --- Initialisierung ---
   async function init() {
+    cleanUpdateQueryParamOnBoot();
     if (navigator.storage && typeof navigator.storage.persist === 'function') {
       navigator.storage.persist().catch(() => {});
     }
@@ -7859,8 +8091,28 @@
     window.addEventListener('online', () => {
       updateOfflineBadge();
       sendPresenceHeartbeat();
+      checkForAppUpdate({ trigger: 'online', allowAutoReload: true });
     });
     window.addEventListener('offline', updateOfflineBadge);
+
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (!ui.reloadingForUpdate) {
+          checkForAppUpdate({ trigger: 'sw', allowAutoReload: true });
+        }
+      });
+    }
+
+    try {
+      if (sessionStorage.getItem('rc_just_updated')) {
+        sessionStorage.removeItem('rc_just_updated');
+        showToast(`✅ App aktualisiert (Stand: ${formatAppBuildLabel(getCurrentAppBuildVersion())})`);
+      }
+    } catch (_) {}
+
+    if (!hadHash && navigator.onLine !== false) {
+      checkForAppUpdate({ trigger: 'boot', allowAutoReload: true });
+    }
 
     // Unsichtbaren Online-Heartbeat starten (nur bei aktivem Tab & gewählter Person)
     startPresenceHeartbeatLoop();
@@ -7871,6 +8123,9 @@
     // Auch beim Zurückkehren aus dem Hintergrund (z. B. iPhone-/Android-PWA) automatisch aktualisieren
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState !== 'visible') return;
+      if (navigator.onLine !== false) {
+        checkForAppUpdate({ trigger: 'visibility', allowAutoReload: true });
+      }
       if (isGhConfigured() && appData.identity && navigator.onLine !== false) {
         sendPresenceHeartbeat();
       }
@@ -7890,7 +8145,9 @@
 <script>
 if ('serviceWorker' in navigator && (location.protocol === 'https:' || location.hostname === 'localhost' || location.hostname === '127.0.0.1')) {
   window.addEventListener('load', function () {
-    navigator.serviceWorker.register('./sw.js').catch(function () {});
+    navigator.serviceWorker.register('./sw.js', { updateViaCache: 'none' }).then(function (reg) {
+      try { reg.update(); } catch (_) {}
+    }).catch(function () {});
   });
 }
 </script>
