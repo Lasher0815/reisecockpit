@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>ReiseClient – Mein Reise-Begleiter</title>
-  <meta name="app-build-version" content="20261209181719">
+  <meta name="app-build-version" content="20261210112812">
   <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ReiseClient">
@@ -969,6 +969,230 @@
       letter-spacing: 0.03em;
       margin: 12px 0 6px;
     }
+    /* Sub-Tab horizontal scroll & badges */
+    .subtab-scroll {
+      display: flex;
+      flex-wrap: nowrap;
+      gap: 6px;
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+      scrollbar-width: none;
+      padding: 2px 1px 4px;
+    }
+    .subtab-scroll::-webkit-scrollbar { display: none; }
+    .subtab-scroll .pill-btn {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      display: inline-flex;
+      align-items: center;
+      gap: 5px;
+    }
+    .subtab-badge {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 18px;
+      padding: 1px 6px;
+      border-radius: 999px;
+      font-size: 11px;
+      font-weight: 800;
+      background: rgba(15, 23, 42, 0.1);
+      color: var(--text-main);
+    }
+    [data-theme="dark"] .subtab-badge {
+      background: rgba(255, 255, 255, 0.14);
+      color: var(--text-main);
+    }
+    .subtab-badge.alert {
+      background: var(--danger);
+      color: #fff;
+    }
+    .pill-btn.active .subtab-badge {
+      background: rgba(255, 255, 255, 0.25);
+      color: #fff;
+    }
+    /* Filter bars, progress bars & group headers */
+    .filter-bar {
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+      margin-bottom: 10px;
+      padding: 9px 10px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      background: var(--bg-soft);
+    }
+    .filter-row {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-wrap: wrap;
+    }
+    .filter-select {
+      flex: 1 1 130px;
+      min-width: 120px;
+      padding: 6px 9px;
+      font-size: 13px;
+    }
+    .filter-search {
+      flex: 1 1 180px;
+      padding: 7px 10px;
+      font-size: 14px;
+    }
+    .list-progress-wrap {
+      margin-bottom: 10px;
+    }
+    .list-progress-meta {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 700;
+      color: var(--text-muted);
+      margin-bottom: 4px;
+    }
+    .list-progress-track {
+      height: 7px;
+      border-radius: 999px;
+      background: var(--border);
+      overflow: hidden;
+    }
+    .list-progress-fill {
+      height: 100%;
+      border-radius: 999px;
+      background: var(--success);
+      transition: width 0.2s ease;
+    }
+    .list-group-head {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 8px;
+      font-size: 12px;
+      font-weight: 800;
+      color: var(--text-muted);
+      text-transform: uppercase;
+      letter-spacing: 0.02em;
+      padding: 6px 2px 4px;
+      margin: 8px 0 6px;
+      border-bottom: 1px dashed var(--border);
+    }
+    .list-group-head:first-child { margin-top: 2px; }
+    .bag-weight-chips {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 5px;
+      margin-bottom: 10px;
+    }
+    .bag-weight-chip {
+      display: inline-flex;
+      align-items: center;
+      gap: 4px;
+      padding: 3px 8px;
+      border-radius: 999px;
+      font-size: 11.5px;
+      font-weight: 700;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      color: var(--text-main);
+    }
+    .bag-weight-chip.total {
+      background: var(--primary-light);
+      border-color: rgba(2, 132, 199, 0.4);
+      color: var(--primary);
+    }
+    /* Split live summary */
+    .split-member-meta {
+      display: flex;
+      flex-direction: column;
+      min-width: 0;
+    }
+    .split-member-share {
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--primary);
+    }
+    .split-live-bar {
+      margin-top: 8px;
+      padding: 8px 10px;
+      border-radius: 9px;
+      border: 1px solid var(--border);
+      background: var(--bg-card);
+      font-size: 12.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+    }
+    .split-live-bar.ok {
+      background: var(--success-light);
+      border-color: rgba(5, 150, 105, 0.4);
+      color: var(--success);
+    }
+    .split-live-bar.warn {
+      background: var(--warn-light);
+      border-color: rgba(217, 119, 6, 0.45);
+      color: #92400e;
+    }
+    [data-theme="dark"] .split-live-bar.warn {
+      color: var(--warn);
+    }
+    .split-live-bar.err {
+      background: var(--danger-light);
+      border-color: rgba(220, 38, 38, 0.45);
+      color: var(--danger);
+    }
+    /* WhatsApp & Emergency Card */
+    .btn-wa {
+      background: rgba(37, 211, 102, 0.14);
+      color: #15803d;
+      border-color: rgba(37, 211, 102, 0.45);
+    }
+    [data-theme="dark"] .btn-wa {
+      background: rgba(37, 211, 102, 0.18);
+      color: #4ade80;
+      border-color: rgba(74, 222, 128, 0.4);
+    }
+    .emergency-card {
+      border: 1.5px solid rgba(220, 38, 38, 0.45);
+      border-left: 5px solid var(--danger);
+    }
+    .emergency-btn-grid {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 6px;
+      margin-bottom: 10px;
+    }
+    .emergency-num-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 8px 6px;
+      border-radius: 10px;
+      background: var(--danger-light);
+      border: 1px solid rgba(220, 38, 38, 0.4);
+      color: var(--danger);
+      text-decoration: none;
+      font-weight: 800;
+      text-align: center;
+      gap: 2px;
+    }
+    .emergency-num-btn span.em-num { font-size: 16px; line-height: 1.1; }
+    .emergency-num-btn span.em-lbl { font-size: 11px; font-weight: 700; opacity: 0.92; }
+    .emergency-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      flex-wrap: wrap;
+      padding: 7px 0;
+      border-top: 1px dashed var(--border);
+      font-size: 13px;
+    }
   </style>
 </head>
 <body>
@@ -1057,15 +1281,20 @@
     <section id="view-expenses" class="hidden">
       <div id="exp-rejected-notices"></div>
 
-      <div class="card">
+      <div class="card" id="exp-form-card">
         <div class="card-title">
           <span id="exp-form-title">➕ Ausgabe erfassen</span>
-          <button type="button" class="btn btn-secondary btn-xs hidden" id="exp-cancel-edit-btn" data-action="exp-cancel-edit">Abbrechen</button>
+          <div class="flex-row" style="gap:6px;">
+            <button type="button" class="btn btn-secondary btn-xs" id="exp-jump-list-btn" data-action="exp-jump-list" title="Direkt zu meinen erfassten Ausgaben springen">↓ Liste (<span id="exp-jump-count">0</span>)</button>
+            <button type="button" class="btn btn-secondary btn-xs" id="exp-toggle-form-btn" data-action="exp-toggle-form">▾ Einklappen</button>
+            <button type="button" class="btn btn-secondary btn-xs hidden" id="exp-cancel-edit-btn" data-action="exp-cancel-edit">Abbrechen</button>
+          </div>
         </div>
 
         <input type="file" id="exp-camera-input" accept="image/*" capture="environment" class="hidden">
         <input type="file" id="exp-gallery-input" accept="image/*" class="hidden">
 
+        <div id="exp-form-body">
         <form id="expense-form">
           <input type="hidden" id="exp-edit-id" value="">
 
@@ -1173,12 +1402,26 @@
           <!-- 8. Speichern -->
           <button type="submit" class="btn btn-primary btn-block mt-sm" id="exp-submit-btn">💾 Ausgabe speichern</button>
         </form>
+        </div>
       </div>
 
-      <div class="card">
+      <div class="card" id="my-expenses-card">
         <div class="card-title">
           <span>🧾 Meine Ausgaben (<span id="my-expenses-count">0</span>)</span>
           <span class="muted-sm fw-bold" id="my-expenses-sum">0,00 €</span>
+        </div>
+        <div id="my-expenses-filter-bar" class="filter-bar hidden">
+          <div class="filter-row">
+            <input type="search" id="exp-search-input" class="input-field filter-search" placeholder="🔍 Suchen (Bemerkung, Kategorie, Datum…)" autocomplete="off">
+            <select id="exp-filter-cat" class="input-field filter-select" data-change="exp-filter-cat" aria-label="Kategorie filtern"></select>
+          </div>
+          <div class="pill-row" id="exp-filter-status-pills">
+            <button type="button" class="pill-btn active" data-action="exp-filter-status" data-status="all">Alle</button>
+            <button type="button" class="pill-btn" data-action="exp-filter-status" data-status="unsent">⏳ Ungesendet</button>
+            <button type="button" class="pill-btn" data-action="exp-filter-status" data-status="sent">📤 Gesendet</button>
+            <button type="button" class="pill-btn" data-action="exp-filter-status" data-status="accepted">🔒 Übernommen</button>
+          </div>
+          <div id="my-expenses-filter-info" class="flex-between hidden" style="font-size:12px;"></div>
         </div>
         <div id="my-expenses-list"></div>
       </div>
@@ -1186,13 +1429,13 @@
 
     <!-- TAB 3: MEINE REISE & AUFGABEN -->
     <section id="view-trip" class="hidden">
-      <div class="pill-row mb-sm" id="trip-subtab-pills">
+      <div class="subtab-scroll mb-sm" id="trip-subtab-pills">
         <button type="button" class="pill-btn active" data-action="switch-trip-sub" data-sub="plan">🧭 Anreise &amp; Haus</button>
-        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="group">👥 Gruppe</button>
-        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="shopping">🛒 Einkauf</button>
-        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="packing">🎒 Packliste</button>
-        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="meals">🍳 Küche</button>
-        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="docs">📄 Unterlagen</button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="group">👥 Gruppe <span class="subtab-badge hidden" id="subtab-badge-group"></span></button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="shopping">🛒 Einkauf <span class="subtab-badge hidden" id="subtab-badge-shopping"></span></button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="packing">🎒 Packliste <span class="subtab-badge hidden" id="subtab-badge-packing"></span></button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="meals">🍳 Küche <span class="subtab-badge hidden" id="subtab-badge-meals"></span></button>
+        <button type="button" class="pill-btn" data-action="switch-trip-sub" data-sub="docs">📄 Unterlagen <span class="subtab-badge hidden" id="subtab-badge-docs"></span></button>
       </div>
 
       <div id="trip-rejected-notices"></div>
@@ -2004,6 +2247,20 @@
     showAllShopping: false,
     showAllPacking: false,
     showAllMeals: false,
+    expFormCollapsed: false,
+    expFilterQuery: '',
+    expFilterStatus: 'all',
+    expFilterCategory: '',
+    shopScope: 'mine',
+    shopHideDone: false,
+    shopWhereFilter: 'ALL',
+    shopQuery: '',
+    packScope: 'mine',
+    packHideDone: false,
+    packBagFilter: 'ALL',
+    packCatFilter: 'ALL',
+    packGroupBy: 'baggage',
+    packQuery: '',
     expCurrency: 'EUR',
     expRateOverride: '',
     fetchingRates: false,
@@ -6032,27 +6289,134 @@
     });
     renderSplitCustomInputs(st);
 
+    const isEditing = Boolean(document.getElementById('exp-edit-id')?.value);
+    if (isEditing) ui.expFormCollapsed = false;
+    const formBodyEl = document.getElementById('exp-form-body');
+    const toggleFormBtn = document.getElementById('exp-toggle-form-btn');
+    if (formBodyEl) formBodyEl.classList.toggle('hidden', Boolean(ui.expFormCollapsed));
+    if (toggleFormBtn) {
+      toggleFormBtn.classList.toggle('hidden', isEditing);
+      toggleFormBtn.textContent = ui.expFormCollapsed ? '➕ Formular öffnen' : '▾ Einklappen';
+    }
+
     const dateInp = document.getElementById('exp-date');
     if (dateInp && !dateInp.value) dateInp.value = todayISO();
 
     renderExpenseLivePreview(st);
     renderExpenseReceiptPreview();
 
-    // Meine Ausgabenliste
+    renderMyExpensesSection(st, me);
+  }
+
+  function getMyExpenseSyncStatus(e, upserts) {
+    if (isExpenseAcceptedByLeader(e.id)) return 'accepted';
+    const u = upserts[e.id];
+    if (u && (!u.submittedAt || u.updatedAt > u.submittedAt)) return 'unsent';
+    if (u && u.submittedAt) return 'sent';
+    return 'accepted';
+  }
+
+  function renderMyExpensesSection(st, me) {
     const myExps = (st.expenses || []).filter(e => e.payer === me)
       .sort((a, b) => (b.date || '').localeCompare(a.date || '') || Number(b.createdAt || 0) - Number(a.createdAt || 0));
-    const sum = myExps.reduce((s, e) => s + Number(e.amount || 0), 0);
-    document.getElementById('my-expenses-count').textContent = String(myExps.length);
-    document.getElementById('my-expenses-sum').textContent = formatCurrency(sum);
+
+    const jumpCntEl = document.getElementById('exp-jump-count');
+    if (jumpCntEl) jumpCntEl.textContent = String(myExps.length);
+    const jumpBtnEl = document.getElementById('exp-jump-list-btn');
+    if (jumpBtnEl) jumpBtnEl.classList.toggle('hidden', myExps.length === 0);
+
+    const filterBar = document.getElementById('my-expenses-filter-bar');
+    if (filterBar) filterBar.classList.toggle('hidden', myExps.length === 0);
+
+    const catSel = document.getElementById('exp-filter-cat');
+    if (catSel) {
+      const usedCats = Array.from(new Set(myExps.map(e => e.category || 'Sonstiges'))).sort((a, b) => a.localeCompare(b, 'de'));
+      if (ui.expFilterCategory && !usedCats.includes(ui.expFilterCategory)) ui.expFilterCategory = '';
+      catSel.innerHTML = `<option value="">Alle Kategorien (${usedCats.length})</option>`
+        + usedCats.map(c => `<option value="${escapeHtml(c)}" ${ui.expFilterCategory === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('');
+    }
+
+    const searchEl = document.getElementById('exp-search-input');
+    if (searchEl && searchEl.value !== ui.expFilterQuery && document.activeElement !== searchEl) {
+      searchEl.value = ui.expFilterQuery;
+    }
+
+    const upserts = appData.localDraft?.expenses?.upserts || {};
+    const statusCounts = { all: myExps.length, unsent: 0, sent: 0, accepted: 0 };
+    myExps.forEach(e => {
+      const s = getMyExpenseSyncStatus(e, upserts);
+      statusCounts[s] = (statusCounts[s] || 0) + 1;
+    });
+    document.querySelectorAll('#exp-filter-status-pills .pill-btn').forEach(b => {
+      const key = b.dataset.status || 'all';
+      b.classList.toggle('active', key === ui.expFilterStatus);
+      const baseLbl = key === 'all' ? 'Alle'
+        : (key === 'unsent' ? '⏳ Ungesendet' : (key === 'sent' ? '📤 Gesendet' : '🔒 Übernommen'));
+      b.textContent = statusCounts[key] > 0 || key === 'all' ? `${baseLbl} (${statusCounts[key] || 0})` : baseLbl;
+    });
+
+    renderMyExpensesListOnly(st, me, myExps);
+  }
+
+  function renderMyExpensesListOnly(st, me, precomputedMyExps = null) {
+    const myExps = precomputedMyExps || (st.expenses || []).filter(e => e.payer === me)
+      .sort((a, b) => (b.date || '').localeCompare(a.date || '') || Number(b.createdAt || 0) - Number(a.createdAt || 0));
+    const upserts = appData.localDraft?.expenses?.upserts || {};
+    const q = String(ui.expFilterQuery || '').trim().toLowerCase();
+    const statusFilter = ui.expFilterStatus || 'all';
+    const catFilter = ui.expFilterCategory || '';
+    const hasFilter = Boolean(q || statusFilter !== 'all' || catFilter);
+
+    const filtered = myExps.filter(e => {
+      if (statusFilter !== 'all' && getMyExpenseSyncStatus(e, upserts) !== statusFilter) return false;
+      if (catFilter && (e.category || 'Sonstiges') !== catFilter) return false;
+      if (q) {
+        const info = getExpenseSplitInfo(e, st);
+        const hay = [
+          e.note || '',
+          e.category || '',
+          formatDateDE(e.date),
+          e.date || '',
+          e.originalCurrency || '',
+          String(e.amount || ''),
+          info.subgroupName || '',
+          ...(info.beneficiaries || [])
+        ].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const totalSum = myExps.reduce((s, e) => s + Number(e.amount || 0), 0);
+    const filteredSum = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+    document.getElementById('my-expenses-count').textContent = hasFilter ? `${filtered.length}/${myExps.length}` : String(myExps.length);
+    document.getElementById('my-expenses-sum').textContent = formatCurrency(hasFilter ? filteredSum : totalSum);
+
+    const filterInfoEl = document.getElementById('my-expenses-filter-info');
+    if (filterInfoEl) {
+      if (hasFilter) {
+        filterInfoEl.classList.remove('hidden');
+        filterInfoEl.innerHTML = `
+          <span class="muted-xs">Gefiltert: <strong>${filtered.length}</strong> von ${myExps.length} · Summe: <strong>${formatCurrency(filteredSum)}</strong></span>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="exp-reset-filters">✕ Filter zurücksetzen</button>
+        `;
+      } else {
+        filterInfoEl.classList.add('hidden');
+        filterInfoEl.innerHTML = '';
+      }
+    }
 
     const listEl = document.getElementById('my-expenses-list');
     if (myExps.length === 0) {
       listEl.innerHTML = '<div class="muted-sm">Du hast bisher noch keine eigenen Ausgaben erfasst.</div>';
       return;
     }
+    if (filtered.length === 0) {
+      listEl.innerHTML = '<div class="muted-sm">Keine Ausgaben passen zum aktuellen Filter.</div>';
+      return;
+    }
 
-    const upserts = appData.localDraft?.expenses?.upserts || {};
-    listEl.innerHTML = myExps.map(e => {
+    listEl.innerHTML = filtered.map(e => {
       const info = getExpenseSplitInfo(e, st);
       const isAccepted = isExpenseAcceptedByLeader(e.id);
       const u = upserts[e.id];
@@ -6074,6 +6438,7 @@
       if (e.receiptId) {
         actionBtns.push(`<button type="button" class="btn btn-secondary btn-xs" data-action="view-receipt" data-id="${escapeHtml(e.receiptId)}">📸 Beleg</button>`);
       }
+      actionBtns.push(`<button type="button" class="btn btn-secondary btn-xs" data-action="exp-duplicate" data-id="${escapeHtml(e.id)}" title="Mit heutigem Datum als neue Ausgabe duplizieren">📋 Kopie</button>`);
       if (!isAccepted) {
         actionBtns.push(`<button type="button" class="btn btn-secondary btn-xs" data-action="exp-edit" data-id="${escapeHtml(e.id)}">✏️ Bearbeiten</button>`);
         actionBtns.push(`<button type="button" class="btn btn-secondary btn-xs" style="color:var(--danger);" data-action="exp-delete" data-id="${escapeHtml(e.id)}">🗑️</button>`);
@@ -6102,6 +6467,16 @@
     return [...ui.expBeneficiaries];
   }
 
+  function getCurrentExpenseEurAmount(st) {
+    const raw = parseGermanAmount(document.getElementById('exp-amount')?.value || '');
+    if (Number.isNaN(raw)) return NaN;
+    const cur = ui.expCurrency || 'EUR';
+    const rate = getEffectiveExpenseRate(cur, st);
+    const roundedRate = Math.round(rate * 10000) / 10000;
+    const eur = (cur !== 'EUR' && roundedRate > 0) ? (raw / roundedRate) : raw;
+    return Math.round(eur * 100) / 100;
+  }
+
   function renderSplitCustomInputs(st) {
     const box = document.getElementById('exp-split-custom-box');
     if (ui.expMode === 'PERSONAL' || ui.expSplitType === 'EQUAL') {
@@ -6121,18 +6496,155 @@
       const val = ui.expSplitValues[m] !== undefined ? ui.expSplitValues[m] : def;
       return `
         <div class="split-input-row">
-          <span>${escapeHtml(m)}</span>
+          <div class="split-member-meta">
+            <span>${escapeHtml(m)}</span>
+            ${isW ? `<span class="split-member-share" data-split-share="${escapeHtml(m)}"></span>` : ''}
+          </div>
           <input type="text" inputmode="decimal" data-split-member="${escapeHtml(m)}" value="${escapeHtml(String(val))}" placeholder="${isW ? '1' : '0,00'}">
         </div>
       `;
     }).join('');
-    box.innerHTML = `<div class="split-inputs-grid">${rows}</div>`;
+    box.innerHTML = `<div class="split-inputs-grid">${rows}</div><div id="exp-split-live-summary"></div>`;
+    updateSplitLiveSummary(st);
+  }
+
+  function updateSplitLiveSummary(st) {
+    const sumEl = document.getElementById('exp-split-live-summary');
+    if (!sumEl) return;
+    if (ui.expMode === 'PERSONAL' || ui.expSplitType === 'EQUAL') {
+      sumEl.innerHTML = '';
+      return;
+    }
+    const members = getCurrentExpBeneficiaries(st);
+    if (members.length === 0) {
+      sumEl.innerHTML = '';
+      return;
+    }
+    const eur = getCurrentExpenseEurAmount(st);
+    const hasAmt = Number.isFinite(eur) && Math.abs(eur) >= 0.01;
+    const inputs = Array.from(document.querySelectorAll('#exp-split-custom-box input[data-split-member]'));
+
+    if (ui.expSplitType === 'EXACT') {
+      let allocated = 0;
+      inputs.forEach(inp => {
+        const v = parseGermanAmount(inp.value);
+        if (!Number.isNaN(v)) allocated += Math.round(v * 100) / 100;
+      });
+      allocated = Math.round(allocated * 100) / 100;
+
+      if (!hasAmt) {
+        sumEl.innerHTML = `<div class="split-live-bar"><span>💶 Verteilt: ${formatCurrency(allocated)} · Betrag oben eingeben für Live-Abgleich</span></div>`;
+        return;
+      }
+      const diff = Math.round((eur - allocated) * 100) / 100;
+      if (Math.abs(diff) <= 0.02) {
+        sumEl.innerHTML = `<div class="split-live-bar ok"><span>✅ Perfekt aufgeteilt: ${formatCurrency(allocated)} / ${formatCurrency(eur)}</span></div>`;
+      } else {
+        const isOver = (eur >= 0 && diff < 0) || (eur < 0 && diff > 0);
+        const cls = isOver ? 'err' : 'warn';
+        const diffTxt = isOver
+          ? `Zuviel verteilt: ${formatCurrency(Math.abs(diff))}`
+          : `Noch offen: ${formatCurrency(diff)}`;
+        sumEl.innerHTML = `
+          <div class="split-live-bar ${cls}">
+            <span>Verteilt: ${formatCurrency(allocated)} / ${formatCurrency(eur)} · <strong>${diffTxt}</strong></span>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="exp-split-fill-rest">⚖️ Rest verteilen</button>
+          </div>
+        `;
+      }
+      return;
+    }
+
+    if (ui.expSplitType === 'WEIGHTS') {
+      let totalW = 0;
+      const weights = {};
+      inputs.forEach(inp => {
+        const m = inp.dataset.splitMember;
+        const v = parseGermanAmount(inp.value);
+        const w = (!Number.isNaN(v) && v > 0) ? v : 0;
+        weights[m] = w;
+        totalW += w;
+      });
+      document.querySelectorAll('#exp-split-custom-box [data-split-share]').forEach(el => {
+        const m = el.dataset.splitShare;
+        if (hasAmt && totalW > 1e-6) {
+          const share = eur * ((weights[m] || 0) / totalW);
+          el.textContent = `→ ${formatCurrency(share)}`;
+        } else {
+          el.textContent = '';
+        }
+      });
+      if (totalW <= 1e-6) {
+        sumEl.innerHTML = `<div class="split-live-bar warn"><span>⚠️ Bitte mindestens ein Gewicht &gt; 0 angeben.</span></div>`;
+      } else {
+        const unitTxt = hasAmt ? ` · 1 Einheit = ${formatCurrency(eur / totalW)}` : '';
+        sumEl.innerHTML = `<div class="split-live-bar ok"><span>📊 Gesamtgewicht: ${totalW.toLocaleString('de-DE', { maximumFractionDigits: 2 })}${unitTxt}</span></div>`;
+      }
+    }
+  }
+
+  function fillExactSplitRest() {
+    const st = getEffectiveState();
+    if (!st || ui.expSplitType !== 'EXACT') return;
+    const eur = getCurrentExpenseEurAmount(st);
+    if (!Number.isFinite(eur) || Math.abs(eur) < 0.01) {
+      showToast('Bitte zuerst oben den Gesamtbetrag eingeben.');
+      return;
+    }
+    const inputs = Array.from(document.querySelectorAll('#exp-split-custom-box input[data-split-member]'));
+    if (inputs.length === 0) return;
+
+    const emptyInputs = [];
+    let filledSum = 0;
+    inputs.forEach(inp => {
+      const raw = String(inp.value || '').trim();
+      const v = parseGermanAmount(raw);
+      if (!raw || Number.isNaN(v) || Math.abs(v) < 0.005) {
+        emptyInputs.push(inp);
+      } else {
+        filledSum += Math.round(v * 100) / 100;
+      }
+    });
+    filledSum = Math.round(filledSum * 100) / 100;
+    const rest = Math.round((eur - filledSum) * 100) / 100;
+
+    let targets = emptyInputs;
+    let toDistribute = rest;
+    // Wenn alle Felder schon belegt sind oder der Rest das falsche Vorzeichen hat: komplett gleichmäßig neu verteilen
+    if (targets.length === 0 || (eur > 0 && rest <= 0) || (eur < 0 && rest >= 0)) {
+      targets = inputs;
+      toDistribute = eur;
+    }
+
+    const totalCents = Math.round(toDistribute * 100);
+    const n = targets.length;
+    const baseCents = Math.trunc(totalCents / n);
+    let rem = totalCents - baseCents * n;
+    const step = rem >= 0 ? 1 : -1;
+
+    targets.forEach(inp => {
+      let c = baseCents;
+      if (rem !== 0) {
+        c += step;
+        rem -= step;
+      }
+      const valStr = (c / 100).toFixed(2).replace('.', ',');
+      inp.value = valStr;
+      ui.expSplitValues[inp.dataset.splitMember] = valStr;
+    });
+
+    updateSplitLiveSummary(st);
+    showToast('⚖️ Betrag aufgeteilt ✓');
   }
 
   function renderExpenseLivePreview(st) {
     const el = document.getElementById('exp-live-preview');
     const raw = parseGermanAmount(document.getElementById('exp-amount')?.value || '');
-    if (Number.isNaN(raw)) { el.textContent = ''; return; }
+    if (Number.isNaN(raw)) {
+      el.textContent = '';
+      updateSplitLiveSummary(st);
+      return;
+    }
     const cur = ui.expCurrency || 'EUR';
     const rate = getEffectiveExpenseRate(cur, st);
     const eur = (cur !== 'EUR' && rate > 0) ? (raw / rate) : raw;
@@ -6141,8 +6653,13 @@
     if (cur !== 'EUR' && rate > 0) parts.push(`≈ ${formatCurrency(eur)}`);
     if (ui.expMode !== 'PERSONAL' && ui.expSplitType === 'EQUAL' && bens.length > 0) {
       parts.push(`${formatCurrency(eur / bens.length)} pro Person (${bens.length})`);
+    } else if (ui.expMode !== 'PERSONAL' && ui.expSplitType === 'WEIGHTS' && bens.length > 0) {
+      parts.push(`nach Gewichten (${bens.length} Pers.)`);
+    } else if (ui.expMode !== 'PERSONAL' && ui.expSplitType === 'EXACT' && bens.length > 0) {
+      parts.push(`exakte €-Beträge (${bens.length} Pers.)`);
     }
     el.textContent = parts.join(' · ');
+    updateSplitLiveSummary(st);
   }
 
   function renderExpenseReceiptPreview() {
@@ -6378,6 +6895,87 @@
     window.scrollTo({ top: 0, behavior: 'smooth' });
   }
 
+  function duplicateExpense(id) {
+    const st = getEffectiveState();
+    const me = appData.identity;
+    const e = (st?.expenses || []).find(x => x.id === id && x.payer === me);
+    if (!e) return;
+    const info = getExpenseSplitInfo(e, st);
+    ui.expFormCollapsed = false;
+    document.getElementById('exp-edit-id').value = '';
+    document.getElementById('exp-form-title').textContent = me ? `➕ Ausgabe erfassen für ${me}` : '➕ Ausgabe erfassen';
+    document.getElementById('exp-submit-btn').textContent = '💾 Ausgabe speichern';
+    document.getElementById('exp-cancel-edit-btn').classList.add('hidden');
+
+    const activeRate = e.originalCurrency ? getDefaultForeignRate(e.originalCurrency, st) : 0;
+    const hasForeign = Boolean(e.originalCurrency && activeRate > 0 && Number.isFinite(Number(e.originalAmount)));
+    ui.expCurrency = hasForeign ? e.originalCurrency : 'EUR';
+    ui.expRateOverride = hasForeign ? String(activeRate || e.exchangeRate || 1).replace('.', ',') : '';
+    ui.expMode = info.mode;
+    ui.expSubgroupId = info.subgroupId || '';
+    ui.expBeneficiaries = [...info.beneficiaries];
+    ui.expSplitType = e.splitType || 'EQUAL';
+    ui.expSplitValues = e.splitValues ? clone(e.splitValues) : {};
+    ui.expCategory = e.category || NORWAY_CATEGORIES[0].id;
+    ui.expReceiptId = '';
+    ui.expReceiptName = '';
+    ui.expReceiptDataUrl = '';
+    ui.expReceiptOcrText = '';
+    ui.expReceiptParsed = null;
+
+    renderAll();
+    document.getElementById('exp-direct-claim').checked = Boolean(info.directClaim);
+    document.getElementById('exp-amount').value = String(hasForeign ? e.originalAmount : e.amount).replace('.', ',');
+    document.getElementById('exp-date').value = todayISO();
+    document.getElementById('exp-note').value = e.note || '';
+    renderExpenseLivePreview(st);
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    setTimeout(() => {
+      const amtEl = document.getElementById('exp-amount');
+      if (amtEl) {
+        try { amtEl.focus(); amtEl.select(); } catch (_) {}
+      }
+    }, 100);
+    showToast('📋 Vorlage übernommen (Datum: heute) – einfach prüfen & speichern ✓');
+  }
+
+  function createExpenseFromShoppingItem(itemId) {
+    const st = getEffectiveState();
+    const me = appData.identity;
+    if (!st || !me) return;
+    const item = (st.shoppingList || []).find(x => x.id === itemId);
+    if (!item) return;
+
+    ui.expFormCollapsed = false;
+    resetExpenseForm();
+    const noteParts = [item.item];
+    if (item.quantity) noteParts[0] += ` (${item.quantity})`;
+    if (item.note) noteParts.push(item.note);
+    const noteText = noteParts.join(' · ');
+
+    const detectedCat = detectCategoryForMerchant('', noteText, NORWAY_CATEGORIES, noteText);
+    ui.expCategory = (detectedCat && NORWAY_CATEGORIES.some(c => c.id === detectedCat))
+      ? detectedCat
+      : NORWAY_CATEGORIES[0].id;
+    ui.expMode = 'ALL';
+
+    switchTab('expenses');
+    renderExpensesTab(getEffectiveState(), me);
+    const noteEl = document.getElementById('exp-note');
+    if (noteEl) noteEl.value = noteText;
+    const dateEl = document.getElementById('exp-date');
+    if (dateEl) dateEl.value = todayISO();
+    renderExpenseLivePreview(getEffectiveState());
+
+    setTimeout(() => {
+      const amtEl = document.getElementById('exp-amount');
+      if (amtEl) {
+        try { amtEl.focus(); } catch (_) {}
+      }
+    }, 80);
+    showToast(`💶 „${item.item}“ übernommen – nur noch Betrag eingeben ✓`);
+  }
+
   function confirmDeleteExpense(id) {
     if (isExpenseAcceptedByLeader(id)) {
       showToast('🔒 Vom Reiseleiter übernommene Buchungen können nicht mehr gelöscht werden.');
@@ -6401,7 +6999,304 @@
   }
 
   // --- TAB 3: MEINE REISE & AUFGABEN ---
+  function buildTelHref(rawPhone) {
+    const cleaned = String(rawPhone || '').trim().replace(/(?!^\+)[^\d]/g, '');
+    return /\d/.test(cleaned) ? `tel:${cleaned}` : '';
+  }
+
+  function buildWhatsAppHref(rawPhone) {
+    let cleaned = String(rawPhone || '').trim().replace(/(?!^\+)[^\d]/g, '');
+    if (!cleaned) return '';
+    if (cleaned.startsWith('+')) {
+      cleaned = cleaned.slice(1);
+    } else if (cleaned.startsWith('00')) {
+      cleaned = cleaned.slice(2);
+    } else if (cleaned.startsWith('0')) {
+      cleaned = '49' + cleaned.slice(1);
+    }
+    const digits = cleaned.replace(/\D/g, '');
+    return digits.length >= 7 ? `https://wa.me/${digits}` : '';
+  }
+
+  function extractPhoneFromText(rawText) {
+    const m = String(rawText || '').match(/(\+?\d[\d\s/\-()]{5,}\d)/);
+    return m ? m[1].trim() : '';
+  }
+
+  function renderTripShoppingBody(st, me) {
+    const bodyEl = document.getElementById('trip-shop-body');
+    if (!bodyEl || !st || !me) return;
+    ensureListDraftBuckets(appData.localDraft);
+
+    const allShop = st.shoppingList || [];
+    const myShop = allShop.filter(i => i.assignee === me || i.assignee === '__ALL__' || i.createdBy === me);
+    const unassignedShop = allShop.filter(i => !i.assignee && !i.done);
+    const scopeItems = ui.shopScope === 'all'
+      ? allShop
+      : (ui.shopScope === 'unassigned' ? unassignedShop : myShop);
+
+    const whereLabelMap = Object.fromEntries(SHOPPING_WHERE_OPTIONS.map(o => [o.id, o.short || o.label]));
+    const whereFullMap = Object.fromEntries(SHOPPING_WHERE_OPTIONS.map(o => [o.id, o.label]));
+    const q = String(ui.shopQuery || '').trim().toLowerCase();
+    const resetBtn = document.getElementById('shop-reset-filters-btn');
+    if (resetBtn) resetBtn.classList.toggle('hidden', !(ui.shopQuery || ui.shopWhereFilter !== 'ALL' || ui.shopHideDone));
+
+    const filtered = scopeItems.filter(item => {
+      if (ui.shopHideDone && item.done) return false;
+      if (ui.shopWhereFilter !== 'ALL') {
+        const w = item.purchaseWhere || '';
+        if (w !== ui.shopWhereFilter) return false;
+      }
+      if (q) {
+        const hay = [item.item, item.quantity, item.note, item.assignee === '__ALL__' ? 'alle' : item.assignee, whereFullMap[item.purchaseWhere || ''] || ''].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sortShop = (list) => [...list].sort((a, b) => {
+      const da = a.done ? 1 : 0;
+      const db = b.done ? 1 : 0;
+      if (da !== db) return da - db;
+      return String(a.item || '').localeCompare(String(b.item || ''), 'de');
+    });
+
+    const renderShopRow = (item) => {
+      const canCheck = item.assignee === me || item.assignee === '__ALL__';
+      const canEdit = canEditListItem(item, me);
+      const isClaimedLocally = Boolean(appData.localDraft.shopping.claims?.[item.id]);
+      const isNewDraft = Boolean(appData.localDraft.shopping.upserts?.[item.id]) && !(appData.cloudState?.shoppingList || []).some(x => x.id === item.id);
+      const isEditedDraft = Boolean(appData.localDraft.shopping.upserts?.[item.id]) && !isNewDraft;
+      const who = item.assignee === '__ALL__' ? '👥 Alle' : (item.assignee || '🔓 Offen');
+      const whereTag = item.purchaseWhere && whereLabelMap[item.purchaseWhere] ? ` · ${whereLabelMap[item.purchaseWhere]}` : '';
+      const draftTag = isNewDraft
+        ? `<span class="list-mini-badge draft">📤 Neu</span>`
+        : (isEditedDraft ? `<span class="list-mini-badge draft">📤 Geändert</span>` : (isClaimedLocally ? `<span class="list-mini-badge info">✋ Vorgemerkt</span>` : ''));
+      return `
+        <div class="check-row ${item.done ? 'done' : ''}">
+          <label class="check-row-main">
+            <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-shop-done" data-id="${escapeHtml(item.id)}">
+            <div style="flex:1; min-width:0;">
+              <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${draftTag}</div>
+              <div class="muted-xs">${escapeHtml(who)}${escapeHtml(whereTag)}${item.note ? ' · ' + escapeHtml(item.note) : ''}${item.updatedBy ? ' · ✏️ ' + escapeHtml(item.updatedBy) : ''}</div>
+            </div>
+          </label>
+          <div class="check-row-actions">
+            ${!item.assignee ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-claim" data-id="${escapeHtml(item.id)}" title="Diesen Einkauf übernehmen">✋ Übernehme ich</button>` : ''}
+            ${isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-unclaim" data-id="${escapeHtml(item.id)}" title="Übernahme zurücknehmen">↩️</button>` : ''}
+            ${(canCheck || item.done) ? `<button type="button" class="btn ${item.done && canCheck ? 'btn-primary' : 'btn-secondary'} btn-xs" data-action="shop-to-expense" data-id="${escapeHtml(item.id)}" title="Diesen Einkauf als Ausgabe erfassen">${item.done && canCheck ? '💶 Ausgabe' : '💶'}</button>` : ''}
+            ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-edit" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>` : ''}
+            ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-delete" data-id="${escapeHtml(item.id)}" title="Löschen">🗑️</button>` : ''}
+          </div>
+        </div>
+      `;
+    };
+
+    if (scopeItems.length === 0) {
+      bodyEl.innerHTML = ui.shopScope === 'unassigned'
+        ? '<div class="muted-sm">✅ Aktuell sind keine Einkaufspunkte ohne Zuständigkeit offen.</div>'
+        : '<div class="muted-sm">Keine Einkäufe zugeordnet. Tippe auf <strong>➕ Hinzufügen</strong> oder schalte auf <strong>📋 Alle</strong>.</div>';
+      return;
+    }
+    if (filtered.length === 0) {
+      bodyEl.innerHTML = '<div class="muted-sm">Keine Einkaufspunkte passen zum aktuellen Filter.</div>';
+      return;
+    }
+
+    const distinctWhere = new Set(filtered.map(i => i.purchaseWhere || ''));
+    if (ui.shopWhereFilter === 'ALL' && distinctWhere.size > 1) {
+      const orderedKeys = [...SHOPPING_WHERE_OPTIONS.map(o => o.id).filter(id => id !== ''), ''];
+      const extraKeys = Array.from(distinctWhere).filter(k => !orderedKeys.includes(k));
+      const allKeys = [...orderedKeys, ...extraKeys];
+      bodyEl.innerHTML = allKeys.map(k => {
+        const grp = sortShop(filtered.filter(i => (i.purchaseWhere || '') === k));
+        if (grp.length === 0) return '';
+        const openCnt = grp.filter(i => !i.done).length;
+        const lbl = k ? (whereFullMap[k] || k) : '📦 Ohne Ortsangabe';
+        return `
+          <div class="list-group-head">
+            <span>${escapeHtml(lbl)}</span>
+            <span>${openCnt} offen / ${grp.length}</span>
+          </div>
+          ${grp.map(renderShopRow).join('')}
+        `;
+      }).join('');
+    } else {
+      bodyEl.innerHTML = sortShop(filtered).map(renderShopRow).join('');
+    }
+  }
+
+  function renderTripPackingBody(st, me) {
+    const bodyEl = document.getElementById('trip-pack-body');
+    if (!bodyEl || !st || !me) return;
+    ensureListDraftBuckets(appData.localDraft);
+
+    const allPack = st.packingList || [];
+    const myPack = allPack.filter(i => i.assignee === me || i.assignee === '__ALL__' || i.createdBy === me);
+    const unassignedPack = allPack.filter(i => !i.assignee && !isPackingItemDoneForParticipant(i, me));
+    const scopeItems = ui.packScope === 'all'
+      ? allPack
+      : (ui.packScope === 'unassigned' ? unassignedPack : myPack);
+
+    const bagLabelMap = Object.fromEntries(BAGGAGE_OPTIONS.map(o => [o.id, o.short || o.label]));
+    const bagFullMap = Object.fromEntries(BAGGAGE_OPTIONS.map(o => [o.id, o.label]));
+    const activePartCount = (st.participants || []).length;
+    const q = String(ui.packQuery || '').trim().toLowerCase();
+    const resetBtn = document.getElementById('pack-reset-filters-btn');
+    if (resetBtn) resetBtn.classList.toggle('hidden', !(ui.packQuery || ui.packBagFilter !== 'ALL' || ui.packCatFilter !== 'ALL' || ui.packHideDone));
+
+    const filtered = scopeItems.filter(item => {
+      const isDoneForMe = isPackingItemDoneForParticipant(item, me);
+      if (ui.packHideDone && isDoneForMe) return false;
+      if (ui.packBagFilter !== 'ALL' && (item.baggage || '') !== ui.packBagFilter) return false;
+      if (ui.packCatFilter !== 'ALL' && (item.category || '') !== ui.packCatFilter) return false;
+      if (q) {
+        const hay = [item.item, item.quantity, item.note, item.category, bagFullMap[item.baggage || ''] || '', item.assignee === '__ALL__' ? 'alle jeder' : item.assignee].join(' ').toLowerCase();
+        if (!hay.includes(q)) return false;
+      }
+      return true;
+    });
+
+    const sortPack = (list) => [...list].sort((a, b) => {
+      const da = isPackingItemDoneForParticipant(a, me) ? 1 : 0;
+      const db = isPackingItemDoneForParticipant(b, me) ? 1 : 0;
+      if (da !== db) return da - db;
+      return String(a.item || '').localeCompare(String(b.item || ''), 'de');
+    });
+
+    const renderPackRow = (item) => {
+      const isOnsite = item.status === 'onsite';
+      const isDoneForMe = isPackingItemDoneForParticipant(item, me);
+      const canCheck = !isOnsite && (item.assignee === me || item.assignee === '__ALL__');
+      const canEdit = canEditListItem(item, me);
+      const isClaimedLocally = Boolean(appData.localDraft.packing.claims?.[item.id]);
+      const isNewDraft = Boolean(appData.localDraft.packing.upserts?.[item.id]) && !(appData.cloudState?.packingList || []).some(x => x.id === item.id);
+      const isEditedDraft = Boolean(appData.localDraft.packing.upserts?.[item.id]) && !isNewDraft;
+      const who = item.assignee === '__ALL__' ? '👥 Jeder selbst' : (item.assignee || '🔓 Offen');
+      const bagTag = item.baggage && bagLabelMap[item.baggage] ? ` · ${bagLabelMap[item.baggage]}` : '';
+      const draftTag = isNewDraft
+        ? `<span class="list-mini-badge draft">📤 Neu</span>`
+        : (isEditedDraft ? `<span class="list-mini-badge draft">📤 Geändert</span>` : (isClaimedLocally ? `<span class="list-mini-badge info">✋ Vorgemerkt</span>` : ''));
+      const onsiteTag = isOnsite ? `<span class="list-mini-badge ok">🏕️ Vor Ort</span>` : '';
+      let allDoneTag = '';
+      if (item.assignee === '__ALL__' && !isOnsite && item.doneBy && typeof item.doneBy === 'object') {
+        const packedCount = Object.values(item.doneBy).filter(Boolean).length;
+        if (packedCount > 0) {
+          allDoneTag = `<span class="list-mini-badge ok">✅ ${packedCount}${activePartCount ? '/' + activePartCount : ''}</span>`;
+        }
+      }
+      return `
+        <div class="check-row ${isDoneForMe ? 'done' : ''}">
+          <label class="check-row-main">
+            <input type="checkbox" ${isDoneForMe ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-pack-done" data-id="${escapeHtml(item.id)}">
+            <div style="flex:1; min-width:0;">
+              <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${onsiteTag} ${allDoneTag} ${draftTag}</div>
+              <div class="muted-xs">${escapeHtml(who)}${escapeHtml(bagTag)}${item.weightKg ? ` · ⚖️ ${Number(item.weightKg).toFixed(1).replace('.', ',')} kg` : ''}${item.category ? ' · ' + escapeHtml(item.category) : ''}${item.note ? ' · ' + escapeHtml(item.note) : ''}${item.updatedBy ? ' · ✏️ ' + escapeHtml(item.updatedBy) : ''}</div>
+            </div>
+          </label>
+          <div class="check-row-actions">
+            ${!item.assignee && !isOnsite ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-claim" data-id="${escapeHtml(item.id)}" title="Diesen Packpunkt übernehmen">✋ Übernehme ich</button>` : ''}
+            ${isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-unclaim" data-id="${escapeHtml(item.id)}" title="Übernahme zurücknehmen">↩️</button>` : ''}
+            ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-edit" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>` : ''}
+            ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-delete" data-id="${escapeHtml(item.id)}" title="Löschen">🗑️</button>` : ''}
+          </div>
+        </div>
+      `;
+    };
+
+    if (scopeItems.length === 0) {
+      bodyEl.innerHTML = ui.packScope === 'unassigned'
+        ? '<div class="muted-sm">✅ Aktuell sind keine Packpunkte ohne Zuständigkeit offen.</div>'
+        : '<div class="muted-sm">Keine Packpunkte zugeordnet. Tippe auf <strong>➕ Hinzufügen</strong> oder schalte auf <strong>📋 Alle</strong>.</div>';
+      return;
+    }
+    if (filtered.length === 0) {
+      bodyEl.innerHTML = '<div class="muted-sm">Keine Packpunkte passen zum aktuellen Filter.</div>';
+      return;
+    }
+
+    const groupBy = ui.packGroupBy || 'baggage';
+    if (groupBy === 'baggage') {
+      const distinctBags = new Set(filtered.map(i => i.baggage || ''));
+      if (distinctBags.size > 1) {
+        const orderedKeys = [...BAGGAGE_OPTIONS.map(o => o.id).filter(id => id !== ''), ''];
+        const extraKeys = Array.from(distinctBags).filter(k => !orderedKeys.includes(k));
+        bodyEl.innerHTML = [...orderedKeys, ...extraKeys].map(k => {
+          const grp = sortPack(filtered.filter(i => (i.baggage || '') === k));
+          if (grp.length === 0) return '';
+          const openCnt = grp.filter(i => !isPackingItemDoneForParticipant(i, me)).length;
+          const grpWeight = grp.filter(i => i.status !== 'onsite').reduce((s, i) => s + Number(i.weightKg || 0), 0);
+          const lbl = k ? (bagFullMap[k] || k) : '📦 Ohne Gepäckstück';
+          const wtTxt = grpWeight > 0 ? ` · ${grpWeight.toFixed(1).replace('.', ',')} kg` : '';
+          return `
+            <div class="list-group-head">
+              <span>${escapeHtml(lbl)}</span>
+              <span>${openCnt} offen / ${grp.length}${wtTxt}</span>
+            </div>
+            ${grp.map(renderPackRow).join('')}
+          `;
+        }).join('');
+        return;
+      }
+    } else if (groupBy === 'category') {
+      const distinctCats = new Set(filtered.map(i => i.category || ''));
+      if (distinctCats.size > 1) {
+        const orderedKeys = [...PACKING_CATEGORIES.filter(c => distinctCats.has(c))];
+        const extraKeys = Array.from(distinctCats).filter(k => k && !orderedKeys.includes(k)).sort((a, b) => a.localeCompare(b, 'de'));
+        if (distinctCats.has('')) extraKeys.push('');
+        bodyEl.innerHTML = [...orderedKeys, ...extraKeys].map(k => {
+          const grp = sortPack(filtered.filter(i => (i.category || '') === k));
+          if (grp.length === 0) return '';
+          const openCnt = grp.filter(i => !isPackingItemDoneForParticipant(i, me)).length;
+          const lbl = k || '📦 Ohne Kategorie';
+          return `
+            <div class="list-group-head">
+              <span>${escapeHtml(lbl)}</span>
+              <span>${openCnt} offen / ${grp.length}</span>
+            </div>
+            ${grp.map(renderPackRow).join('')}
+          `;
+        }).join('');
+        return;
+      }
+    }
+
+    bodyEl.innerHTML = sortPack(filtered).map(renderPackRow).join('');
+  }
+
+  function updateTripSubtabBadges(st, me) {
+    const setBadge = (id, count, isAlert = false) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      if (count > 0) {
+        el.textContent = String(count);
+        el.classList.remove('hidden');
+        el.classList.toggle('alert', Boolean(isAlert));
+      } else {
+        el.textContent = '';
+        el.classList.add('hidden');
+        el.classList.remove('alert');
+      }
+    };
+    if (!st || !me) {
+      ['subtab-badge-group', 'subtab-badge-shopping', 'subtab-badge-packing', 'subtab-badge-meals', 'subtab-badge-docs'].forEach(id => setBadge(id, 0, false));
+      return;
+    }
+    const openShop = (st.shoppingList || []).filter(i => !i.done && (i.assignee === me || i.assignee === '__ALL__')).length;
+    const openPack = (st.packingList || []).filter(i => !isPackingItemDoneForParticipant(i, me) && (i.assignee === me || i.assignee === '__ALL__')).length;
+    const myMeals = (st.mealPlan || []).filter(m => (!m.skipBreakfast && (m.breakfastCooks || []).includes(me)) || (!m.skipDinner && (m.dinnerCooks || []).includes(me))).length;
+    const docsCnt = (st.travelPlan?.documents || []).length;
+    const partCnt = (st.participants || []).length;
+
+    setBadge('subtab-badge-group', partCnt, false);
+    setBadge('subtab-badge-shopping', openShop, true);
+    setBadge('subtab-badge-packing', openPack, true);
+    setBadge('subtab-badge-meals', myMeals, false);
+    setBadge('subtab-badge-docs', docsCnt, false);
+  }
+
   function renderTripTab(st, me) {
+    updateTripSubtabBadges(st, me);
     document.querySelectorAll('#trip-subtab-pills .pill-btn').forEach(b => {
       b.classList.toggle('active', b.dataset.sub === ui.tripSubTab);
     });
@@ -6595,123 +7490,171 @@
     const allShop = st.shoppingList || [];
     const myShop = allShop.filter(i => i.assignee === me || i.assignee === '__ALL__' || i.createdBy === me);
     const openUnassignedShopCount = allShop.filter(i => !i.assignee && !i.done).length;
-    const visibleShop = ui.showAllShopping ? allShop : myShop;
-    const whereLabelMap = Object.fromEntries(SHOPPING_WHERE_OPTIONS.map(o => [o.id, o.short || o.label]));
+    const myShopOpenCount = myShop.filter(i => !i.done).length;
+    const allShopOpenCount = allShop.filter(i => !i.done).length;
+    const shopScopeItems = ui.shopScope === 'all'
+      ? allShop
+      : (ui.shopScope === 'unassigned' ? allShop.filter(i => !i.assignee && !i.done) : myShop);
+    const shopDoneCount = shopScopeItems.filter(i => i.done).length;
+    const shopTotalCount = shopScopeItems.length;
+    const shopPct = shopTotalCount > 0 ? Math.round((shopDoneCount / shopTotalCount) * 100) : 0;
+    const shopTitleLbl = ui.shopScope === 'all'
+      ? 'Gesamte Einkaufsliste'
+      : (ui.shopScope === 'unassigned' ? 'Offene Einkäufe ohne Zuständigkeit' : 'Meine Einkaufsliste');
+
     document.getElementById('trip-sub-shopping').innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>🛒 ${ui.showAllShopping ? 'Gesamte Einkaufsliste' : 'Meine Einkaufsliste'} (${visibleShop.filter(i => !i.done).length} offen)</span>
-          <div class="flex-row" style="gap:6px;">
-            <button type="button" class="btn btn-primary btn-xs" data-action="shop-open-add">➕ Hinzufügen</button>
-            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-shopping">${ui.showAllShopping ? 'Nur meine' : 'Alle anzeigen'}</button>
-          </div>
+          <span>🛒 ${shopTitleLbl} (${shopScopeItems.filter(i => !i.done).length} offen)</span>
+          <button type="button" class="btn btn-primary btn-xs" data-action="shop-open-add">➕ Hinzufügen</button>
         </div>
-        <p class="muted-xs" style="margin-top:0;">
-          Eigene Punkte kannst du abhaken, anlegen oder bearbeiten – offene Punkte per <strong>✋ Übernehme ich</strong> beanspruchen. Über <strong>📤 Änderungen senden</strong> gehen sie ins Postfach des Reiseleiters.
-        </p>
-        ${!ui.showAllShopping && openUnassignedShopCount > 0 ? `
-          <div class="banner" style="padding:7px 10px; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <span>🔓 <strong>${openUnassignedShopCount}</strong> offene Einkaufspunkt${openUnassignedShopCount === 1 ? '' : 'e'} ohne Zuständigkeit</span>
-            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-shopping">Alle ansehen &amp; übernehmen</button>
+        <div class="pill-row mb-sm">
+          <button type="button" class="pill-btn ${ui.shopScope === 'mine' ? 'active' : ''}" data-action="shop-set-scope" data-scope="mine">👤 Meine (${myShopOpenCount})</button>
+          ${(openUnassignedShopCount > 0 || ui.shopScope === 'unassigned') ? `<button type="button" class="pill-btn ${ui.shopScope === 'unassigned' ? 'active' : ''}" data-action="shop-set-scope" data-scope="unassigned">🔓 Offen (${openUnassignedShopCount})</button>` : ''}
+          <button type="button" class="pill-btn ${ui.shopScope === 'all' ? 'active' : ''}" data-action="shop-set-scope" data-scope="all">📋 Alle (${allShopOpenCount})</button>
+        </div>
+        ${shopTotalCount > 0 ? `
+          <div class="list-progress-wrap">
+            <div class="list-progress-meta">
+              <span>Fortschritt: ${shopDoneCount} / ${shopTotalCount} erledigt</span>
+              <span>${shopPct} %</span>
+            </div>
+            <div class="list-progress-track"><div class="list-progress-fill" style="width:${shopPct}%;"></div></div>
           </div>
         ` : ''}
-        ${visibleShop.length === 0 ? '<div class="muted-sm">Keine Einkäufe zugeordnet. Tippe auf <strong>➕ Hinzufügen</strong> oder schalte auf <strong>Alle anzeigen</strong>.</div>' : visibleShop.map(item => {
-          const canCheck = item.assignee === me || item.assignee === '__ALL__';
-          const canEdit = canEditListItem(item, me);
-          const isClaimedLocally = Boolean(appData.localDraft.shopping.claims?.[item.id]);
-          const isNewDraft = Boolean(appData.localDraft.shopping.upserts?.[item.id]) && !(appData.cloudState?.shoppingList || []).some(x => x.id === item.id);
-          const isEditedDraft = Boolean(appData.localDraft.shopping.upserts?.[item.id]) && !isNewDraft;
-          const who = item.assignee === '__ALL__' ? '👥 Alle' : (item.assignee || '🔓 Offen');
-          const whereTag = item.purchaseWhere && whereLabelMap[item.purchaseWhere] ? ` · ${whereLabelMap[item.purchaseWhere]}` : '';
-          const draftTag = isNewDraft
-            ? `<span class="list-mini-badge draft">📤 Neu</span>`
-            : (isEditedDraft ? `<span class="list-mini-badge draft">📤 Geändert</span>` : (isClaimedLocally ? `<span class="list-mini-badge info">✋ Vorgemerkt</span>` : ''));
-          return `
-            <div class="check-row ${item.done ? 'done' : ''}">
-              <label class="check-row-main">
-                <input type="checkbox" ${item.done ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-shop-done" data-id="${escapeHtml(item.id)}">
-                <div style="flex:1; min-width:0;">
-                  <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${draftTag}</div>
-                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(whereTag)}${item.note ? ' · ' + escapeHtml(item.note) : ''}${item.updatedBy ? ' · ✏️ ' + escapeHtml(item.updatedBy) : ''}</div>
-                </div>
-              </label>
-              <div class="check-row-actions">
-                ${!item.assignee ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-claim" data-id="${escapeHtml(item.id)}" title="Diesen Einkauf übernehmen">✋ Übernehme ich</button>` : ''}
-                ${isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-unclaim" data-id="${escapeHtml(item.id)}" title="Übernahme zurücknehmen">↩️</button>` : ''}
-                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-edit" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>` : ''}
-                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="shop-delete" data-id="${escapeHtml(item.id)}" title="Löschen">🗑️</button>` : ''}
-              </div>
+        <p class="muted-xs" style="margin-top:0;">
+          Eigene Punkte kannst du abhaken, direkt per <strong>💶</strong> als Ausgabe erfassen oder bearbeiten – offene Punkte per <strong>✋ Übernehme ich</strong> beanspruchen.
+        </p>
+        ${ui.shopScope === 'mine' && openUnassignedShopCount > 0 ? `
+          <div class="banner" style="padding:7px 10px; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>🔓 <strong>${openUnassignedShopCount}</strong> offene Einkaufspunkt${openUnassignedShopCount === 1 ? '' : 'e'} ohne Zuständigkeit</span>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="shop-set-scope" data-scope="unassigned">Ansehen &amp; übernehmen</button>
+          </div>
+        ` : ''}
+        ${shopTotalCount > 0 ? `
+          <div class="filter-bar">
+            <div class="filter-row">
+              <input type="search" id="shop-search-input" class="input-field filter-search" placeholder="🔍 Einkauf durchsuchen…" value="${escapeHtml(ui.shopQuery || '')}" autocomplete="off">
+              <select id="shop-where-filter" class="input-field filter-select" data-change="shop-where-filter" aria-label="Kaufort filtern">
+                <option value="ALL" ${ui.shopWhereFilter === 'ALL' ? 'selected' : ''}>Alle Kauforte</option>
+                ${SHOPPING_WHERE_OPTIONS.map(o => `<option value="${escapeHtml(o.id)}" ${ui.shopWhereFilter === o.id ? 'selected' : ''}>${escapeHtml(o.id ? o.label : '📦 Ohne Ortsangabe')}</option>`).join('')}
+              </select>
             </div>
-          `;
-        }).join('')}
+            <div class="filter-row" style="justify-content:space-between;">
+              <button type="button" class="pill-btn ${ui.shopHideDone ? 'active' : ''}" data-action="shop-toggle-hide-done">${ui.shopHideDone ? `👁️ Erledigte zeigen (${shopDoneCount})` : `👁️ Erledigte ausblenden (${shopDoneCount})`}</button>
+              <button type="button" id="shop-reset-filters-btn" class="btn btn-secondary btn-xs ${(ui.shopQuery || ui.shopWhereFilter !== 'ALL' || ui.shopHideDone) ? '' : 'hidden'}" data-action="shop-reset-filters">✕ Filter zurück</button>
+            </div>
+          </div>
+        ` : ''}
+        <div id="trip-shop-body"></div>
       </div>
     `;
+    renderTripShoppingBody(st, me);
 
     // 3. Packliste
     const allPack = st.packingList || [];
     const myPack = allPack.filter(i => i.assignee === me || i.assignee === '__ALL__' || i.createdBy === me);
     const openUnassignedPackCount = allPack.filter(i => !i.assignee && !isPackingItemDoneForParticipant(i, me)).length;
-    const visiblePack = ui.showAllPacking ? allPack : myPack;
-    const myWeight = myPack.filter(i => i.status !== 'onsite' && i.assignee === me).reduce((s, i) => s + Number(i.weightKg || 0), 0);
+    const myPackOpenCount = myPack.filter(i => !isPackingItemDoneForParticipant(i, me)).length;
+    const allPackOpenCount = allPack.filter(i => !isPackingItemDoneForParticipant(i, me)).length;
+    const packScopeItems = ui.packScope === 'all'
+      ? allPack
+      : (ui.packScope === 'unassigned' ? allPack.filter(i => !i.assignee && !isPackingItemDoneForParticipant(i, me)) : myPack);
+    const packDoneCount = packScopeItems.filter(i => isPackingItemDoneForParticipant(i, me)).length;
+    const packTotalCount = packScopeItems.length;
+    const packPct = packTotalCount > 0 ? Math.round((packDoneCount / packTotalCount) * 100) : 0;
+    const packTitleLbl = ui.packScope === 'all'
+      ? 'Gesamte Packliste'
+      : (ui.packScope === 'unassigned' ? 'Offene Packpunkte ohne Zuständigkeit' : 'Meine Packliste');
+
+    // Gewicht pro Gepäckstück (für eigene Punkte in 'mine', sonst aktiver Scope)
+    const weightSource = ui.packScope === 'mine'
+      ? myPack.filter(i => i.status !== 'onsite' && (i.assignee === me || i.assignee === '__ALL__'))
+      : packScopeItems.filter(i => i.status !== 'onsite');
+    const bagWeights = {};
+    let totalWeight = 0;
+    weightSource.forEach(i => {
+      const w = Number(i.weightKg || 0);
+      if (!Number.isFinite(w) || w <= 0) return;
+      const bk = i.baggage || '';
+      bagWeights[bk] = (bagWeights[bk] || 0) + w;
+      totalWeight += w;
+    });
     const bagLabelMap = Object.fromEntries(BAGGAGE_OPTIONS.map(o => [o.id, o.short || o.label]));
-    const activePartCount = (st.participants || []).length;
+    const bagOrder = [...BAGGAGE_OPTIONS.map(o => o.id).filter(Boolean), ''];
+    const weightChipsHtml = totalWeight > 0 ? `
+      <div class="bag-weight-chips">
+        ${bagOrder.filter(bk => bagWeights[bk] > 0).map(bk => {
+          const lbl = bk ? (bagLabelMap[bk] || bk) : '📦 Sonstiges';
+          return `<span class="bag-weight-chip">${escapeHtml(lbl)}: <strong>${bagWeights[bk].toFixed(1).replace('.', ',')} kg</strong></span>`;
+        }).join('')}
+        <span class="bag-weight-chip total">⚖️ Gesamt: <strong>${totalWeight.toFixed(1).replace('.', ',')} kg</strong></span>
+      </div>
+    ` : '';
+
+    const usedPackCats = Array.from(new Set(allPack.map(i => i.category || '').filter(Boolean)));
+    const orderedPackCats = [
+      ...PACKING_CATEGORIES.filter(c => usedPackCats.includes(c)),
+      ...usedPackCats.filter(c => !PACKING_CATEGORIES.includes(c)).sort((a, b) => a.localeCompare(b, 'de'))
+    ];
+
     document.getElementById('trip-sub-packing').innerHTML = `
       <div class="card">
         <div class="card-title">
-          <span>🎒 ${ui.showAllPacking ? 'Gesamte Packliste' : 'Meine Packliste'} (${visiblePack.filter(i => !isPackingItemDoneForParticipant(i, me)).length} offen)</span>
-          <div class="flex-row" style="gap:6px;">
-            <button type="button" class="btn btn-primary btn-xs" data-action="pack-open-add">➕ Hinzufügen</button>
-            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-packing">${ui.showAllPacking ? 'Nur meine' : 'Alle anzeigen'}</button>
-          </div>
+          <span>🎒 ${packTitleLbl} (${packScopeItems.filter(i => !isPackingItemDoneForParticipant(i, me)).length} offen)</span>
+          <button type="button" class="btn btn-primary btn-xs" data-action="pack-open-add">➕ Hinzufügen</button>
         </div>
-        ${myWeight > 0 ? `<div class="muted-xs mb-sm">⚖️ Mein zugeordnetes Gesamtgewicht: <strong>${myWeight.toFixed(1).replace('.', ',')} kg</strong></div>` : ''}
-        ${!ui.showAllPacking && openUnassignedPackCount > 0 ? `
-          <div class="banner" style="padding:7px 10px; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
-            <span>🔓 <strong>${openUnassignedPackCount}</strong> offene Packpunkt${openUnassignedPackCount === 1 ? '' : 'e'} ohne Zuständigkeit</span>
-            <button type="button" class="btn btn-secondary btn-xs" data-action="toggle-all-packing">Alle ansehen &amp; übernehmen</button>
+        <div class="pill-row mb-sm">
+          <button type="button" class="pill-btn ${ui.packScope === 'mine' ? 'active' : ''}" data-action="pack-set-scope" data-scope="mine">👤 Meine (${myPackOpenCount})</button>
+          ${(openUnassignedPackCount > 0 || ui.packScope === 'unassigned') ? `<button type="button" class="pill-btn ${ui.packScope === 'unassigned' ? 'active' : ''}" data-action="pack-set-scope" data-scope="unassigned">🔓 Offen (${openUnassignedPackCount})</button>` : ''}
+          <button type="button" class="pill-btn ${ui.packScope === 'all' ? 'active' : ''}" data-action="pack-set-scope" data-scope="all">📋 Alle (${allPackOpenCount})</button>
+        </div>
+        ${packTotalCount > 0 ? `
+          <div class="list-progress-wrap">
+            <div class="list-progress-meta">
+              <span>Gepackt: ${packDoneCount} / ${packTotalCount}</span>
+              <span>${packPct} %</span>
+            </div>
+            <div class="list-progress-track"><div class="list-progress-fill" style="width:${packPct}%;"></div></div>
           </div>
         ` : ''}
-        ${visiblePack.length === 0 ? '<div class="muted-sm">Keine Packpunkte zugeordnet. Tippe auf <strong>➕ Hinzufügen</strong> oder schalte auf <strong>Alle anzeigen</strong>.</div>' : visiblePack.map(item => {
-          const isOnsite = item.status === 'onsite';
-          const isDoneForMe = isPackingItemDoneForParticipant(item, me);
-          const canCheck = !isOnsite && (item.assignee === me || item.assignee === '__ALL__');
-          const canEdit = canEditListItem(item, me);
-          const isClaimedLocally = Boolean(appData.localDraft.packing.claims?.[item.id]);
-          const isNewDraft = Boolean(appData.localDraft.packing.upserts?.[item.id]) && !(appData.cloudState?.packingList || []).some(x => x.id === item.id);
-          const isEditedDraft = Boolean(appData.localDraft.packing.upserts?.[item.id]) && !isNewDraft;
-          const who = item.assignee === '__ALL__' ? '👥 Jeder selbst' : (item.assignee || '🔓 Offen');
-          const bagTag = item.baggage && bagLabelMap[item.baggage] ? ` · ${bagLabelMap[item.baggage]}` : '';
-          const draftTag = isNewDraft
-            ? `<span class="list-mini-badge draft">📤 Neu</span>`
-            : (isEditedDraft ? `<span class="list-mini-badge draft">📤 Geändert</span>` : (isClaimedLocally ? `<span class="list-mini-badge info">✋ Vorgemerkt</span>` : ''));
-          const onsiteTag = isOnsite ? `<span class="list-mini-badge ok">🏕️ Vor Ort</span>` : '';
-          let allDoneTag = '';
-          if (item.assignee === '__ALL__' && !isOnsite && item.doneBy && typeof item.doneBy === 'object') {
-            const packedCount = Object.values(item.doneBy).filter(Boolean).length;
-            if (packedCount > 0) {
-              allDoneTag = `<span class="list-mini-badge ok">✅ ${packedCount}${activePartCount ? '/' + activePartCount : ''}</span>`;
-            }
-          }
-          return `
-            <div class="check-row ${isDoneForMe ? 'done' : ''}">
-              <label class="check-row-main">
-                <input type="checkbox" ${isDoneForMe ? 'checked' : ''} ${canCheck ? '' : 'disabled'} data-change="toggle-pack-done" data-id="${escapeHtml(item.id)}">
-                <div style="flex:1; min-width:0;">
-                  <div class="check-title fw-bold">${escapeHtml(item.item)} ${item.quantity ? `<span class="muted-xs">(${escapeHtml(item.quantity)})</span>` : ''} ${onsiteTag} ${allDoneTag} ${draftTag}</div>
-                  <div class="muted-xs">${escapeHtml(who)}${escapeHtml(bagTag)}${item.weightKg ? ` · ⚖️ ${Number(item.weightKg).toFixed(1).replace('.', ',')} kg` : ''}${item.category ? ' · ' + escapeHtml(item.category) : ''}${item.note ? ' · ' + escapeHtml(item.note) : ''}${item.updatedBy ? ' · ✏️ ' + escapeHtml(item.updatedBy) : ''}</div>
-                </div>
-              </label>
-              <div class="check-row-actions">
-                ${!item.assignee && !isOnsite ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-claim" data-id="${escapeHtml(item.id)}" title="Diesen Packpunkt übernehmen">✋ Übernehme ich</button>` : ''}
-                ${isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-unclaim" data-id="${escapeHtml(item.id)}" title="Übernahme zurücknehmen">↩️</button>` : ''}
-                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-edit" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>` : ''}
-                ${canEdit && !isClaimedLocally ? `<button type="button" class="btn btn-secondary btn-xs" data-action="pack-delete" data-id="${escapeHtml(item.id)}" title="Löschen">🗑️</button>` : ''}
-              </div>
+        ${weightChipsHtml}
+        ${ui.packScope === 'mine' && openUnassignedPackCount > 0 ? `
+          <div class="banner" style="padding:7px 10px; font-size:12px; display:flex; align-items:center; justify-content:space-between; gap:8px; flex-wrap:wrap;">
+            <span>🔓 <strong>${openUnassignedPackCount}</strong> offene Packpunkt${openUnassignedPackCount === 1 ? '' : 'e'} ohne Zuständigkeit</span>
+            <button type="button" class="btn btn-secondary btn-xs" data-action="pack-set-scope" data-scope="unassigned">Ansehen &amp; übernehmen</button>
+          </div>
+        ` : ''}
+        ${packTotalCount > 0 ? `
+          <div class="filter-bar">
+            <div class="filter-row">
+              <input type="search" id="pack-search-input" class="input-field filter-search" placeholder="🔍 Packliste durchsuchen…" value="${escapeHtml(ui.packQuery || '')}" autocomplete="off">
+              <select id="pack-group-by" class="input-field filter-select" data-change="pack-group-by" aria-label="Gruppierung">
+                <option value="baggage" ${ui.packGroupBy === 'baggage' ? 'selected' : ''}>📂 Gruppiert: Gepäckstück</option>
+                <option value="category" ${ui.packGroupBy === 'category' ? 'selected' : ''}>📂 Gruppiert: Kategorie</option>
+                <option value="none" ${ui.packGroupBy === 'none' ? 'selected' : ''}>📄 Flache Liste</option>
+              </select>
             </div>
-          `;
-        }).join('')}
+            <div class="filter-row">
+              <select id="pack-bag-filter" class="input-field filter-select" data-change="pack-bag-filter" aria-label="Gepäckstück filtern">
+                <option value="ALL" ${ui.packBagFilter === 'ALL' ? 'selected' : ''}>Alle Gepäckstücke</option>
+                ${BAGGAGE_OPTIONS.map(o => `<option value="${escapeHtml(o.id)}" ${ui.packBagFilter === o.id ? 'selected' : ''}>${escapeHtml(o.id ? o.label : '📦 Ohne Gepäckstück')}</option>`).join('')}
+              </select>
+              <select id="pack-cat-filter" class="input-field filter-select" data-change="pack-cat-filter" aria-label="Kategorie filtern">
+                <option value="ALL" ${ui.packCatFilter === 'ALL' ? 'selected' : ''}>Alle Kategorien</option>
+                ${orderedPackCats.map(c => `<option value="${escapeHtml(c)}" ${ui.packCatFilter === c ? 'selected' : ''}>${escapeHtml(c)}</option>`).join('')}
+              </select>
+            </div>
+            <div class="filter-row" style="justify-content:space-between;">
+              <button type="button" class="pill-btn ${ui.packHideDone ? 'active' : ''}" data-action="pack-toggle-hide-done">${ui.packHideDone ? `👁️ Erledigte zeigen (${packDoneCount})` : `👁️ Erledigte ausblenden (${packDoneCount})`}</button>
+              <button type="button" id="pack-reset-filters-btn" class="btn btn-secondary btn-xs ${(ui.packQuery || ui.packBagFilter !== 'ALL' || ui.packCatFilter !== 'ALL' || ui.packHideDone) ? '' : 'hidden'}" data-action="pack-reset-filters">✕ Filter zurück</button>
+            </div>
+          </div>
+        ` : ''}
+        <div id="trip-pack-body"></div>
       </div>
     `;
+    renderTripPackingBody(st, me);
 
     // 4. Speiseplan / Küchendienst
     const allMeals = [...(st.mealPlan || [])].sort((a, b) => (a.date || '').localeCompare(b.date || ''));
@@ -6758,17 +7701,13 @@
       </div>
     `;
 
-    // 6. Reisegruppe / Kontaktdaten (nur Rufname, Telefon & E-Mail)
+    // 6. Reisegruppe / Kontaktdaten & Notfall-Karte
     const participants = Array.isArray(st.participants) ? st.participants : [];
     const leader = participants.includes(st.tourLeader) ? st.tourLeader : '';
     const orderedParticipants = leader
       ? [leader, ...participants.filter(p => p !== leader)]
       : [...participants];
     const detailsMap = st.participantDetails || {};
-    const buildTelHref = (rawPhone) => {
-      const cleaned = String(rawPhone || '').trim().replace(/(?!^\+)[^\d]/g, '');
-      return /\d/.test(cleaned) ? `tel:${cleaned}` : '';
-    };
     const sanitizeEmailForHref = (rawEmail) => String(rawEmail || '').trim().replace(/[\s\r\n<>",;]/g, '');
     const groupMailRecipients = Array.from(new Set(
       orderedParticipants
@@ -6777,7 +7716,79 @@
         .filter(e => e && e.includes('@'))
     ));
 
+    // Notfall-Karte zusammenstellen
+    const leaderPhone = leader ? String(detailsMap[leader]?.phone || '').trim() : '';
+    const leaderTel = buildTelHref(leaderPhone);
+    const leaderWa = buildWhatsAppHref(leaderPhone);
+    const accAddrFull = [acc.name, acc.street, acc.zipCity, acc.country].filter(Boolean).join(', ');
+    const accContactPhone = String(acc.contactPhone || '').trim();
+    const accContactTel = buildTelHref(accContactPhone);
+    const myEmergencyRaw = String((tp.participantTravel && tp.participantTravel[me]?.emergencyContact) || '').trim();
+    const myEmergencyPhone = extractPhoneFromText(myEmergencyRaw);
+    const myEmergencyTel = buildTelHref(myEmergencyPhone);
+
+    const emergencyCardHtml = `
+      <div class="card emergency-card">
+        <div class="card-title">
+          <span>🆘 Notfall &amp; Wichtige Kontakte</span>
+          <span class="badge badge-danger">Norwegen / EU</span>
+        </div>
+        <div class="emergency-btn-grid">
+          <a href="tel:112" class="emergency-num-btn">
+            <span class="em-num">🚨 112</span>
+            <span class="em-lbl">Notruf / Polizei</span>
+          </a>
+          <a href="tel:113" class="emergency-num-btn">
+            <span class="em-num">🚑 113</span>
+            <span class="em-lbl">Notarzt (NO)</span>
+          </a>
+          <a href="tel:110" class="emergency-num-btn">
+            <span class="em-num">🚒 110</span>
+            <span class="em-lbl">Feuerwehr (NO)</span>
+          </a>
+        </div>
+        ${leader ? `
+          <div class="emergency-row">
+            <div>
+              <div class="fw-bold">👑 Reiseleiter: ${escapeHtml(leader)}</div>
+              <div class="muted-xs">${leaderPhone ? escapeHtml(leaderPhone) : 'Keine Telefonnummer hinterlegt'}</div>
+            </div>
+            ${leaderPhone ? `
+              <div class="flex-row" style="gap:5px;">
+                ${leaderTel ? `<a href="${escapeHtml(leaderTel)}" class="btn btn-primary btn-xs">📞 Anrufen</a>` : ''}
+                ${(leaderWa && leader !== me) ? `<a href="${escapeHtml(leaderWa)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs btn-wa">💬 WhatsApp</a>` : ''}
+              </div>
+            ` : ''}
+          </div>
+        ` : ''}
+        ${(accAddrFull || acc.contactName || accContactPhone) ? `
+          <div class="emergency-row">
+            <div style="flex:1; min-width:160px;">
+              <div class="fw-bold">🏡 Unterkunft / Vor Ort${acc.contactName ? ' · ' + escapeHtml(acc.contactName) : ''}</div>
+              ${accAddrFull ? `<div class="muted-xs">📍 ${escapeHtml(accAddrFull)}</div>` : ''}
+              ${accContactPhone ? `<div class="muted-xs">📞 ${escapeHtml(accContactPhone)}</div>` : ''}
+            </div>
+            <div class="flex-row" style="gap:5px;">
+              ${accContactTel ? `<a href="${escapeHtml(accContactTel)}" class="btn btn-primary btn-xs">📞 Vor Ort</a>` : ''}
+              ${accAddrFull ? `<button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(accAddrFull)}" data-label="Unterkunfts-Adresse" title="Adresse kopieren">📋 Adresse</button>` : ''}
+            </div>
+          </div>
+        ` : ''}
+        <div class="emergency-row">
+          <div style="flex:1; min-width:160px;">
+            <div class="fw-bold">❤️ Mein Notfallkontakt</div>
+            <div class="muted-xs">${myEmergencyRaw ? escapeHtml(myEmergencyRaw) : 'Noch nicht im Profil hinterlegt'}</div>
+          </div>
+          <div class="flex-row" style="gap:5px;">
+            ${myEmergencyTel ? `<a href="${escapeHtml(myEmergencyTel)}" class="btn btn-primary btn-xs">📞 Anrufen</a>` : ''}
+            ${!myEmergencyRaw ? `<button type="button" class="btn btn-secondary btn-xs" data-action="goto-emergency-profile">✏️ Hinterlegen</button>` : ''}
+          </div>
+        </div>
+      </div>
+    `;
+
     document.getElementById('trip-sub-group').innerHTML = `
+      ${emergencyCardHtml}
       <div class="card">
         <div class="card-title">
           <span>👥 Reiseteilnehmer (${orderedParticipants.length})</span>
@@ -6788,6 +7799,7 @@
           const phone = String(det.phone || '').trim();
           const email = String(det.email || '').trim();
           const telHref = buildTelHref(phone);
+          const waHref = buildWhatsAppHref(phone);
           const cleanEmail = sanitizeEmailForHref(email);
           const mailtoHref = (cleanEmail && cleanEmail.includes('@')) ? `mailto:${cleanEmail}` : '';
           return `
@@ -6804,7 +7816,10 @@
                   ? (telHref
                       ? `<a href="${escapeHtml(telHref)}" class="contact-link">📞 ${escapeHtml(phone)}</a>`
                       : `<span class="muted-sm">📞 ${escapeHtml(phone)}</span>`)
-                    + `<button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(phone)}" data-label="Telefonnummer" title="Telefonnummer kopieren">📋</button>`
+                    + `<div class="flex-row" style="gap:4px;">
+                        ${(waHref && p !== me) ? `<a href="${escapeHtml(waHref)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs btn-wa" title="WhatsApp-Chat öffnen">💬 WhatsApp</a>` : ''}
+                        <button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(phone)}" data-label="Telefonnummer" title="Telefonnummer kopieren">📋</button>
+                      </div>`
                   : '<span class="muted-xs">📞 Telefon: nicht hinterlegt</span>'}
               </div>
               <div class="contact-row">
@@ -7636,7 +8651,22 @@
         }, 80);
         break;
       }
-      case 'switch-trip-sub': ui.tripSubTab = btn.dataset.sub; renderTripTab(getEffectiveState(), appData.identity); break;
+      case 'goto-emergency-profile': {
+        switchTab('profile');
+        setTimeout(() => {
+          const el = document.getElementById('prof-emergencyContact');
+          if (el) {
+            try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
+            try { el.focus(); } catch (_) {}
+          }
+        }, 80);
+        break;
+      }
+      case 'switch-trip-sub':
+        ui.tripSubTab = btn.dataset.sub;
+        renderTripTab(getEffectiveState(), appData.identity);
+        try { btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); } catch (_) {}
+        break;
       case 'toggle-theme': appData.theme = appData.theme === 'dark' ? 'light' : 'dark'; saveAppData(); applyTheme(); break;
       case 'quick-pull':
       case 'pull-cloud':
@@ -7793,12 +8823,82 @@
       }
       case 'exp-cancel-edit': resetExpenseForm(); break;
       case 'exp-edit': await startEditExpense(btn.dataset.id); break;
+      case 'exp-duplicate': duplicateExpense(btn.dataset.id); break;
       case 'exp-delete': confirmDeleteExpense(btn.dataset.id); break;
+      case 'exp-toggle-form':
+        ui.expFormCollapsed = !ui.expFormCollapsed;
+        renderExpensesTab(getEffectiveState(), appData.identity);
+        break;
+      case 'exp-jump-list': {
+        const listCard = document.getElementById('my-expenses-card');
+        if (listCard) {
+          try { listCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); } catch (_) {}
+        }
+        break;
+      }
+      case 'exp-filter-status':
+        ui.expFilterStatus = btn.dataset.status || 'all';
+        renderMyExpensesSection(getEffectiveState(), appData.identity);
+        break;
+      case 'exp-reset-filters': {
+        ui.expFilterQuery = '';
+        ui.expFilterStatus = 'all';
+        ui.expFilterCategory = '';
+        const sInp = document.getElementById('exp-search-input');
+        if (sInp) sInp.value = '';
+        renderMyExpensesSection(getEffectiveState(), appData.identity);
+        break;
+      }
+      case 'exp-split-fill-rest':
+        fillExactSplitRest();
+        break;
       case 'view-receipt': await openReceiptPreview(btn.dataset.id); break;
       case 'open-doc': await openTravelDocument(btn.dataset.blob, btn.dataset.name); break;
       case 'preview-share': shareActivePreviewDoc(); break;
-      case 'toggle-all-shopping': ui.showAllShopping = !ui.showAllShopping; renderTripTab(getEffectiveState(), appData.identity); break;
-      case 'toggle-all-packing': ui.showAllPacking = !ui.showAllPacking; renderTripTab(getEffectiveState(), appData.identity); break;
+      case 'toggle-all-shopping':
+        ui.shopScope = ui.shopScope === 'all' ? 'mine' : 'all';
+        ui.showAllShopping = ui.shopScope === 'all';
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
+      case 'shop-set-scope':
+        ui.shopScope = btn.dataset.scope || 'mine';
+        ui.showAllShopping = ui.shopScope === 'all';
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
+      case 'shop-toggle-hide-done':
+        ui.shopHideDone = !ui.shopHideDone;
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
+      case 'shop-reset-filters':
+        ui.shopQuery = '';
+        ui.shopWhereFilter = 'ALL';
+        ui.shopHideDone = false;
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
+      case 'shop-to-expense':
+        createExpenseFromShoppingItem(btn.dataset.id);
+        break;
+      case 'toggle-all-packing':
+        ui.packScope = ui.packScope === 'all' ? 'mine' : 'all';
+        ui.showAllPacking = ui.packScope === 'all';
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
+      case 'pack-set-scope':
+        ui.packScope = btn.dataset.scope || 'mine';
+        ui.showAllPacking = ui.packScope === 'all';
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
+      case 'pack-toggle-hide-done':
+        ui.packHideDone = !ui.packHideDone;
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
+      case 'pack-reset-filters':
+        ui.packQuery = '';
+        ui.packBagFilter = 'ALL';
+        ui.packCatFilter = 'ALL';
+        ui.packHideDone = false;
+        renderTripTab(getEffectiveState(), appData.identity);
+        break;
       case 'toggle-all-meals': ui.showAllMeals = !ui.showAllMeals; renderTripTab(getEffectiveState(), appData.identity); break;
       case 'shop-open-add': openShopItemModal(''); break;
       case 'shop-edit': openShopItemModal(btn.dataset.id); break;
@@ -7858,6 +8958,26 @@
     }
     const ch = el.dataset?.change;
     if (ch === 'exp-currency-change') renderExpenseLivePreview(getEffectiveState());
+    else if (ch === 'exp-filter-cat') {
+      ui.expFilterCategory = el.value || '';
+      renderMyExpensesListOnly(getEffectiveState(), appData.identity);
+    }
+    else if (ch === 'shop-where-filter') {
+      ui.shopWhereFilter = el.value || 'ALL';
+      renderTripTab(getEffectiveState(), appData.identity);
+    }
+    else if (ch === 'pack-group-by') {
+      ui.packGroupBy = el.value || 'baggage';
+      renderTripTab(getEffectiveState(), appData.identity);
+    }
+    else if (ch === 'pack-bag-filter') {
+      ui.packBagFilter = el.value || 'ALL';
+      renderTripTab(getEffectiveState(), appData.identity);
+    }
+    else if (ch === 'pack-cat-filter') {
+      ui.packCatFilter = el.value || 'ALL';
+      renderTripTab(getEffectiveState(), appData.identity);
+    }
     else if (ch === 'flight-checkin-select') {
       ui.selectedCheckinAirline = el.value || '';
       const found = AIRLINE_CHECKIN_LINKS.find(a => a.id === ui.selectedCheckinAirline);
@@ -7923,6 +9043,19 @@
     }
     if (e.target.dataset?.splitMember) {
       ui.expSplitValues[e.target.dataset.splitMember] = e.target.value;
+      updateSplitLiveSummary(getEffectiveState());
+    }
+    if (e.target.id === 'exp-search-input') {
+      ui.expFilterQuery = e.target.value || '';
+      renderMyExpensesListOnly(getEffectiveState(), appData.identity);
+    }
+    if (e.target.id === 'shop-search-input') {
+      ui.shopQuery = e.target.value || '';
+      renderTripShoppingBody(getEffectiveState(), appData.identity);
+    }
+    if (e.target.id === 'pack-search-input') {
+      ui.packQuery = e.target.value || '';
+      renderTripPackingBody(getEffectiveState(), appData.identity);
     }
   });
 

@@ -1,5 +1,5 @@
 // ReiseClient Offline Service Worker (iOS / Android / PWA)
-const CACHE_NAME = 'reiseclient-pwa-20261209181719';
+const CACHE_NAME = 'reiseclient-pwa-20261210112812';
 
 const APP_SHELL = [
   './',
