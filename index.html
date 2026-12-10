@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261209183119">
+  <meta name="app-build-version" content="20261210175938">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -386,9 +386,15 @@ body, html {
 }
 
 .segmented-control input:checked + label {
-  background: var(--primary-btn-bg);
-  color: var(--primary-btn-text);
-  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.25);
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+  color: #ffffff;
+  border: 1px solid #075985;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+}
+[data-theme="dark"] .segmented-control input:checked + label {
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 22%, #0284c7 72%, #0369a1 100%);
+  color: #ffffff;
+  border-color: #0c4a6e;
 }
 
 /* Mobile Bottom-Navigation (<= 768px) */
@@ -794,30 +800,40 @@ label.field-label {
 .select-pill:hover { border-color: var(--primary); }
 
 .select-pill.active {
-  background: var(--primary-light);
-  border-color: var(--primary);
-  color: var(--primary);
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+  border-color: #075985;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
 }
 .select-pill.target-group.active {
-  background: var(--group-bg);
-  border-color: var(--group-color);
-  color: var(--group-color);
+  background: linear-gradient(180deg, #2dd4bf 0%, #14b8a6 18%, #0d9488 65%, #0f766e 100%);
+  border-color: #115e59;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
 }
 .select-pill.target-direct.active {
-  background: var(--accent-bg);
-  border-color: var(--accent);
-  color: var(--accent-text);
+  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 18%, #d97706 65%, #b45309 100%);
+  border-color: #92400e;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
 }
 .select-pill.target-personal.active {
-  background: var(--personal-bg);
-  border-color: var(--personal-color);
-  color: var(--personal-color);
+  background: linear-gradient(180deg, #818cf8 0%, #6366f1 18%, #4f46e5 65%, #4338ca 100%);
+  border-color: #3730a3;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
 }
 .select-pill.deposit-pill.active {
-  background: var(--deposit-bg);
-  border-color: var(--deposit-color);
-  color: var(--deposit-color);
+  background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 18%, #7c3aed 65%, #6d28d9 100%);
+  border-color: #5b21b6;
+  color: #ffffff;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
 }
+[data-theme="dark"] .select-pill.active { border-color: #0c4a6e; }
+[data-theme="dark"] .select-pill.target-group.active { border-color: #134e4a; }
+[data-theme="dark"] .select-pill.target-direct.active { border-color: #78350f; }
+[data-theme="dark"] .select-pill.target-personal.active { border-color: #312e81; }
+[data-theme="dark"] .select-pill.deposit-pill.active { border-color: #4c1d95; }
 .select-pill.missing-mail {
   opacity: 0.75;
   border-style: dashed;
@@ -832,8 +848,8 @@ label.field-label {
 }
 
 .btn {
-  border: none;
-  border-radius: var(--radius-sm);
+  border: 1px solid transparent;
+  border-radius: 10px;
   padding: 11px 14px;
   font-size: 14px;
   font-weight: 700;
@@ -842,20 +858,74 @@ label.field-label {
   align-items: center;
   justify-content: center;
   gap: 6px;
-  transition: filter 0.12s ease, transform 0.1s ease, background-color 0.15s ease;
+  transition: filter 0.12s ease, transform 0.08s ease, opacity 0.12s ease;
 }
-.btn:hover { filter: brightness(0.96); }
-.btn:active { transform: scale(0.98); }
+.btn:hover:not(:disabled) { filter: brightness(1.05); }
+.btn:active:not(:disabled) { transform: scale(0.98); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
 .btn-block { width: 100%; }
-.btn-lg { padding: 12px 16px; font-size: 15px; }
-.btn-sm { padding: 6px 10px; font-size: 12px; }
-.btn-md { padding: 9px 12px; font-size: 13px; }
-.btn-primary { background: var(--primary-btn-bg); color: var(--primary-btn-text); }
-.btn-primary:hover { background: var(--primary-btn-hover); filter: none; }
-.btn-deposit { background: var(--deposit-btn-bg); color: var(--deposit-btn-text); }
-.btn-settlement { background: linear-gradient(135deg, #15803d, #0f766e); color: #ffffff; }
-.btn-secondary { background: var(--bg-main); color: var(--text-main); border: 1px solid var(--border); }
-.btn-danger { background: var(--danger-btn-bg); color: var(--danger-btn-text); }
+.btn-lg { padding: 12px 16px; font-size: 15px; border-radius: 12px; }
+.btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
+.btn-md { padding: 9px 12px; font-size: 13px; border-radius: 9px; }
+.btn-primary {
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+  color: #ffffff;
+  border-color: #075985;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+.btn-primary:hover:not(:disabled) {
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+  filter: brightness(1.06);
+}
+[data-theme="dark"] .btn-primary {
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 22%, #0284c7 72%, #0369a1 100%);
+  color: #ffffff;
+  border-color: #0c4a6e;
+}
+.btn-deposit {
+  background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 18%, #7c3aed 65%, #6d28d9 100%);
+  color: #ffffff;
+  border-color: #5b21b6;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+[data-theme="dark"] .btn-deposit {
+  color: #ffffff;
+  border-color: #4c1d95;
+}
+.btn-settlement {
+  background: linear-gradient(180deg, #34d399 0%, #10b981 18%, #059669 65%, #047857 100%);
+  color: #ffffff;
+  border-color: #065f46;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+}
+[data-theme="dark"] .btn-settlement {
+  border-color: #064e3b;
+}
+.btn-secondary {
+  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 45%, #e2e8f0 100%);
+  color: var(--text-main);
+  border: 1px solid #cbd5e1;
+}
+.btn-secondary:hover:not(:disabled) {
+  filter: brightness(0.97);
+}
+[data-theme="dark"] .btn-secondary {
+  background: linear-gradient(180deg, #334155 0%, #1e293b 65%, #0f172a 100%);
+  color: var(--text-main);
+  border-color: #475569;
+}
+[data-theme="dark"] .btn-secondary:hover:not(:disabled) {
+  filter: brightness(1.1);
+}
+.btn-danger {
+  background: linear-gradient(180deg, #f87171 0%, #ef4444 18%, #dc2626 65%, #b91c1c 100%);
+  color: #ffffff;
+  border-color: #991b1b;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+}
+[data-theme="dark"] .btn-danger {
+  border-color: #7f1d1d;
+}
 .btn-sign { padding: 0 12px; font-size: 16px; font-weight: 800; min-height: 40px; }
 
 .icon-btn {
@@ -1733,17 +1803,18 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   padding: 8px 12px 8px 16px;
 }
 .toast-undo-btn {
-  background: var(--primary);
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
   color: #ffffff;
-  border: none;
+  border: 1px solid #075985;
   border-radius: 999px;
   padding: 4px 10px;
   font-size: 12px;
   font-weight: 800;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
   cursor: pointer;
   white-space: nowrap;
 }
-.toast-undo-btn:hover { background: var(--primary-hover); }
+.toast-undo-btn:hover { filter: brightness(1.06); }
 
 /* Flexible Aufteilung, Fremdwährung, Budget, Teilzahlung, Protokoll */
 .split-values-grid {
@@ -3395,9 +3466,10 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   cursor: pointer;
 }
 .rc-qr-target-btn.active {
-  background: var(--primary);
+  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
   color: #fff;
-  border-color: var(--primary);
+  border-color: #075985;
+  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
 }
 .rc-update-bar {
   background: var(--primary-light);
