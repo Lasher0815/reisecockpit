@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>ReiseClient – Mein Reise-Begleiter</title>
-  <meta name="app-build-version" content="20261210123109">
+  <meta name="app-build-version" content="20261210132115">
   <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ReiseClient">
@@ -224,6 +224,53 @@
     .btn-success { background: var(--success); color: #fff; }
     .btn-secondary { background: var(--bg-soft); color: var(--text-main); border-color: var(--border); }
     .btn-danger { background: var(--danger); color: #fff; }
+    .btn-fish-alarm {
+      background: linear-gradient(180deg, #f87171 0%, #ef4444 18%, #dc2626 65%, #b91c1c 100%);
+      color: #fff;
+      border: 1px solid #991b1b;
+      border-radius: 12px;
+      padding: 10px 14px;
+      font-size: 14.5px;
+      font-weight: 800;
+      letter-spacing: 0.02em;
+      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.45),
+        inset 0 -2px 0 rgba(127, 29, 29, 0.45),
+        0 4px 0 #991b1b,
+        0 7px 14px rgba(185, 28, 28, 0.36);
+      margin-bottom: 4px;
+      transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.12s ease;
+    }
+    .btn-fish-alarm:hover:not(:disabled) {
+      filter: brightness(1.05);
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.52),
+        inset 0 -2px 0 rgba(127, 29, 29, 0.45),
+        0 4px 0 #991b1b,
+        0 9px 18px rgba(185, 28, 28, 0.44);
+    }
+    .btn-fish-alarm:active:not(:disabled) {
+      transform: translateY(3px);
+      box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.28),
+        0 1px 0 #991b1b,
+        0 2px 5px rgba(185, 28, 28, 0.3);
+    }
+    [data-theme="dark"] .btn-fish-alarm {
+      border-color: #7f1d1d;
+      box-shadow:
+        inset 0 1.5px 0 rgba(255, 255, 255, 0.35),
+        inset 0 -2px 0 rgba(69, 10, 10, 0.55),
+        0 4px 0 #7f1d1d,
+        0 7px 16px rgba(0, 0, 0, 0.55);
+    }
+    [data-theme="dark"] .btn-fish-alarm:active:not(:disabled) {
+      box-shadow:
+        inset 0 2px 4px rgba(0, 0, 0, 0.4),
+        0 1px 0 #7f1d1d,
+        0 2px 6px rgba(0, 0, 0, 0.45);
+    }
     .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
     .btn-xs { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
     .btn-block { width: 100%; }
@@ -1270,7 +1317,7 @@
         </div>
         <div id="home-trip-today" class="trip-today-pill hidden"></div>
         <div class="mt-sm" id="home-sync-btn-row">
-          <button type="button" class="btn btn-danger btn-sm btn-block" id="btn-home-fish-alarm" data-action="open-fish-alarm">🐟 Fischalarm</button>
+          <button type="button" class="btn btn-fish-alarm btn-block" id="btn-home-fish-alarm" data-action="open-fish-alarm">🐟 Fischalarm</button>
           <button type="button" class="btn btn-success btn-sm hidden" id="btn-home-push" data-action="push-submission">📤 Änderungen senden</button>
         </div>
         <div class="muted-xs mt-sm" id="home-sync-status">Noch nicht synchronisiert.</div>
@@ -1864,7 +1911,7 @@
       <input type="text" id="fish-alarm-note" class="input-field" placeholder="z. B. 45 m, auf Gummi, dicker Schwarm…" autocomplete="off">
     </div>
     <div class="form-group" id="fish-alarm-recipient-wrap"></div>
-    <button type="button" class="btn btn-danger btn-block" id="btn-fish-alarm-send" data-action="fish-alarm-send">📍 Fischalarm per WhatsApp senden</button>
+    <button type="button" class="btn btn-fish-alarm btn-block" id="btn-fish-alarm-send" data-action="fish-alarm-send">📍 Fischalarm per WhatsApp senden</button>
     <div id="fish-alarm-gps-result" class="mt-sm"></div>
   </div>
 </div>
