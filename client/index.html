@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>ReiseClient – Mein Reise-Begleiter</title>
-  <meta name="app-build-version" content="20261210112812">
+  <meta name="app-build-version" content="20261210114621">
   <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ReiseClient">
@@ -1193,6 +1193,26 @@
       border-top: 1px dashed var(--border);
       font-size: 13px;
     }
+    .emergency-loc-box {
+      padding: 10px;
+      border-radius: 10px;
+      background: var(--bg-soft);
+      border: 1px solid var(--border);
+      margin-bottom: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 7px;
+    }
+    .emergency-gps-card {
+      padding: 8px 10px;
+      border-radius: 8px;
+      background: var(--bg-card);
+      border: 1px solid var(--border);
+      font-size: 12.5px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
   </style>
 </head>
 <body>
@@ -2261,6 +2281,10 @@
     packCatFilter: 'ALL',
     packGroupBy: 'baggage',
     packQuery: '',
+    emergencyWaRecipient: '',
+    emergencyGpsBusy: false,
+    emergencyGpsLast: null,
+    emergencyGpsError: '',
     expCurrency: 'EUR',
     expRateOverride: '',
     fetchingRates: false,
@@ -7018,6 +7042,161 @@
     return digits.length >= 7 ? `https://wa.me/${digits}` : '';
   }
 
+  function buildWhatsAppHrefWithText(rawPhone, text) {
+    const base = buildWhatsAppHref(rawPhone);
+    if (!base) return '';
+    const t = String(text || '').trim();
+    return t ? `${base}?text=${encodeURIComponent(t)}` : base;
+  }
+
+  function getEmergencyWaCandidates(st, me) {
+    const participants = Array.isArray(st?.participants) ? st.participants : [];
+    const leader = participants.includes(st?.tourLeader) ? st.tourLeader : '';
+    const ordered = leader
+      ? [leader, ...participants.filter(p => p !== leader)]
+      : [...participants];
+    const detailsMap = st?.participantDetails || {};
+    return ordered
+      .filter(p => p && p !== me)
+      .map(p => {
+        const phone = String(detailsMap[p]?.phone || '').trim();
+        const waBase = buildWhatsAppHref(phone);
+        return { name: p, phone, waBase, isLeader: p === leader };
+      })
+      .filter(c => Boolean(c.waBase));
+  }
+
+  function buildEmergencyLocationMessage(gps, st, me) {
+    const latStr = Number(gps.lat).toFixed(6);
+    const lonStr = Number(gps.lon).toFixed(6);
+    const accStr = Number.isFinite(gps.acc) ? ` (ca. ±${Math.round(gps.acc)} m)` : '';
+    const tripTitle = st?.tripName ? ` (${st.tripName})` : '';
+    const timeStr = new Date(gps.ts || Date.now()).toLocaleString('de-DE', { dateStyle: 'short', timeStyle: 'short' });
+    return [
+      `🆘 Notfall-Standort von ${me || 'Reiseteilnehmer'}${tripTitle}`,
+      `📍 ${latStr}, ${lonStr}${accStr}`,
+      `🗺️ https://maps.google.com/?q=${latStr},${lonStr}`,
+      `🕒 ${timeStr} Uhr`
+    ].join('\n');
+  }
+
+  function renderEmergencyLocationResult(st, me) {
+    const btn = document.getElementById('btn-emergency-send-loc');
+    const candidates = getEmergencyWaCandidates(st, me);
+    if (btn) {
+      btn.disabled = Boolean(ui.emergencyGpsBusy);
+      if (ui.emergencyGpsBusy) {
+        btn.textContent = '⏳ Ermittle GPS-Standort …';
+      } else {
+        btn.textContent = candidates.length > 0
+          ? '📍 Standort per WhatsApp senden'
+          : '📍 GPS-Koordinaten ermitteln';
+      }
+    }
+    const resEl = document.getElementById('emergency-gps-result');
+    if (!resEl) return;
+
+    if (ui.emergencyGpsError) {
+      resEl.innerHTML = `<div class="banner err" style="margin:0; font-size:12.5px;">⚠️ ${escapeHtml(ui.emergencyGpsError)}</div>`;
+      return;
+    }
+    if (!ui.emergencyGpsLast) {
+      resEl.innerHTML = '';
+      return;
+    }
+
+    const gps = ui.emergencyGpsLast;
+    const latStr = Number(gps.lat).toFixed(5);
+    const lonStr = Number(gps.lon).toFixed(5);
+    const accStr = Number.isFinite(gps.acc) ? ` · ±${Math.round(gps.acc)} m` : '';
+    const timeStr = new Date(gps.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
+    const mapsUrl = `https://maps.google.com/?q=${Number(gps.lat).toFixed(6)},${Number(gps.lon).toFixed(6)}`;
+    const msgText = buildEmergencyLocationMessage(gps, st, me);
+    const selRecipient = candidates.find(c => c.name === ui.emergencyWaRecipient) || candidates[0] || null;
+    const waUrl = selRecipient ? buildWhatsAppHrefWithText(selRecipient.phone, msgText) : '';
+
+    resEl.innerHTML = `
+      <div class="emergency-gps-card">
+        <div class="flex-between">
+          <strong>📍 ${escapeHtml(latStr)}, ${escapeHtml(lonStr)}</strong>
+          <span class="muted-xs">${escapeHtml(timeStr)} Uhr${escapeHtml(accStr)}</span>
+        </div>
+        <div class="flex-row" style="gap:6px;">
+          ${waUrl ? `<a href="${escapeHtml(waUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs btn-wa">💬 WhatsApp an ${escapeHtml(selRecipient.name)} öffnen ↗</a>` : ''}
+          <a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs">🗺️ Karte ↗</a>
+          <button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(msgText)}" data-label="Standort-Nachricht">📋 Kopieren</button>
+        </div>
+      </div>
+    `;
+  }
+
+  function sendEmergencyLocationViaWhatsApp() {
+    if (ui.emergencyGpsBusy) return;
+    const st = getEffectiveState();
+    const me = appData.identity;
+    if (!navigator.geolocation) {
+      ui.emergencyGpsError = 'Dieses Gerät / dieser Browser unterstützt keine GPS-Ortung.';
+      renderEmergencyLocationResult(st, me);
+      showToast('⚠️ GPS-Ortung nicht verfügbar.');
+      return;
+    }
+
+    const candidates = getEmergencyWaCandidates(st, me);
+    const selEl = document.getElementById('emergency-wa-recipient');
+    if (selEl && selEl.value) ui.emergencyWaRecipient = selEl.value;
+    const recipient = candidates.find(c => c.name === ui.emergencyWaRecipient) || candidates[0] || null;
+
+    ui.emergencyGpsBusy = true;
+    ui.emergencyGpsError = '';
+    renderEmergencyLocationResult(st, me);
+
+    navigator.geolocation.getCurrentPosition(
+      (pos) => {
+        ui.emergencyGpsBusy = false;
+        ui.emergencyGpsError = '';
+        ui.emergencyGpsLast = {
+          lat: pos.coords.latitude,
+          lon: pos.coords.longitude,
+          acc: pos.coords.accuracy,
+          ts: Date.now()
+        };
+        const msgText = buildEmergencyLocationMessage(ui.emergencyGpsLast, st, me);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          navigator.clipboard.writeText(msgText).catch(() => {});
+        }
+        renderEmergencyLocationResult(st, me);
+
+        if (recipient) {
+          const waUrl = buildWhatsAppHrefWithText(recipient.phone, msgText);
+          showToast(`📍 Standort ermittelt – öffne WhatsApp für ${recipient.name} …`);
+          try {
+            const win = window.open(waUrl, '_blank', 'noopener,noreferrer');
+            if (!win) window.location.href = waUrl;
+          } catch (_) {
+            window.location.href = waUrl;
+          }
+        } else {
+          showToast('📍 GPS-Koordinaten ermittelt & kopiert ✓');
+        }
+      },
+      (err) => {
+        ui.emergencyGpsBusy = false;
+        if (err && err.code === 1) {
+          ui.emergencyGpsError = 'Standortfreigabe wurde verweigert. Bitte in den Browser-/Geräte-Einstellungen den Standort für ReiseClient erlauben.';
+        } else if (err && err.code === 2) {
+          ui.emergencyGpsError = 'GPS-Standort ist aktuell nicht verfügbar (z. B. kein Satellitenempfang). Bitte kurz im Freien erneut versuchen.';
+        } else if (err && err.code === 3) {
+          ui.emergencyGpsError = 'GPS-Ortung hat zu lange gedauert (Zeitüberschreitung). Bitte im Freien erneut antippen.';
+        } else {
+          ui.emergencyGpsError = 'GPS-Standort konnte nicht ermittelt werden.';
+        }
+        renderEmergencyLocationResult(st, me);
+        showToast('⚠️ GPS-Standort konnte nicht ermittelt werden.');
+      },
+      { enableHighAccuracy: true, timeout: 15000, maximumAge: 15000 }
+    );
+  }
+
   function extractPhoneFromText(rawText) {
     const m = String(rawText || '').match(/(\+?\d[\d\s/\-()]{5,}\d)/);
     return m ? m[1].trim() : '';
@@ -7726,6 +7905,10 @@
     const myEmergencyRaw = String((tp.participantTravel && tp.participantTravel[me]?.emergencyContact) || '').trim();
     const myEmergencyPhone = extractPhoneFromText(myEmergencyRaw);
     const myEmergencyTel = buildTelHref(myEmergencyPhone);
+    const waCandidates = getEmergencyWaCandidates(st, me);
+    if (!waCandidates.some(c => c.name === ui.emergencyWaRecipient)) {
+      ui.emergencyWaRecipient = waCandidates[0]?.name || '';
+    }
 
     const emergencyCardHtml = `
       <div class="card emergency-card">
@@ -7746,6 +7929,21 @@
             <span class="em-num">🚒 110</span>
             <span class="em-lbl">Feuerwehr (NO)</span>
           </a>
+        </div>
+        <div class="emergency-loc-box">
+          <div class="fw-bold" style="font-size:13px;">📍 Aktuellen GPS-Standort per WhatsApp senden</div>
+          ${waCandidates.length > 0 ? `
+            <div class="filter-row">
+              <select id="emergency-wa-recipient" class="input-field filter-select" data-change="emergency-wa-recipient" aria-label="Empfänger für Standort-Nachricht">
+                ${waCandidates.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === ui.emergencyWaRecipient ? 'selected' : ''}>${c.isLeader ? '👑 ' : ''}${escapeHtml(c.name)} (${escapeHtml(c.phone)})</option>`).join('')}
+              </select>
+              <button type="button" class="btn btn-primary btn-sm" id="btn-emergency-send-loc" data-action="emergency-send-location" ${ui.emergencyGpsBusy ? 'disabled' : ''}>${ui.emergencyGpsBusy ? '⏳ Ermittle GPS …' : '📍 Standort senden'}</button>
+            </div>
+          ` : `
+            <div class="muted-xs">Bei den anderen Teilnehmern ist noch keine Telefonnummer hinterlegt. Du kannst deine GPS-Koordinaten trotzdem ermitteln:</div>
+            <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-emergency-send-loc" data-action="emergency-send-location" ${ui.emergencyGpsBusy ? 'disabled' : ''}>${ui.emergencyGpsBusy ? '⏳ Ermittle GPS …' : '📍 GPS-Koordinaten ermitteln'}</button>
+          `}
+          <div id="emergency-gps-result"></div>
         </div>
         ${leader ? `
           <div class="emergency-row">
@@ -7835,6 +8033,7 @@
         }).join('')}
       </div>
     `;
+    renderEmergencyLocationResult(st, me);
   }
 
   // --- TAB 4: MEINE DATEN & SYNC ---
@@ -8662,6 +8861,9 @@
         }, 80);
         break;
       }
+      case 'emergency-send-location':
+        sendEmergencyLocationViaWhatsApp();
+        break;
       case 'switch-trip-sub':
         ui.tripSubTab = btn.dataset.sub;
         renderTripTab(getEffectiveState(), appData.identity);
@@ -8977,6 +9179,10 @@
     else if (ch === 'pack-cat-filter') {
       ui.packCatFilter = el.value || 'ALL';
       renderTripTab(getEffectiveState(), appData.identity);
+    }
+    else if (ch === 'emergency-wa-recipient') {
+      ui.emergencyWaRecipient = el.value || '';
+      renderEmergencyLocationResult(getEffectiveState(), appData.identity);
     }
     else if (ch === 'flight-checkin-select') {
       ui.selectedCheckinAirline = el.value || '';
