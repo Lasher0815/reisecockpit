@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261210175938">
+  <meta name="app-build-version" content="20261211065001">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -4778,9 +4778,13 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                   </div>
                   <div class="form-group">
                     <label class="field-label" for="acc-contact-phone">📞 Telefon Vermieter</label>
-                    <input type="tel" id="acc-contact-phone" class="input-field input-compact" placeholder="z.B. +47 900 12345">
+                    <input type="tel" id="acc-contact-phone" class="input-field input-compact" placeholder="z.B. +47 72 12345">
                   </div>
                   <div class="form-group">
+                    <label class="field-label" for="acc-contact-mobile">📱 Handynummer Vermieter (WhatsApp / Notfall-GPS)</label>
+                    <input type="tel" id="acc-contact-mobile" class="input-field input-compact" placeholder="z.B. +47 900 12345">
+                  </div>
+                  <div class="form-group full-width">
                     <label class="field-label" for="acc-contact-email">✉️ E-Mail Vermieter</label>
                     <input type="email" id="acc-contact-email" class="input-field input-compact" placeholder="z.B. post@camp.no">
                   </div>
@@ -7369,6 +7373,7 @@ const DEFAULT_TRAVEL_PLAN = {
     bookingRef: '',
     contactName: '',
     contactPhone: '',
+    contactMobile: '',
     contactEmail: '',
     boatInfo: '',
     accessInfo: '',
@@ -8941,6 +8946,7 @@ function sanitizeState(targetState = state, targetUi = uiState) {
       bookingRef: String(rawAcc.bookingRef || '').trim(),
       contactName: String(rawAcc.contactName || '').trim(),
       contactPhone: String(rawAcc.contactPhone || '').trim(),
+      contactMobile: String(rawAcc.contactMobile || '').trim(),
       contactEmail: String(rawAcc.contactEmail || '').trim(),
       boatInfo: String(rawAcc.boatInfo || '').trim(),
       accessInfo: String(rawAcc.accessInfo || '').trim(),
@@ -14477,7 +14483,7 @@ function collectGlobalSearchHits(query, currentState = state) {
   }
 
   const acc = currentState.travelPlan?.accommodation || {};
-  if (acc.name && matchesSmartSearch([acc.name, acc.street, acc.zipCity, acc.country, acc.bookingRef, acc.contactName, acc.boatInfo, acc.accessInfo, acc.notes], q)) {
+  if (acc.name && matchesSmartSearch([acc.name, acc.street, acc.zipCity, acc.country, acc.bookingRef, acc.contactName, acc.contactPhone, acc.contactMobile, acc.boatInfo, acc.accessInfo, acc.notes], q)) {
     groups.push({
       title: '🏡 Unterkunft & Camp (1)',
       items: [{ title: acc.name, sub: buildAccommodationAddressLine(acc) || acc.boatInfo || 'Unterkunftsdaten', target: 'accommodation', query: '' }]
@@ -22048,6 +22054,7 @@ function saveAccommodationInState(data, targetState = state) {
     bookingRef: String(data?.bookingRef || '').trim(),
     contactName: String(data?.contactName || '').trim(),
     contactPhone: String(data?.contactPhone || '').trim(),
+    contactMobile: String(data?.contactMobile || '').trim(),
     contactEmail: String(data?.contactEmail || '').trim(),
     boatInfo: String(data?.boatInfo || '').trim(),
     accessInfo: String(data?.accessInfo || '').trim(),
@@ -24291,7 +24298,7 @@ function renderPlanningOverview(plan, meta, cars, flights, ferries, stopovers, p
           ${acc.name ? `<div><strong>🏡 ${escapeHtml(acc.name)}</strong>${acc.bookingRef ? ` <span class="shopping-qty-badge">Ref: ${escapeHtml(acc.bookingRef)}</span>` : ''}</div>` : ''}
           ${accAddr ? `<div>📍 ${escapeHtml(accAddr)}${mapsUrl ? ` · <a href="${escapeHtml(mapsUrl)}" target="_blank" rel="noopener noreferrer" data-stop-prop="1">🗺️ Karte</a>` : ''}</div>` : ''}
           ${(acc.checkIn || acc.checkOut) ? `<div class="muted-sm">🔑 Check-in: <strong>${escapeHtml(acc.checkIn || '–')}</strong> · Check-out: <strong>${escapeHtml(acc.checkOut || '–')}</strong></div>` : ''}
-          ${(acc.contactName || acc.contactPhone) ? `<div class="muted-sm">📞 Kontakt: ${escapeHtml(acc.contactName || '')} ${acc.contactPhone ? `<a href="tel:${escapeHtml(acc.contactPhone.replace(/[^+\d]/g, ''))}" data-stop-prop="1">${escapeHtml(acc.contactPhone)}</a>` : ''}</div>` : ''}
+          ${(acc.contactName || acc.contactPhone || acc.contactMobile) ? `<div class="muted-sm">📞 Kontakt: ${escapeHtml(acc.contactName || '')} ${acc.contactPhone ? `<a href="tel:${escapeHtml(acc.contactPhone.replace(/[^+\d]/g, ''))}" data-stop-prop="1">${escapeHtml(acc.contactPhone)}</a>` : ''}${acc.contactMobile ? ` · 📱 <a href="tel:${escapeHtml(acc.contactMobile.replace(/[^+\d]/g, ''))}" data-stop-prop="1">${escapeHtml(acc.contactMobile)}</a>` : ''}</div>` : ''}
         </div>
       `;
 
@@ -24861,6 +24868,7 @@ function renderPlanningAccommodationView() {
   setVal('acc-checkout', acc.checkOut);
   setVal('acc-contact-name', acc.contactName);
   setVal('acc-contact-phone', acc.contactPhone);
+  setVal('acc-contact-mobile', acc.contactMobile);
   setVal('acc-contact-email', acc.contactEmail);
   setVal('acc-boat-info', acc.boatInfo);
   setVal('acc-access-info', acc.accessInfo);
@@ -24870,7 +24878,7 @@ function renderPlanningAccommodationView() {
   if (!previewEl) return;
   const fullAddr = buildAccommodationAddressLine(acc);
   const mapsUrl = buildAccommodationMapsUrl(acc);
-  const hasAny = Boolean(acc.name || fullAddr || acc.bookingRef || acc.contactName || acc.contactPhone || acc.boatInfo || acc.accessInfo || acc.notes);
+  const hasAny = Boolean(acc.name || fullAddr || acc.bookingRef || acc.contactName || acc.contactPhone || acc.contactMobile || acc.boatInfo || acc.accessInfo || acc.notes);
 
   if (!hasAny) {
     previewEl.innerHTML = `
@@ -24884,6 +24892,7 @@ function renderPlanningAccommodationView() {
   }
 
   const telHref = acc.contactPhone ? 'tel:' + acc.contactPhone.replace(/[^+\d]/g, '') : '';
+  const mobileHref = acc.contactMobile ? 'tel:' + acc.contactMobile.replace(/[^+\d]/g, '') : '';
   previewEl.innerHTML = `
     <div class="stack-md">
       <div class="panel-box" style="margin:0;">
@@ -24911,12 +24920,13 @@ function renderPlanningAccommodationView() {
         </div>
       ` : ''}
 
-      ${(acc.contactName || acc.contactPhone || acc.contactEmail) ? `
+      ${(acc.contactName || acc.contactPhone || acc.contactMobile || acc.contactEmail) ? `
         <div class="panel-box" style="margin:0;">
           <div class="section-label" style="margin-top:0;">👤 Vermieter / Ansprechpartner vor Ort</div>
           <div class="stack-xs" style="font-size:13px;">
             ${acc.contactName ? `<div><strong>${escapeHtml(acc.contactName)}</strong></div>` : ''}
             ${acc.contactPhone ? `<div>📞 <a href="${escapeHtml(telHref)}" data-stop-prop="1">${escapeHtml(acc.contactPhone)}</a></div>` : ''}
+            ${acc.contactMobile ? `<div>📱 <a href="${escapeHtml(mobileHref)}" data-stop-prop="1">${escapeHtml(acc.contactMobile)}</a> <span class="muted-xs">(Mobil / WhatsApp)</span></div>` : ''}
             ${acc.contactEmail ? `<div>✉️ <a href="mailto:${encodeURIComponent(acc.contactEmail)}" data-stop-prop="1">${escapeHtml(acc.contactEmail)}</a></div>` : ''}
           </div>
         </div>
@@ -25553,6 +25563,7 @@ function handleSaveAccommodation(e, onUpdated) {
     checkOut: document.getElementById('acc-checkout')?.value || '',
     contactName: document.getElementById('acc-contact-name')?.value || '',
     contactPhone: document.getElementById('acc-contact-phone')?.value || '',
+    contactMobile: document.getElementById('acc-contact-mobile')?.value || '',
     contactEmail: document.getElementById('acc-contact-email')?.value || '',
     boatInfo: document.getElementById('acc-boat-info')?.value || '',
     accessInfo: document.getElementById('acc-access-info')?.value || '',
@@ -25763,8 +25774,8 @@ function generateTravelPlanTextReport(scope = 'BASIC', singlePerson = '', curren
     if (acc.name) lines.push(`• Unterkunft:    ${acc.name}${acc.bookingRef ? ' (Buchung: ' + acc.bookingRef + ')' : ''}`);
     if (fullAddr) lines.push(`• Adresse:       ${fullAddr}`);
     if (acc.checkIn || acc.checkOut) lines.push(`• Check-in/out:  Check-in ${acc.checkIn || '–'} | Check-out ${acc.checkOut || '–'}`);
-    if (acc.contactName || acc.contactPhone || acc.contactEmail) {
-      const cParts = [acc.contactName, acc.contactPhone ? `Tel: ${acc.contactPhone}` : '', acc.contactEmail ? `Mail: ${acc.contactEmail}` : ''].filter(Boolean);
+    if (acc.contactName || acc.contactPhone || acc.contactMobile || acc.contactEmail) {
+      const cParts = [acc.contactName, acc.contactPhone ? `Tel: ${acc.contactPhone}` : '', acc.contactMobile ? `Mobil: ${acc.contactMobile}` : '', acc.contactEmail ? `Mail: ${acc.contactEmail}` : ''].filter(Boolean);
       lines.push(`• Vermieter:     ${cParts.join(' · ')}`);
     }
     if (acc.boatInfo) lines.push(`• Boot / Steg:   ${acc.boatInfo}`);
@@ -26793,6 +26804,7 @@ function generateTravelPlanHtml(scope = 'BASIC', singlePerson = '', currentState
           <div>🔑 Check-in: <strong>${escapeHtml(acc.checkIn || '–')}</strong> · Check-out: <strong>${escapeHtml(acc.checkOut || '–')}</strong></div>
           ${acc.contactName ? `<div>👤 ${escapeHtml(acc.contactName)}</div>` : ''}
           ${acc.contactPhone ? `<div>📞 ${escapeHtml(acc.contactPhone)}</div>` : ''}
+          ${acc.contactMobile ? `<div>📱 ${escapeHtml(acc.contactMobile)}</div>` : ''}
           ${acc.contactEmail ? `<div>✉️ ${escapeHtml(acc.contactEmail)}</div>` : ''}
         </div>
         ${(acc.boatInfo || acc.accessInfo || acc.notes) ? `
