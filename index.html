@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261211065001">
+  <meta name="app-build-version" content="20261211070129">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -4768,22 +4768,22 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                 <label class="field-label" for="acc-checkout">🧳 Check-out</label>
                 <input type="text" id="acc-checkout" class="input-field input-compact" placeholder="z.B. Sa bis 10:00 Uhr">
               </div>
+              <div class="form-group full-width">
+                <label class="field-label" for="acc-contact-name">👤 Vermieter / Ansprechpartner vor Ort</label>
+                <input type="text" id="acc-contact-name" class="input-field input-compact" placeholder="z.B. Ole Hansen (Camp-Betreuer)">
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="acc-contact-mobile">📱 Handynummer Vermieter (WhatsApp / Notfall-GPS)</label>
+                <input type="tel" id="acc-contact-mobile" class="input-field input-compact" placeholder="z.B. +47 900 12345">
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="acc-contact-phone">📞 Telefon Vermieter (optional)</label>
+                <input type="tel" id="acc-contact-phone" class="input-field input-compact" placeholder="z.B. +47 72 12345">
+              </div>
 
               <details class="form-details-section" id="acc-details-extra">
-                <summary>👤 Vermieter, Zugang, Boot &amp; Maps (optional)</summary>
+                <summary>✉️ E-Mail, Zugang, Boot &amp; Maps (optional)</summary>
                 <div class="form-details-body form-grid">
-                  <div class="form-group full-width">
-                    <label class="field-label" for="acc-contact-name">👤 Vermieter / Ansprechpartner vor Ort</label>
-                    <input type="text" id="acc-contact-name" class="input-field input-compact" placeholder="z.B. Ole Hansen (Camp-Betreuer)">
-                  </div>
-                  <div class="form-group">
-                    <label class="field-label" for="acc-contact-phone">📞 Telefon Vermieter</label>
-                    <input type="tel" id="acc-contact-phone" class="input-field input-compact" placeholder="z.B. +47 72 12345">
-                  </div>
-                  <div class="form-group">
-                    <label class="field-label" for="acc-contact-mobile">📱 Handynummer Vermieter (WhatsApp / Notfall-GPS)</label>
-                    <input type="tel" id="acc-contact-mobile" class="input-field input-compact" placeholder="z.B. +47 900 12345">
-                  </div>
                   <div class="form-group full-width">
                     <label class="field-label" for="acc-contact-email">✉️ E-Mail Vermieter</label>
                     <input type="email" id="acc-contact-email" class="input-field input-compact" placeholder="z.B. post@camp.no">
