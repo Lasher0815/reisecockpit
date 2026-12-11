@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>ReiseClient – Mein Reise-Begleiter</title>
-  <meta name="app-build-version" content="20261210182302">
+  <meta name="app-build-version" content="20261211065001">
   <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ReiseClient">
@@ -7487,21 +7487,41 @@
     );
   }
 
-  function getEmergencyWaCandidates(st, me) {
+  function getEmergencyWaCandidates(st, me, { includeLandlord = false } = {}) {
     const participants = Array.isArray(st?.participants) ? st.participants : [];
     const leader = participants.includes(st?.tourLeader) ? st.tourLeader : '';
     const ordered = leader
       ? [leader, ...participants.filter(p => p !== leader)]
       : [...participants];
     const detailsMap = st?.participantDetails || {};
-    return ordered
+    const list = ordered
       .filter(p => p && p !== me)
       .map(p => {
         const phone = String(detailsMap[p]?.phone || '').trim();
         const waBase = buildWhatsAppHref(phone);
-        return { name: p, phone, waBase, isLeader: p === leader };
+        return { id: p, name: p, phone, waBase, isLeader: p === leader, isLandlord: false };
       })
       .filter(c => Boolean(c.waBase));
+
+    if (includeLandlord) {
+      const acc = st?.travelPlan?.accommodation || {};
+      const landlordMobile = String(acc.contactMobile || '').trim();
+      const landlordWaBase = buildWhatsAppHref(landlordMobile);
+      if (landlordWaBase) {
+        const landlordEntry = {
+          id: '__landlord__',
+          name: acc.contactName ? `Vermieter (${acc.contactName})` : 'Vermieter',
+          phone: landlordMobile,
+          waBase: landlordWaBase,
+          isLeader: false,
+          isLandlord: true
+        };
+        const insertIdx = (list.length > 0 && list[0].isLeader) ? 1 : 0;
+        list.splice(insertIdx, 0, landlordEntry);
+      }
+    }
+
+    return list;
   }
 
   function buildEmergencyLocationMessage(gps, st, me) {
@@ -7520,7 +7540,7 @@
 
   function renderEmergencyLocationResult(st, me) {
     const btn = document.getElementById('btn-emergency-send-loc');
-    const candidates = getEmergencyWaCandidates(st, me);
+    const candidates = getEmergencyWaCandidates(st, me, { includeLandlord: true });
     if (btn) {
       btn.disabled = Boolean(ui.emergencyGpsBusy);
       if (ui.emergencyGpsBusy) {
@@ -7551,7 +7571,7 @@
     const timeStr = new Date(gps.ts).toLocaleTimeString('de-DE', { hour: '2-digit', minute: '2-digit' });
     const mapsUrl = `https://maps.google.com/?q=${Number(gps.lat).toFixed(6)},${Number(gps.lon).toFixed(6)}`;
     const msgText = buildEmergencyLocationMessage(gps, st, me);
-    const selRecipient = candidates.find(c => c.name === ui.emergencyWaRecipient) || candidates[0] || null;
+    const selRecipient = candidates.find(c => c.id === ui.emergencyWaRecipient) || candidates[0] || null;
     const waUrl = selRecipient ? buildWhatsAppHrefWithText(selRecipient.phone, msgText) : '';
 
     resEl.innerHTML = `
@@ -7587,10 +7607,10 @@
       return;
     }
 
-    const candidates = getEmergencyWaCandidates(st, me);
+    const candidates = getEmergencyWaCandidates(st, me, { includeLandlord: true });
     const selEl = document.getElementById('emergency-wa-recipient');
     if (selEl && selEl.value) ui.emergencyWaRecipient = selEl.value;
-    const recipient = candidates.find(c => c.name === ui.emergencyWaRecipient) || candidates[0] || null;
+    const recipient = candidates.find(c => c.id === ui.emergencyWaRecipient) || candidates[0] || null;
 
     // Wenn bereits eine frische GPS-Position (< 30 s) vorliegt: sofort synchron aus dem Klick heraus WhatsApp-App öffnen!
     if (!forceRefresh && autoOpen && recipient && ui.emergencyGpsLast && (Date.now() - ui.emergencyGpsLast.ts) < 30000) {
@@ -7986,7 +8006,7 @@
           ${addr ? `<div class="muted-sm mb-xs">📍 ${escapeHtml(addr)}</div>` : ''}
           ${(acc.checkIn || acc.checkOut) ? `<div class="muted-sm mb-xs">🔑 Check-in: <strong>${escapeHtml(acc.checkIn || '–')}</strong> · Check-out: <strong>${escapeHtml(acc.checkOut || '–')}</strong></div>` : ''}
           ${acc.bookingRef ? `<div class="muted-sm mb-xs">🔖 Buchungsnr.: <strong>${escapeHtml(acc.bookingRef)}</strong></div>` : ''}
-          ${(acc.contactName || acc.contactPhone) ? `<div class="muted-sm mb-xs">📞 Vor Ort: ${escapeHtml([acc.contactName, acc.contactPhone].filter(Boolean).join(' · '))}</div>` : ''}
+          ${(acc.contactName || acc.contactPhone || acc.contactMobile) ? `<div class="muted-sm mb-xs">📞 Vor Ort: ${escapeHtml([acc.contactName, acc.contactPhone, acc.contactMobile ? `📱 ${acc.contactMobile}` : ''].filter(Boolean).join(' · '))}</div>` : ''}
           ${acc.boatInfo ? `<div class="muted-sm mb-xs">🚤 Boot: ${escapeHtml(acc.boatInfo)}</div>` : ''}
           ${acc.accessInfo ? `<div class="muted-sm mb-xs">🚪 Zugang: ${escapeHtml(acc.accessInfo)}</div>` : ''}
           ${tp.meetingPoint ? `<div class="muted-sm mb-xs">🤝 Treffpunkt: <strong>${escapeHtml(tp.meetingPoint)}</strong></div>` : ''}
@@ -8416,6 +8436,9 @@
     const accAddrFull = [acc.name, acc.street, acc.zipCity, acc.country].filter(Boolean).join(', ');
     const accContactPhone = String(acc.contactPhone || '').trim();
     const accContactTel = buildTelHref(accContactPhone);
+    const accContactMobile = String(acc.contactMobile || '').trim();
+    const accContactMobileTel = buildTelHref(accContactMobile);
+    const accContactMobileWa = buildWhatsAppHref(accContactMobile);
 
     const myDet = (me && detailsMap[me]) || {};
     const myFullName = [myDet.firstName, myDet.lastName].filter(Boolean).join(' ').trim() || me || '…';
@@ -8424,9 +8447,9 @@
     const myEmergencyPhone = extractPhoneFromText(myEmergencyRaw);
     const myEmergencyTel = buildTelHref(myEmergencyPhone);
 
-    const waCandidates = getEmergencyWaCandidates(st, me);
-    if (!waCandidates.some(c => c.name === ui.emergencyWaRecipient)) {
-      ui.emergencyWaRecipient = waCandidates[0]?.name || '';
+    const waCandidates = getEmergencyWaCandidates(st, me, { includeLandlord: true });
+    if (!waCandidates.some(c => c.id === ui.emergencyWaRecipient)) {
+      ui.emergencyWaRecipient = waCandidates[0]?.id || '';
     }
 
     const isAndroid = /Android/i.test(navigator.userAgent || '');
@@ -8478,12 +8501,12 @@
           ${waCandidates.length > 0 ? `
             <div class="filter-row">
               <select id="emergency-wa-recipient" class="input-field filter-select" data-change="emergency-wa-recipient" aria-label="Empfänger für Standort-Nachricht">
-                ${waCandidates.map(c => `<option value="${escapeHtml(c.name)}" ${c.name === ui.emergencyWaRecipient ? 'selected' : ''}>${c.isLeader ? '👑 ' : ''}${escapeHtml(c.name)} (${escapeHtml(c.phone)})</option>`).join('')}
+                ${waCandidates.map(c => `<option value="${escapeHtml(c.id)}" ${c.id === ui.emergencyWaRecipient ? 'selected' : ''}>${c.isLeader ? '👑 ' : (c.isLandlord ? '🏡 ' : '')}${escapeHtml(c.name)} (${escapeHtml(c.phone)})</option>`).join('')}
               </select>
               <button type="button" class="btn btn-primary btn-sm" id="btn-emergency-send-loc" data-action="emergency-send-location" ${ui.emergencyGpsBusy ? 'disabled' : ''}>${ui.emergencyGpsBusy ? '⏳ Ermittle GPS …' : '📍 Standort senden'}</button>
             </div>
           ` : `
-            <div class="muted-xs">Bei den anderen Teilnehmern ist noch keine Telefonnummer hinterlegt. Du kannst deine GPS-Koordinaten trotzdem ermitteln:</div>
+            <div class="muted-xs">Bei den anderen Teilnehmern und beim Vermieter ist noch keine Handynummer hinterlegt. Du kannst deine GPS-Koordinaten trotzdem ermitteln:</div>
             <button type="button" class="btn btn-secondary btn-sm btn-block" id="btn-emergency-send-loc" data-action="emergency-send-location" ${ui.emergencyGpsBusy ? 'disabled' : ''}>${ui.emergencyGpsBusy ? '⏳ Ermittle GPS …' : '📍 GPS-Koordinaten ermitteln'}</button>
           `}
           <div id="emergency-gps-result"></div>
@@ -8538,15 +8561,18 @@
             ` : ''}
           </div>
         ` : ''}
-        ${(accAddrFull || acc.contactName || accContactPhone) ? `
+        ${(accAddrFull || acc.contactName || accContactPhone || accContactMobile) ? `
           <div class="emergency-row">
             <div style="flex:1; min-width:160px;">
               <div class="fw-bold">🏡 Unterkunft / Vor Ort${acc.contactName ? ' · ' + escapeHtml(acc.contactName) : ''}</div>
               ${accAddrFull ? `<div class="muted-xs">📍 ${escapeHtml(accAddrFull)}</div>` : ''}
               ${accContactPhone ? `<div class="muted-xs">📞 ${escapeHtml(accContactPhone)}</div>` : ''}
+              ${accContactMobile ? `<div class="muted-xs">📱 ${escapeHtml(accContactMobile)}</div>` : ''}
             </div>
             <div class="flex-row" style="gap:5px;">
               ${accContactTel ? `<a href="${escapeHtml(accContactTel)}" class="btn btn-primary btn-xs">📞 Vor Ort</a>` : ''}
+              ${accContactMobileTel ? `<a href="${escapeHtml(accContactMobileTel)}" class="btn btn-primary btn-xs">📱 Mobil</a>` : ''}
+              ${accContactMobileWa ? `<a href="${escapeHtml(accContactMobileWa)}" target="_blank" rel="noopener noreferrer" class="btn btn-secondary btn-xs btn-wa">💬 WhatsApp</a>` : ''}
               ${accAddrFull ? `<button type="button" class="btn btn-secondary btn-xs" data-action="copy-text" data-copy="${escapeHtml(accAddrFull)}" data-label="Unterkunfts-Adresse" title="Adresse kopieren">📋 Adresse</button>` : ''}
             </div>
           </div>
