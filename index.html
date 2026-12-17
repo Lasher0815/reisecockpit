@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261217234028">
+  <meta name="app-build-version" content="20261217234856">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -4293,9 +4293,6 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </label>
     </div>
   </nav>
-
-  <!-- Warnhinweis bei zum Reisezeitpunkt abgelaufenen Ausweisdokumenten -->
-  <div id="id-expiry-alert-banner" class="id-expiry-alert hidden" role="alert"></div>
 
   <!-- Warnhinweis bei fälligen Veranstalter-Anzahlungen / ablaufenden Angebots-Optionen -->
   <div id="offer-due-alert-banner" class="offer-due-alert hidden" role="alert"></div>
@@ -22803,28 +22800,6 @@ function updatePaxIdExpiryLiveWarning() {
   }
 }
 
-function renderGlobalIdExpiryBanner() {
-  const banner = document.getElementById('id-expiry-alert-banner');
-  if (!banner) return;
-  const expired = getExpiredTravelIdsForTrip(state);
-  if (expired.length === 0) {
-    banner.classList.add('hidden');
-    banner.innerHTML = '';
-    return;
-  }
-  banner.classList.remove('hidden');
-  const itemsHtml = expired.map(item =>
-    `<div>• <strong>${escapeHtml(item.displayName)}</strong> (${escapeHtml(item.idType)}${item.idNumber ? ' ' + escapeHtml(item.idNumber) : ''}, gültig bis <strong>${escapeHtml(formatDateDE(item.idValidUntil))}</strong> – ${escapeHtml(item.reason)})</div>`
-  ).join('');
-  banner.innerHTML = `
-    <div class="min-w-0 flex-1">
-      <div class="id-expiry-alert-title">⚠️ Achtung: ${expired.length === 1 ? 'Ausweisdokument zum Zeitpunkt der Reise abgelaufen!' : `${expired.length} Ausweisdokumente zum Zeitpunkt der Reise abgelaufen!`}</div>
-      <div class="stack-xs">${itemsHtml}</div>
-    </div>
-    <button type="button" class="btn btn-danger btn-sm" data-action="goto-expired-id" data-name="${escapeHtml(expired[0].name)}">🪪 Ausweis prüfen</button>
-  `;
-}
-
 function getSortedFlights(targetState = state) {
   const list = Array.isArray(targetState.travelPlan?.flights) ? [...targetState.travelPlan.flights] : [];
   const dirOrder = { outbound: 0, transfer: 1, return: 2 };
@@ -31816,7 +31791,6 @@ function renderSummary(settlement) {
   if (subPackEl) subPackEl.textContent = String(packOpen);
   const subMealEl = document.getElementById('subtab-mealplan-count');
   if (subMealEl) subMealEl.textContent = String((state.mealPlan || []).length);
-  renderGlobalIdExpiryBanner();
   renderGlobalOfferDueBanner();
   syncSearchClearButtons();
   if (typeof renderRcPresenceHeader === 'function') renderRcPresenceHeader();
