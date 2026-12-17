@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261217213037">
+  <meta name="app-build-version" content="20261217214309">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -576,6 +576,97 @@ body, html {
   }
   .expenses-mobile-wrap {
     display: flex;
+  }
+
+  /* Einkaufs- & Packliste auf Smartphones als ruhige Checklisten-Zeilen */
+  .shopping-table,
+  .shopping-table tbody,
+  .shopping-table tfoot {
+    display: block;
+    width: 100%;
+  }
+  .shopping-table thead {
+    display: none;
+  }
+  .shopping-table tr.shopping-group-row {
+    display: block;
+    width: 100%;
+  }
+  .shopping-table tr.shopping-group-row td {
+    display: block;
+    width: 100%;
+    padding: 8px 10px;
+  }
+  .shopping-table tr.shopping-tr {
+    display: grid;
+    grid-template-columns: 36px minmax(0, 1fr) auto;
+    column-gap: 8px;
+    row-gap: 4px;
+    padding: 10px 10px;
+    border-bottom: 1px solid var(--border);
+    align-items: start;
+  }
+  .shopping-table tr.shopping-tr td {
+    display: block;
+    padding: 0;
+    border: none;
+    white-space: normal;
+  }
+  .shopping-table tr.shopping-tr td.shopping-col-check {
+    grid-column: 1;
+    grid-row: 1 / span 3;
+    width: 36px;
+    padding-top: 1px;
+  }
+  .shopping-table tr.shopping-tr td.shopping-col-title {
+    grid-column: 2;
+    grid-row: 1;
+    min-width: 0;
+  }
+  .shopping-table tr.shopping-tr td.shopping-col-qty {
+    grid-column: 3;
+    grid-row: 1;
+    text-align: right;
+    white-space: nowrap;
+  }
+  .shopping-table tr.shopping-tr td.shopping-col-note {
+    grid-column: 2 / span 2;
+    grid-row: 2;
+    font-size: 12px;
+    line-height: 1.35;
+  }
+  .shopping-table tr.shopping-tr td.shopping-col-assignee {
+    grid-column: 2;
+    grid-row: 3;
+    align-self: center;
+    padding-top: 2px;
+  }
+  .shopping-table tr.shopping-tr td.shopping-col-actions {
+    grid-column: 3;
+    grid-row: 3;
+    align-self: center;
+    padding-top: 2px;
+  }
+  .shopping-table tr.shopping-tr td.is-empty {
+    display: none;
+  }
+  .shopping-table tr.shopping-tr .shopping-assignee-select {
+    max-width: 100%;
+    font-size: 12px;
+    padding: 4px 6px;
+  }
+  .shopping-table tfoot tr {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 6px;
+    padding: 8px 10px;
+  }
+  .shopping-table tfoot td {
+    display: block;
+    padding: 0;
+    border: none;
   }
 }
 
@@ -4410,12 +4501,20 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           </div>
         </div>
 
-        <div class="divider-top grid-2">
-          <button type="button" class="btn btn-settlement btn-md" data-action="export-settlement-html">📄 HTML-Übersicht</button>
-          <button type="button" class="btn btn-primary btn-md" data-action="open-settlement-mail">✉️ Per Mail senden</button>
-          <button type="button" class="btn btn-secondary btn-md" data-action="share-settlement-text">📋 Text teilen / kopieren</button>
-          <button type="button" class="btn btn-secondary btn-md" data-action="goto-backup">💾 Stand speichern</button>
-        </div>
+        <details class="clean-accordion mt-md" id="settlement-export-details" style="margin-bottom:0;">
+          <summary>
+            <span class="clean-accordion-title">📤 Abrechnung teilen &amp; exportieren</span>
+            <span class="clean-accordion-pill">HTML · Mail · Text</span>
+          </summary>
+          <div class="clean-accordion-body">
+            <div class="grid-2">
+              <button type="button" class="btn btn-settlement btn-md" data-action="export-settlement-html">📄 HTML-Übersicht</button>
+              <button type="button" class="btn btn-primary btn-md" data-action="open-settlement-mail">✉️ Per Mail senden</button>
+              <button type="button" class="btn btn-secondary btn-md" data-action="share-settlement-text">📋 Text teilen / kopieren</button>
+              <button type="button" class="btn btn-secondary btn-md" data-action="goto-backup">💾 Stand speichern</button>
+            </div>
+          </div>
+        </details>
       </div>
     </section>
 
@@ -4939,13 +5038,9 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                   <label class="field-label">Richtung</label>
                   <div class="pill-selector" id="ferry-direction-pills"></div>
                 </div>
-                <div class="form-group">
+                <div class="form-group full-width">
                   <label class="field-label" for="ferry-company">Reederei / Fähre</label>
                   <input type="text" id="ferry-company" class="input-field input-compact" placeholder="z.B. Color Line, Fjord Line, Stena">
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="ferry-booking-ref">Buchungsnummer</label>
-                  <input type="text" id="ferry-booking-ref" class="input-field input-compact" placeholder="z.B. CL-987654">
                 </div>
                 <div class="form-group">
                   <label class="field-label" for="ferry-from">Abfahrtshafen *</label>
@@ -4960,39 +5055,50 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                   <input type="date" id="ferry-dep-date" class="input-field input-compact">
                 </div>
                 <div class="form-group">
-                  <label class="field-label" for="ferry-checkin-time">🪪 Check-in / Boarding</label>
-                  <input type="time" id="ferry-checkin-time" class="input-field input-compact">
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="ferry-dep-time">⛴️ Abfahrt</label>
+                  <label class="field-label" for="ferry-dep-time">Abfahrt</label>
                   <input type="time" id="ferry-dep-time" class="input-field input-compact">
                 </div>
-                <div class="form-group">
-                  <label class="field-label" for="ferry-arr-time">⚓ Ankunft</label>
-                  <input type="time" id="ferry-arr-time" class="input-field input-compact">
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="ferry-arr-date">Ankunfts-Datum (Folgetag)</label>
-                  <input type="date" id="ferry-arr-date" class="input-field input-compact">
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="ferry-cabin">🛏️ Kabine / Deck</label>
-                  <input type="text" id="ferry-cabin" class="input-field input-compact" placeholder="z.B. 2× 2er-Innenkabine, Deck 8">
-                </div>
+
+                <details class="form-details-section" id="ferry-details-extra">
+                  <summary>Check-in, Ankunft, Buchung, Kabine, Fahrzeug &amp; Teilnehmer (optional)</summary>
+                  <div class="form-details-body form-grid">
+                    <div class="form-group">
+                      <label class="field-label" for="ferry-booking-ref">Buchungsnummer</label>
+                      <input type="text" id="ferry-booking-ref" class="input-field input-compact" placeholder="z.B. CL-987654">
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="ferry-checkin-time">Check-in / Boarding</label>
+                      <input type="time" id="ferry-checkin-time" class="input-field input-compact">
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="ferry-arr-time">Ankunft</label>
+                      <input type="time" id="ferry-arr-time" class="input-field input-compact">
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="ferry-arr-date">Ankunfts-Datum (Folgetag)</label>
+                      <input type="date" id="ferry-arr-date" class="input-field input-compact">
+                    </div>
+                    <div class="form-group full-width">
+                      <label class="field-label" for="ferry-cabin">Kabine / Deck</label>
+                      <input type="text" id="ferry-cabin" class="input-field input-compact" placeholder="z.B. 2× 2er-Innenkabine, Deck 8">
+                    </div>
+                    <div class="form-group full-width">
+                      <label class="field-label" for="ferry-vehicle">Fahrzeuge / Kennzeichen auf der Fähre</label>
+                      <input type="text" id="ferry-vehicle" class="input-field input-compact" placeholder="z.B. M-AB 1234 (bis 2,40m Höhe)">
+                    </div>
+                    <div class="form-group full-width">
+                      <label class="field-label">Teilnehmer auf dieser Fähre</label>
+                      <div class="pill-selector" id="ferry-participants-pills"></div>
+                    </div>
+                    <div class="form-group full-width">
+                      <label class="field-label" for="ferry-note">Hinweis (Buffet, Check-in-Frist...)</label>
+                      <input type="text" id="ferry-note" class="input-field input-compact" placeholder="z.B. 60 Min. vorher am Terminal, Frühstücksbuffet gebucht">
+                    </div>
+                  </div>
+                </details>
+
                 <div class="form-group full-width">
-                  <label class="field-label" for="ferry-vehicle">🚗 Fahrzeuge / Kennzeichen auf der Fähre</label>
-                  <input type="text" id="ferry-vehicle" class="input-field input-compact" placeholder="z.B. M-AB 1234 (bis 2,40m Höhe)">
-                </div>
-                <div class="form-group full-width">
-                  <label class="field-label">Teilnehmer auf dieser Fähre</label>
-                  <div class="pill-selector" id="ferry-participants-pills"></div>
-                </div>
-                <div class="form-group full-width">
-                  <label class="field-label" for="ferry-note">📝 Hinweis (Buffet, Check-in-Frist...)</label>
-                  <input type="text" id="ferry-note" class="input-field input-compact" placeholder="z.B. 60 Min. vorher am Terminal, Frühstücksbuffet gebucht">
-                </div>
-                <div class="form-group full-width">
-                  <button type="submit" class="btn btn-primary w-full" id="submit-ferry-btn">➕ Fähre hinzufügen</button>
+                  <button type="submit" class="btn btn-primary w-full" id="submit-ferry-btn">Fähre hinzufügen</button>
                 </div>
               </div>
             </form>
@@ -5010,16 +5116,12 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                   <label class="field-label">Reiseabschnitt</label>
                   <div class="pill-selector" id="stopover-direction-pills"></div>
                 </div>
-                <div class="form-group">
+                <div class="form-group full-width">
                   <label class="field-label" for="stopover-name">Hotel / Hütte / Ort *</label>
                   <input type="text" id="stopover-name" class="input-field input-compact" placeholder="z.B. Motel Elverum / Camping-Hütte">
                 </div>
-                <div class="form-group">
-                  <label class="field-label" for="stopover-booking-ref">Buchungsnummer</label>
-                  <input type="text" id="stopover-booking-ref" class="input-field input-compact" placeholder="z.B. BKG-45129">
-                </div>
                 <div class="form-group full-width">
-                  <label class="field-label" for="stopover-address">📍 Adresse / PLZ &amp; Ort</label>
+                  <label class="field-label" for="stopover-address">Adresse / PLZ &amp; Ort</label>
                   <input type="text" id="stopover-address" class="input-field input-compact" placeholder="z.B. Storgata 14, 2406 Elverum, Norwegen">
                 </div>
                 <div class="form-group">
@@ -5027,35 +5129,46 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                   <input type="date" id="stopover-checkin-date" class="input-field input-compact">
                 </div>
                 <div class="form-group">
-                  <label class="field-label" for="stopover-checkin-time">🔑 Check-in Zeit</label>
-                  <input type="text" id="stopover-checkin-time" class="input-field input-compact" placeholder="z.B. ab 16:00 Uhr">
-                </div>
-                <div class="form-group">
                   <label class="field-label" for="stopover-checkout-date">Abreise-Datum</label>
                   <input type="date" id="stopover-checkout-date" class="input-field input-compact">
                 </div>
-                <div class="form-group">
-                  <label class="field-label" for="stopover-checkout-time">🧳 Check-out / Weiterfahrt</label>
-                  <input type="text" id="stopover-checkout-time" class="input-field input-compact" placeholder="z.B. 07:30 Uhr">
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="stopover-phone">📞 Telefon / Kontakt</label>
-                  <input type="tel" id="stopover-phone" class="input-field input-compact" placeholder="z.B. +47 62 41 00 00">
-                </div>
-                <div class="form-group">
-                  <label class="field-label" for="stopover-maps">🗺️ Maps-Link / GPS</label>
-                  <input type="text" id="stopover-maps" class="input-field input-compact" placeholder="optional">
-                </div>
+
+                <details class="form-details-section" id="stopover-details-extra">
+                  <summary>Check-in/out, Buchung, Kontakt, Maps &amp; Teilnehmer (optional)</summary>
+                  <div class="form-details-body form-grid">
+                    <div class="form-group">
+                      <label class="field-label" for="stopover-booking-ref">Buchungsnummer</label>
+                      <input type="text" id="stopover-booking-ref" class="input-field input-compact" placeholder="z.B. BKG-45129">
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="stopover-phone">Telefon / Kontakt</label>
+                      <input type="tel" id="stopover-phone" class="input-field input-compact" placeholder="z.B. +47 62 41 00 00">
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="stopover-checkin-time">Check-in Zeit</label>
+                      <input type="text" id="stopover-checkin-time" class="input-field input-compact" placeholder="z.B. ab 16:00 Uhr">
+                    </div>
+                    <div class="form-group">
+                      <label class="field-label" for="stopover-checkout-time">Check-out / Weiterfahrt</label>
+                      <input type="text" id="stopover-checkout-time" class="input-field input-compact" placeholder="z.B. 07:30 Uhr">
+                    </div>
+                    <div class="form-group full-width">
+                      <label class="field-label" for="stopover-maps">Maps-Link / GPS</label>
+                      <input type="text" id="stopover-maps" class="input-field input-compact" placeholder="optional">
+                    </div>
+                    <div class="form-group full-width">
+                      <label class="field-label">Teilnehmer beim Zwischenstopp</label>
+                      <div class="pill-selector" id="stopover-participants-pills"></div>
+                    </div>
+                    <div class="form-group full-width">
+                      <label class="field-label" for="stopover-note">Hinweis (Schlüsselbox, Frühstück, Parken...)</label>
+                      <input type="text" id="stopover-note" class="input-field input-compact" placeholder="z.B. Spätanreise über Schlüsselbox, Frühstück ab 06:30">
+                    </div>
+                  </div>
+                </details>
+
                 <div class="form-group full-width">
-                  <label class="field-label">Teilnehmer beim Zwischenstopp</label>
-                  <div class="pill-selector" id="stopover-participants-pills"></div>
-                </div>
-                <div class="form-group full-width">
-                  <label class="field-label" for="stopover-note">📝 Hinweis (Schlüsselbox, Frühstück, Parken...)</label>
-                  <input type="text" id="stopover-note" class="input-field input-compact" placeholder="z.B. Spätanreise über Schlüsselbox, Frühstück ab 06:30">
-                </div>
-                <div class="form-group full-width">
-                  <button type="submit" class="btn btn-primary w-full" id="submit-stopover-btn">➕ Zwischenstopp hinzufügen</button>
+                  <button type="submit" class="btn btn-primary w-full" id="submit-stopover-btn">Zwischenstopp hinzufügen</button>
                 </div>
               </div>
             </form>
@@ -6073,7 +6186,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         </div>
 
         <div class="stack-md" id="help-accordion-list">
-          <details class="help-section" open>
+          <details class="help-section">
             <summary>🧭 1. Überblick, Erststart, Kopfleiste &amp; Bedienung</summary>
             <div class="help-body">
               <ul class="help-list">
@@ -6097,7 +6210,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </div>
           </details>
 
-          <details class="help-section" open>
+          <details class="help-section">
             <summary>🔎 2. Globale Schnellsuche, Listenfilter &amp; Tastenkürzel</summary>
             <div class="help-body">
               <ul class="help-list">
@@ -6114,7 +6227,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </div>
           </details>
 
-          <details class="help-section" open>
+          <details class="help-section">
             <summary>➕ 3. Ausgaben erfassen (3-Säulen-Modell &amp; flexible Aufteilung)</summary>
             <div class="help-body">
               <p>Unter <strong>Zahlungen → ➕ Ausgabe</strong> wird jede Ausgabe einer der drei Abrechnungs-Säulen zugeordnet:</p>
@@ -6137,7 +6250,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </div>
           </details>
 
-          <details class="help-section" open>
+          <details class="help-section">
             <summary>📸 4. Belegfotos, Galerie, Beleg-Posteingang &amp; automatische Texterkennung (OCR)</summary>
             <div class="help-body">
               <p>Direkt oben im Ausgaben-Formular (<em>Zahlungen → ➕ Ausgabe</em>) kannst du Quittungen und Kassenbons fotografieren, aus der Galerie wählen, gesammelt zwischenspeichern und automatisch auslesen lassen:</p>
@@ -6168,7 +6281,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </div>
           </details>
 
-          <details class="help-section" open>
+          <details class="help-section">
             <summary>💱 5. Fremdwährungen &amp; Live-Wechselkurse aktualisieren</summary>
             <div class="help-body">
               <ul class="help-list">
@@ -19258,7 +19371,7 @@ function renderShoppingView() {
             ${item.done ? '✓' : ''}
           </button>
         </td>
-        <td>
+        <td class="shopping-col-title">
           <div class="flex-row" style="gap:5px;">
             <strong class="shopping-item-title">${escapeHtml(item.item)}</strong>
             ${whereHtml}
@@ -19266,18 +19379,18 @@ function renderShoppingView() {
           </div>
           ${item.done && item.doneAt ? `<div class="text-success fw-bold" style="font-size:10.5px;">✅ am ${escapeHtml(item.doneAt)}${item.updatedBy ? ` · ${escapeHtml(item.updatedBy)}` : ''}</div>` : (item.updatedBy ? `<div class="muted-xs" style="font-size:10.5px;">✏️ zuletzt: ${escapeHtml(item.updatedBy)}</div>` : '')}
         </td>
-        <td class="nowrap">
+        <td class="nowrap shopping-col-qty ${item.quantity ? '' : 'is-empty'}">
           ${item.quantity ? `<span class="shopping-qty-badge">${escapeHtml(item.quantity)}</span>` : '<span class="muted-xs">–</span>'}
         </td>
-        <td>
+        <td class="shopping-col-note ${item.note ? '' : 'is-empty'}">
           ${item.note ? `<span class="muted-sm">${escapeHtml(item.note)}</span>` : '<span class="muted-xs">–</span>'}
         </td>
-        <td class="nowrap">
+        <td class="nowrap shopping-col-assignee">
           <select class="shopping-assignee-select" data-change="reassign-shopping" data-id="${escapeHtml(item.id)}" title="Zuständigen Teilnehmer ändern">
             ${assigneeOptions}
           </select>
         </td>
-        <td class="num">
+        <td class="num shopping-col-actions">
           <div class="expense-actions">
             <button type="button" class="small-icon-btn" data-action="edit-shopping" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>
             <button type="button" class="small-icon-btn" data-action="delete-shopping" data-id="${escapeHtml(item.id)}" title="Löschen">🗑️</button>
@@ -20376,7 +20489,7 @@ function renderPackingView() {
             ${isDone ? '✓' : (isOnsite ? '🏕️' : '')}
           </button>
         </td>
-        <td>
+        <td class="shopping-col-title">
           <div class="flex-row" style="gap:5px; flex-wrap:wrap;">
             <strong class="shopping-item-title">${escapeHtml(item.item)}</strong>
             ${baggageHtml}
@@ -20396,12 +20509,12 @@ function renderPackingView() {
           ${warningsHtml}
           ${isDone && item.doneAt ? `<div class="text-success fw-bold" style="font-size:10.5px;">✅ ${escapeHtml(item.doneAt)}${item.updatedBy ? ` · ${escapeHtml(item.updatedBy)}` : ''}</div>` : (item.updatedBy ? `<div class="muted-xs" style="font-size:10.5px;">✏️ zuletzt: ${escapeHtml(item.updatedBy)}</div>` : '')}
         </td>
-        <td class="nowrap">${item.quantity ? `<span class="shopping-qty-badge">${escapeHtml(item.quantity)}</span>` : '<span class="muted-xs">–</span>'}</td>
-        <td>${item.note ? `<span class="muted-sm">${escapeHtml(item.note)}</span>` : '<span class="muted-xs">–</span>'}</td>
-        <td class="nowrap">
+        <td class="nowrap shopping-col-qty ${item.quantity ? '' : 'is-empty'}">${item.quantity ? `<span class="shopping-qty-badge">${escapeHtml(item.quantity)}</span>` : '<span class="muted-xs">–</span>'}</td>
+        <td class="shopping-col-note ${item.note ? '' : 'is-empty'}">${item.note ? `<span class="muted-sm">${escapeHtml(item.note)}</span>` : '<span class="muted-xs">–</span>'}</td>
+        <td class="nowrap shopping-col-assignee">
           <select class="shopping-assignee-select" data-change="reassign-packing" data-id="${escapeHtml(item.id)}">${assigneeOptions}</select>
         </td>
-        <td class="num">
+        <td class="num shopping-col-actions">
           <div class="expense-actions">
             <button type="button" class="packing-onsite-btn ${isOnsite ? 'active' : ''}" data-action="toggle-packing-onsite" data-id="${escapeHtml(item.id)}" title="Vor Ort vorhanden / mieten (spart Gepäckgewicht)">🏕️</button>
             <button type="button" class="small-icon-btn" data-action="edit-packing" data-id="${escapeHtml(item.id)}" title="Bearbeiten">✏️</button>
@@ -32311,7 +32424,7 @@ function bindEvents() {
         break;
       }
       case 'reset-ferry-form': resetFerryForm(); renderPlanningView(); break;
-      case 'edit-ferry': expandFormForView('planning-subview-ferries'); editFerry(d.id); break;
+      case 'edit-ferry': expandFormForView('planning-subview-ferries', true); editFerry(d.id); break;
       case 'delete-ferry': deleteFerry(d.id, renderApp); break;
       case 'select-stopover-direction':
         uiState.selectedStopoverDirection = ['outbound', 'return', 'transfer'].includes(d.dir) ? d.dir : 'outbound';
@@ -32330,7 +32443,7 @@ function bindEvents() {
         break;
       }
       case 'reset-stopover-form': resetStopoverForm(); renderPlanningView(); break;
-      case 'edit-stopover': expandFormForView('planning-subview-ferries'); editStopover(d.id); break;
+      case 'edit-stopover': expandFormForView('planning-subview-ferries', true); editStopover(d.id); break;
       case 'delete-stopover': deleteStopover(d.id, renderApp); break;
       case 'select-flight-direction':
         uiState.selectedFlightDirection = ['outbound', 'return', 'transfer'].includes(d.dir) ? d.dir : 'outbound';
