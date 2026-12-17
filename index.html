@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261217211646">
+  <meta name="app-build-version" content="20261217213037">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -475,6 +475,108 @@ body, html {
 .expense-amount-range-row .search-num-input {
   flex: 1 1 90px;
   min-width: 84px;
+}
+
+/* Mobile 2-Zeilen-Karten für Ausgabenliste (<= 640px) */
+.expenses-mobile-wrap {
+  display: none;
+  flex-direction: column;
+  gap: 8px;
+}
+.expense-mobile-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.expense-mobile-card.row-paid {
+  opacity: 0.72;
+}
+.expense-mobile-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+}
+.expense-mobile-title {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  min-width: 0;
+  flex: 1;
+}
+.expense-mobile-ico {
+  font-size: 16px;
+  line-height: 1.25;
+  flex-shrink: 0;
+}
+.expense-mobile-note {
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--text-main);
+  line-height: 1.3;
+  word-break: break-word;
+}
+.expense-mobile-amount-col {
+  text-align: right;
+  flex-shrink: 0;
+}
+.expense-mobile-amount {
+  font-size: 15px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.expense-mobile-bottom {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.expense-mobile-meta {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  font-size: 12px;
+  color: var(--text-muted);
+  min-width: 0;
+  flex: 1;
+}
+.expense-mobile-summary {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 4px;
+}
+.expense-mobile-sum-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  font-size: 12.5px;
+}
+.expense-mobile-sum-row.is-total {
+  padding-top: 6px;
+  border-top: 1px solid var(--border);
+  font-weight: 800;
+  font-size: 13.5px;
+}
+@media (max-width: 640px) {
+  .expenses-desktop-wrap {
+    display: none;
+  }
+  .expenses-mobile-wrap {
+    display: flex;
+  }
 }
 
 .segmented-control input {
@@ -1054,41 +1156,26 @@ label.field-label {
 }
 .select-pill:hover { border-color: var(--primary); }
 
-.select-pill.active {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
-  border-color: #075985;
-  color: #ffffff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
-}
-.select-pill.target-group.active {
-  background: linear-gradient(180deg, #2dd4bf 0%, #14b8a6 18%, #0d9488 65%, #0f766e 100%);
-  border-color: #115e59;
-  color: #ffffff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
-}
-.select-pill.target-direct.active {
-  background: linear-gradient(180deg, #fbbf24 0%, #f59e0b 18%, #d97706 65%, #b45309 100%);
-  border-color: #92400e;
-  color: #ffffff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.28);
-}
-.select-pill.target-personal.active {
-  background: linear-gradient(180deg, #818cf8 0%, #6366f1 18%, #4f46e5 65%, #4338ca 100%);
-  border-color: #3730a3;
-  color: #ffffff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
-}
+.select-pill.active,
+.select-pill.target-group.active,
+.select-pill.target-direct.active,
+.select-pill.target-personal.active,
 .select-pill.deposit-pill.active {
-  background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 18%, #7c3aed 65%, #6d28d9 100%);
-  border-color: #5b21b6;
-  color: #ffffff;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  background: var(--primary-btn-bg);
+  border-color: var(--primary-btn-bg);
+  color: var(--primary-btn-text);
+  text-shadow: none;
+  box-shadow: 0 1px 4px rgba(2, 132, 199, 0.22);
 }
-[data-theme="dark"] .select-pill.active { border-color: #0c4a6e; }
-[data-theme="dark"] .select-pill.target-group.active { border-color: #134e4a; }
-[data-theme="dark"] .select-pill.target-direct.active { border-color: #78350f; }
-[data-theme="dark"] .select-pill.target-personal.active { border-color: #312e81; }
-[data-theme="dark"] .select-pill.deposit-pill.active { border-color: #4c1d95; }
+[data-theme="dark"] .select-pill.active,
+[data-theme="dark"] .select-pill.target-group.active,
+[data-theme="dark"] .select-pill.target-direct.active,
+[data-theme="dark"] .select-pill.target-personal.active,
+[data-theme="dark"] .select-pill.deposit-pill.active {
+  background: var(--primary);
+  border-color: var(--primary);
+  color: #0f172a;
+}
 .select-pill.missing-mail {
   opacity: 0.75;
   border-style: dashed;
@@ -1096,10 +1183,10 @@ label.field-label {
 
 .split-subbox {
   margin-top: 8px;
-  background: var(--bg-main);
-  border: 1.5px solid var(--border);
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
   border-radius: var(--radius-sm);
-  padding: 10px;
+  padding: 9px 11px;
 }
 
 .btn {
@@ -1122,55 +1209,54 @@ label.field-label {
 .btn-lg { padding: 12px 16px; font-size: 15px; border-radius: 12px; }
 .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 8px; }
 .btn-md { padding: 9px 12px; font-size: 13px; border-radius: 9px; }
-.btn-primary {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
-  color: #ffffff;
-  border-color: #075985;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-}
-.btn-primary:hover:not(:disabled) {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
-  filter: brightness(1.06);
-}
-[data-theme="dark"] .btn-primary {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 22%, #0284c7 72%, #0369a1 100%);
-  color: #ffffff;
-  border-color: #0c4a6e;
-}
+.btn-primary,
 .btn-deposit {
-  background: linear-gradient(180deg, #a78bfa 0%, #8b5cf6 18%, #7c3aed 65%, #6d28d9 100%);
-  color: #ffffff;
-  border-color: #5b21b6;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  background: var(--primary-btn-bg);
+  color: var(--primary-btn-text);
+  border-color: transparent;
+  text-shadow: none;
+  box-shadow: 0 1px 3px rgba(2, 132, 199, 0.20);
 }
+.btn-primary:hover:not(:disabled),
+.btn-deposit:hover:not(:disabled) {
+  background: var(--primary-btn-hover);
+  filter: none;
+}
+[data-theme="dark"] .btn-primary,
 [data-theme="dark"] .btn-deposit {
-  color: #ffffff;
-  border-color: #4c1d95;
+  background: var(--primary);
+  color: #0f172a;
+  border-color: transparent;
 }
 .btn-settlement {
-  background: linear-gradient(180deg, #34d399 0%, #10b981 18%, #059669 65%, #047857 100%);
+  background: var(--success);
   color: #ffffff;
-  border-color: #065f46;
-  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
+  border-color: transparent;
+  text-shadow: none;
+  box-shadow: 0 1px 3px rgba(21, 128, 61, 0.20);
 }
 [data-theme="dark"] .btn-settlement {
-  border-color: #064e3b;
+  background: #16a34a;
+  color: #ffffff;
+  border-color: transparent;
 }
 .btn-secondary {
-  background: linear-gradient(180deg, #ffffff 0%, #f8fafc 45%, #e2e8f0 100%);
+  background: var(--card-bg);
   color: var(--text-main);
-  border: 1px solid #cbd5e1;
+  border: 1px solid var(--border);
 }
 .btn-secondary:hover:not(:disabled) {
-  filter: brightness(0.97);
+  background: var(--bg-soft);
+  filter: none;
 }
 [data-theme="dark"] .btn-secondary {
-  background: linear-gradient(180deg, #334155 0%, #1e293b 65%, #0f172a 100%);
+  background: rgba(148, 163, 184, 0.12);
   color: var(--text-main);
-  border-color: #475569;
+  border-color: var(--border);
 }
 [data-theme="dark"] .btn-secondary:hover:not(:disabled) {
-  filter: brightness(1.1);
+  background: rgba(148, 163, 184, 0.20);
+  filter: none;
 }
 .btn-danger {
   background: linear-gradient(180deg, #f87171 0%, #ef4444 18%, #dc2626 65%, #b91c1c 100%);
@@ -1405,22 +1491,33 @@ label.field-label {
 }
 .cost-breakdown-row.detail-row-clickable:hover { background: var(--primary-light); }
 
-/* Tags */
+/* Tags – beruhigte neutrale Chips; Statusfarben bleiben echten Bedeutungen vorbehalten */
 .payer-tag, .group-tag, .target-tag, .direct-all-tag, .deposit-tag, .personal-tag {
   padding: 2px 7px;
   border-radius: 6px;
-  font-weight: 700;
+  font-weight: 600;
   font-size: 11px;
   white-space: nowrap;
   display: inline-block;
 }
-.payer-tag { background: var(--primary-light); color: var(--primary); font-size: 12px; }
-.group-tag { background: var(--group-bg); color: var(--group-color); margin-left: 3px; }
-.target-tag { background: var(--accent-bg); color: var(--accent-text); margin-left: 3px; }
-.direct-all-tag { background: var(--direct-all-bg); color: var(--direct-all-color); margin-left: 3px; }
-.deposit-tag { background: var(--deposit-bg); color: var(--deposit-color); }
-.personal-tag { background: var(--personal-bg); color: var(--personal-color); margin-left: 3px; }
-.text-personal { color: var(--personal-color); }
+.payer-tag {
+  background: var(--primary-light);
+  color: var(--primary);
+  font-weight: 700;
+  font-size: 12px;
+}
+.group-tag,
+.target-tag,
+.direct-all-tag,
+.deposit-tag,
+.personal-tag {
+  background: var(--bg-soft);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  margin-left: 3px;
+}
+.deposit-tag { margin-left: 0; }
+.text-personal { color: var(--text-muted); }
 .tag-flush { margin-left: 0; }
 
 .direct-all-toggle {
@@ -5152,16 +5249,22 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <h2 class="card-title" id="shopping-form-title">🛒 Einkauf hinzufügen</h2>
             <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-shopping-edit-btn" data-action="reset-shopping-form">Abbrechen</button>
           </div>
-          <div class="panel-box mb-sm">
-            <div class="flex-between mb-xs">
-              <span class="section-label" style="margin:0;">📋 Einkaufs-Vorlagen (Mitnehmen vs. Vor Ort)</span>
-              <div class="flex-row">
-                <button type="button" class="chip-add-btn xs" data-action="open-shopping-templates">⚙️ Vorlagen bearbeiten</button>
-                <button type="button" class="chip-add-btn xs" data-action="save-shopping-as-template" title="Aktuelle Einkaufsliste als neue Vorlage speichern">💾 Als Vorlage</button>
+          <details class="clean-accordion mb-sm" id="shopping-templates-details">
+            <summary>
+              <span class="clean-accordion-title">📋 Einkaufs-Vorlagen</span>
+              <span class="clean-accordion-pill">1-Klick</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <div class="flex-between mb-xs">
+                <span class="muted-xs">Mitnehmen vs. Vor Ort schnell übernehmen</span>
+                <div class="flex-row">
+                  <button type="button" class="chip-add-btn xs" data-action="open-shopping-templates">Vorlagen bearbeiten</button>
+                  <button type="button" class="chip-add-btn xs" data-action="save-shopping-as-template" title="Aktuelle Einkaufsliste als neue Vorlage speichern">Als Vorlage sichern</button>
+                </div>
               </div>
+              <div class="pill-selector" id="shopping-template-pills"></div>
             </div>
-            <div class="pill-selector" id="shopping-template-pills"></div>
-          </div>
+          </details>
           <form id="shopping-form" data-submit="save-shopping">
             <input type="hidden" id="edit-shopping-id" value="">
             <div class="form-grid">
@@ -5174,19 +5277,24 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
                 <input type="text" id="shopping-qty-input" class="input-field" placeholder="z.B. 2 Packungen, 1 Set">
               </div>
               <div class="form-group full-width">
-                <label class="field-label">📍 Wo besorgen? (Mitnehmen vs. Vor Ort)</label>
+                <label class="field-label">Wo besorgen? (Mitnehmen vs. Vor Ort)</label>
                 <div class="pill-selector" id="shopping-where-pills"></div>
               </div>
               <div class="form-group full-width">
-                <label class="field-label">Zuständiger Teilnehmer (wer besorgt es?)</label>
+                <label class="field-label">Zuständiger Teilnehmer</label>
                 <div class="pill-selector" id="shopping-assignee-pills"></div>
               </div>
+              <details class="form-details-section" id="shopping-details-extra">
+                <summary>Notiz / Hinweis (Zoll, Gewicht, Supermarkt – optional)</summary>
+                <div class="form-details-body form-grid">
+                  <div class="form-group full-width">
+                    <label class="field-label" for="shopping-note-input">Hinweis</label>
+                    <input type="text" id="shopping-note-input" class="input-field input-compact" placeholder="z.B. Supermarkt vor Ort, vakuumiert, Kühlbox...">
+                  </div>
+                </div>
+              </details>
               <div class="form-group full-width">
-                <label class="field-label" for="shopping-note-input">Hinweis (Zoll, Gewicht, Supermarkt vor Ort – optional)</label>
-                <input type="text" id="shopping-note-input" class="input-field" placeholder="z.B. Supermarkt vor Ort, vakuumiert, Kühlbox...">
-              </div>
-              <div class="form-group full-width">
-                <button type="submit" class="btn btn-primary w-full" id="submit-shopping-btn">➕ Zur Einkaufsliste hinzufügen</button>
+                <button type="submit" class="btn btn-primary w-full" id="submit-shopping-btn">Zur Einkaufsliste hinzufügen</button>
               </div>
             </div>
           </form>
@@ -5219,61 +5327,74 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <h2 class="card-title" id="packing-form-title">🎒 Ausrüstung / Packpunkt hinzufügen</h2>
             <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-packing-edit-btn" data-action="reset-packing-form">Abbrechen</button>
           </div>
-          <div class="panel-box mb-sm">
-            <div class="flex-between mb-xs">
-              <span class="section-label" style="margin:0;">🎒 Pack-Vorlagen (1-Klick-Übernahme)</span>
-              <div class="flex-row">
-                <button type="button" class="chip-add-btn xs" data-action="open-packing-templates">⚙️ Vorlagen bearbeiten</button>
-                <button type="button" class="chip-add-btn xs" data-action="save-packing-as-template" title="Aktuelle Packliste als neue Vorlage speichern">💾 Als Vorlage</button>
+          <details class="clean-accordion mb-sm" id="packing-templates-details">
+            <summary>
+              <span class="clean-accordion-title">🎒 Pack-Vorlagen</span>
+              <span class="clean-accordion-pill">1-Klick</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <div class="flex-between mb-xs">
+                <span class="muted-xs">Ausrüstungs-Vorlagen schnell übernehmen</span>
+                <div class="flex-row">
+                  <button type="button" class="chip-add-btn xs" data-action="open-packing-templates">Vorlagen bearbeiten</button>
+                  <button type="button" class="chip-add-btn xs" data-action="save-packing-as-template" title="Aktuelle Packliste als neue Vorlage speichern">Als Vorlage sichern</button>
+                </div>
               </div>
+              <div class="pill-selector" id="packing-template-pills"></div>
             </div>
-            <div class="pill-selector" id="packing-template-pills"></div>
-          </div>
+          </details>
           <form id="packing-form" data-submit="save-packing">
             <input type="hidden" id="edit-packing-id" value="">
             <div class="form-grid">
-              <div class="form-group">
+              <div class="form-group full-width">
                 <label class="field-label" for="packing-item-input">Gegenstand / Ausrüstung *</label>
                 <input type="text" id="packing-item-input" class="input-field" placeholder="z.B. Reiserute, Floater, Powerbank, Kühlbox..." required>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="packing-qty-input">Menge (optional)</label>
-                <input type="text" id="packing-qty-input" class="input-field" placeholder="z.B. 1 Set, 2 Stück">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="packing-weight-input">Gewicht in kg (optional)</label>
-                <input type="text" inputmode="decimal" id="packing-weight-input" class="input-field input-compact" placeholder="z.B. 3,5">
-              </div>
-              <div class="form-group">
-                <label class="field-label">Reise-Richtung</label>
-                <div class="pill-selector" id="packing-direction-pills"></div>
               </div>
               <div class="form-group full-width">
                 <label class="field-label">Bereich / Kategorie</label>
                 <div class="pill-selector" id="packing-category-pills"></div>
               </div>
               <div class="form-group full-width">
-                <label class="field-label" id="packing-baggage-label">🧳 Gepäckart / Stauort</label>
+                <label class="field-label" id="packing-baggage-label">Gepäckart / Stauort</label>
                 <div class="pill-selector" id="packing-baggage-pills"></div>
-              </div>
-              <div class="form-group full-width hidden" id="packing-car-wrap">
-                <label class="field-label" for="packing-car-select">🚗 Fahrzeug-Zuordnung (optional)</label>
-                <select id="packing-car-select" class="input-field input-compact"></select>
               </div>
               <div class="form-group full-width">
                 <label class="field-label">Wer bringt es mit?</label>
                 <div class="pill-selector" id="packing-assignee-pills"></div>
               </div>
+
+              <details class="form-details-section" id="packing-details-extra">
+                <summary>Menge, Gewicht, Richtung, Status &amp; Hinweis (optional)</summary>
+                <div class="form-details-body form-grid">
+                  <div class="form-group">
+                    <label class="field-label" for="packing-qty-input">Menge (optional)</label>
+                    <input type="text" id="packing-qty-input" class="input-field input-compact" placeholder="z.B. 1 Set, 2 Stück">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="packing-weight-input">Gewicht in kg (optional)</label>
+                    <input type="text" inputmode="decimal" id="packing-weight-input" class="input-field input-compact" placeholder="z.B. 3,5">
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="field-label">Reise-Richtung</label>
+                    <div class="pill-selector" id="packing-direction-pills"></div>
+                  </div>
+                  <div class="form-group full-width hidden" id="packing-car-wrap">
+                    <label class="field-label" for="packing-car-select">Fahrzeug-Zuordnung (optional)</label>
+                    <select id="packing-car-select" class="input-field input-compact"></select>
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="field-label">Status</label>
+                    <div class="pill-selector" id="packing-status-pills"></div>
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="field-label" for="packing-note-input">Norwegen- / Packhinweis (optional)</label>
+                    <input type="text" id="packing-note-input" class="input-field input-compact" placeholder="z.B. Akkus ins Handgepäck, Haken in Koffer, Fähr-Tasche separat...">
+                  </div>
+                </div>
+              </details>
+
               <div class="form-group full-width">
-                <label class="field-label">Status</label>
-                <div class="pill-selector" id="packing-status-pills"></div>
-              </div>
-              <div class="form-group full-width">
-                <label class="field-label" for="packing-note-input">Norwegen- / Packhinweis (optional)</label>
-                <input type="text" id="packing-note-input" class="input-field" placeholder="z.B. Akkus ins Handgepäck, Haken in Koffer, Fähr-Tasche separat...">
-              </div>
-              <div class="form-group full-width">
-                <button type="submit" class="btn btn-primary w-full" id="submit-packing-btn">➕ Zur Packliste hinzufügen</button>
+                <button type="submit" class="btn btn-primary w-full" id="submit-packing-btn">Zur Packliste hinzufügen</button>
               </div>
             </div>
           </form>
@@ -5342,40 +5463,47 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-meal-edit-btn" data-action="reset-meal-form">Abbrechen</button>
           </div>
 
-          <form class="panel-box mb-sm" data-submit="generate-meal-days">
-            <div class="section-label" style="margin-top:0;">📅 Reisetage anlegen &amp; 2er-Teams verteilen</div>
-            <div id="meal-period-preset-hint" class="muted-xs fw-bold text-primary mb-xs hidden"></div>
-            <div class="form-grid mb-xs">
-              <div class="form-group">
-                <label class="field-label" for="meal-setup-start">Anreise-Datum</label>
-                <input type="date" id="meal-setup-start" class="input-field input-compact">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="meal-setup-end">Abreise-Datum</label>
-                <input type="date" id="meal-setup-end" class="input-field input-compact">
-              </div>
-              <div class="form-group full-width">
-                <label class="field-label" for="meal-setup-days">Oder Anzahl Reisetage (z. B. 7)</label>
-                <input type="number" min="1" max="60" id="meal-setup-days" class="input-field input-compact" placeholder="z.B. 7">
-              </div>
-              <div class="form-group full-width">
-                <div class="grid-2" style="gap:6px;">
-                  <label class="option-check-row" style="padding:6px 8px;">
-                    <input type="checkbox" id="meal-setup-skip-first-breakfast" checked>
-                    <span class="muted-xs fw-bold">Anreisetag ohne Frühstück</span>
-                  </label>
-                  <label class="option-check-row" style="padding:6px 8px;">
-                    <input type="checkbox" id="meal-setup-skip-last-dinner" checked>
-                    <span class="muted-xs fw-bold">Abreisetag ohne Abendessen</span>
-                  </label>
+          <details class="clean-accordion mb-sm" id="meal-generator-details">
+            <summary>
+              <span class="clean-accordion-title">📅 Reisetage &amp; 2er-Teams automatisch erzeugen</span>
+              <span class="clean-accordion-pill">Generator</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <form data-submit="generate-meal-days">
+                <div id="meal-period-preset-hint" class="muted-xs fw-bold text-primary mb-xs hidden"></div>
+                <div class="form-grid mb-xs">
+                  <div class="form-group">
+                    <label class="field-label" for="meal-setup-start">Anreise-Datum</label>
+                    <input type="date" id="meal-setup-start" class="input-field input-compact">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="meal-setup-end">Abreise-Datum</label>
+                    <input type="date" id="meal-setup-end" class="input-field input-compact">
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="field-label" for="meal-setup-days">Oder Anzahl Reisetage (z. B. 7)</label>
+                    <input type="number" min="1" max="60" id="meal-setup-days" class="input-field input-compact" placeholder="z.B. 7">
+                  </div>
+                  <div class="form-group full-width">
+                    <div class="grid-2" style="gap:6px;">
+                      <label class="option-check-row" style="padding:6px 8px;">
+                        <input type="checkbox" id="meal-setup-skip-first-breakfast" checked>
+                        <span class="muted-xs fw-bold">Anreisetag ohne Frühstück</span>
+                      </label>
+                      <label class="option-check-row" style="padding:6px 8px;">
+                        <input type="checkbox" id="meal-setup-skip-last-dinner" checked>
+                        <span class="muted-xs fw-bold">Abreisetag ohne Abendessen</span>
+                      </label>
+                    </div>
+                  </div>
                 </div>
-              </div>
+                <div class="grid-2 mt-xs">
+                  <button type="submit" class="btn btn-primary btn-sm">Tage erzeugen</button>
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="auto-assign-meal-teams" title="Alle aktiven Teilnehmer fair als 2er-Teams auf die Tage rotieren">2er-Teams fair verteilen</button>
+                </div>
+              </form>
             </div>
-            <div class="grid-2 mt-xs">
-              <button type="submit" class="btn btn-primary btn-sm">📅 Tage erzeugen</button>
-              <button type="button" class="btn btn-secondary btn-sm" data-action="auto-assign-meal-teams" title="Alle aktiven Teilnehmer fair als 2er-Teams auf die Tage rotieren">🎲 2er-Teams fair verteilen</button>
-            </div>
-          </form>
+          </details>
 
           <form id="mealplan-form" data-submit="save-meal-day">
             <input type="hidden" id="edit-meal-id" value="">
@@ -15371,8 +15499,114 @@ function buildExpensesTableHtml(settlement, filterP, filterC, includeActions, al
     tfootHtml += `<tr><td colspan="4"><strong>Summe Auswahl (${filtered.length} Buchungen)</strong></td><td class="num text-primary">${formatCurrency(catSum)}</td>${extraCols}</tr>`;
   }
 
+  const mobileCardsHtml = filtered.length === 0
+    ? `<div class="empty-state compact">Keine eigenen oder direkten Buchungen für <strong>${escapeHtml(filterP)}</strong> – anteilige Gemeinkosten siehe Zusammenfassung unten.</div>`
+    : filtered.map(exp => {
+      const cat = getCategoryMeta(exp.category);
+      const info = getExpenseSplitInfo(exp);
+      const shares = computeExpenseSharesMap(exp, info);
+      const displayAmount = Number(exp.amount || 0);
+      const isNeg = displayAmount < 0;
+      const isDirectExpense = (info.mode === 'INDIVIDUAL' || (info.mode === 'ALL' && info.directClaim));
+      const nonPayerMembers = info.beneficiaries.filter(m => m !== exp.payer);
+      const checkMember = (filterP !== 'ALL' && info.beneficiaries.includes(filterP) && filterP !== exp.payer)
+        ? filterP
+        : (nonPayerMembers.length === 1 ? nonPayerMembers[0] : null);
+      const depMeta = (isDirectExpense && checkMember) ? directDemandDepositMap[`exp_${exp.id}_${checkMember}`] : null;
+      const fullyCoveredByDeposit = Boolean(depMeta && depMeta.fullyCovered);
+      const isMemberDone = (m) => {
+        const dm = directDemandDepositMap[`exp_${exp.id}_${m}`];
+        return Boolean(dm && (dm.fullyCovered || dm.isPaid));
+      };
+      const isAlreadyPaid = isDirectExpense && checkMember
+        ? Boolean(depMeta ? depMeta.isPaid : isExpenseSharePaid(exp, checkMember))
+        : (isDirectExpense && nonPayerMembers.length > 0 && nonPayerMembers.every(isMemberDone));
+      const isDone = fullyCoveredByDeposit || isAlreadyPaid;
+      const amountCls = isNeg || isDone ? 'text-success' : '';
+
+      const titleText = (exp.note && exp.note.trim()) ? escapeHtml(exp.note.trim()) : escapeHtml(cat.label);
+      const splitLabel = info.mode === 'PERSONAL'
+        ? 'Eigenausgabe'
+        : info.mode === 'INDIVIDUAL'
+          ? `für ${info.beneficiaries.join(', ')}`
+          : info.mode === 'GROUP'
+            ? `${info.subgroupName} (${info.beneficiaries.length})`
+            : info.directClaim
+              ? `Alle (${state.participants.length}) · Direkt`
+              : `Alle (${state.participants.length})`;
+      const customNote = shares.splitType === 'WEIGHTS' ? ' · Gewichtet' : (shares.splitType === 'EXACT' ? ' · Exakt' : '');
+      const foreignSub = (exp.originalCurrency && Number.isFinite(Number(exp.originalAmount)))
+        ? `<div class="muted-xs" style="font-size:10.5px;">${formatForeignCurrency(exp.originalAmount, exp.originalCurrency)}</div>`
+        : '';
+      const receiptChip = exp.receiptId
+        ? `<button type="button" class="receipt-badge-btn" data-action="view-receipt" data-receipt-id="${escapeHtml(exp.receiptId)}" data-expense-id="${escapeHtml(exp.id)}" data-stop-prop="1" title="Belegfoto anzeigen">🧾 Beleg</button>`
+        : '';
+      const actionsHtml = includeActions ? `
+        <div class="expense-actions">
+          <button type="button" class="small-icon-btn" data-action="edit-expense" data-id="${escapeHtml(exp.id)}" title="Bearbeiten">✏️</button>
+          <button type="button" class="small-icon-btn" data-action="delete-expense" data-id="${escapeHtml(exp.id)}" title="Löschen">🗑️</button>
+        </div>
+      ` : '';
+
+      return `
+        <div class="expense-mobile-card ${isDone ? 'row-paid' : ''}">
+          <div class="expense-mobile-top">
+            <div class="expense-mobile-title">
+              <span class="expense-mobile-ico" aria-hidden="true">${escapeHtml(cat.icon)}</span>
+              <div class="expense-mobile-note">${titleText}</div>
+            </div>
+            <div class="expense-mobile-amount-col">
+              <div class="expense-mobile-amount ${amountCls}">${formatCurrency(displayAmount)}</div>
+              ${foreignSub}
+            </div>
+          </div>
+          <div class="expense-mobile-bottom">
+            <div class="expense-mobile-meta">
+              <span>${formatDateDE(exp.date)}</span>
+              <span>·</span>
+              <strong>${escapeHtml(exp.payer)}</strong>
+              <span>·</span>
+              <span>${escapeHtml(splitLabel + customNote)}</span>
+              ${receiptChip}
+            </div>
+            ${actionsHtml}
+          </div>
+        </div>
+      `;
+    }).join('');
+
+  let mobileSummaryRows = '';
+  if (hasSearchFilter) {
+    const searchSum = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+    mobileSummaryRows = `<div class="expense-mobile-sum-row is-total"><span>Suchergebnis (${filtered.length} Buchungen)</span><span class="text-primary">${formatCurrency(searchSum)}</span></div>`;
+  } else if (filterPersonal === 'PERSONAL_ONLY') {
+    const persSum = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+    mobileSummaryRows = `<div class="expense-mobile-sum-row is-total"><span>Eigenausgaben (${filtered.length})</span><span>${formatCurrency(persSum)}</span></div>`;
+  } else if (filterP === 'ALL' && filterC === 'ALL') {
+    mobileSummaryRows += `<div class="expense-mobile-sum-row"><span>Gemeinsame Ausgaben</span><span>${formatCurrency(sharedTotal)}</span></div>`;
+    if (Math.abs(groupTotal) > 0.005) mobileSummaryRows += `<div class="expense-mobile-sum-row"><span>Kleingruppen</span><span>${formatCurrency(groupTotal)}</span></div>`;
+    if (Math.abs(directTotal) > 0.005) mobileSummaryRows += `<div class="expense-mobile-sum-row"><span>Individuelle Auslagen</span><span>${formatCurrency(directTotal)}</span></div>`;
+    mobileSummaryRows += `<div class="expense-mobile-sum-row is-total"><span>Gesamtsumme Reise</span><span class="text-primary">${formatCurrency(totalAllExpenses)}</span></div>`;
+    if (filterPersonal === 'ALL' && Math.abs(personalTotal) > 0.005) {
+      mobileSummaryRows += `<div class="expense-mobile-sum-row muted-xs"><span>Nachrichtlich: Eigenausgaben</span><span>${formatCurrency(personalTotal)}</span></div>`;
+    }
+  } else if (pBal && filterC === 'ALL') {
+    const sign = pBal.balance > 0.005 ? '+' : '';
+    const balClass = pBal.balance > 0.005 ? 'bal-pos' : (pBal.balance < -0.005 ? 'bal-neg' : 'bal-zero');
+    mobileSummaryRows += `<div class="expense-mobile-sum-row"><span>Reisekosten (${escapeHtml(filterP)})</span><strong>${formatCurrency(pBal.share)}</strong></div>`;
+    mobileSummaryRows += `<div class="expense-mobile-sum-row detail-row-clickable" data-action="open-detail" data-name="${escapeHtml(filterP)}" data-tab="paid"><span>Selbst bezahlt <span class="muted-xs text-primary">Details</span></span><span>${formatCurrency(pBal.totalPaidAll)}</span></div>`;
+    mobileSummaryRows += `<div class="expense-mobile-sum-row is-total detail-row-clickable" data-action="open-detail" data-name="${escapeHtml(filterP)}" data-tab="open"><span>Offener Rest-Saldo</span><span class="${balClass}">${sign}${formatCurrency(pBal.balance)}</span></div>`;
+  } else {
+    const catSum = filtered.reduce((s, e) => s + Number(e.amount || 0), 0);
+    mobileSummaryRows = `<div class="expense-mobile-sum-row is-total"><span>Summe Auswahl (${filtered.length})</span><span class="text-primary">${formatCurrency(catSum)}</span></div>`;
+  }
+
   return `
-    <div class="stats-table-wrapper">
+    <div class="expenses-mobile-wrap">
+      ${mobileCardsHtml}
+      ${mobileSummaryRows ? `<div class="expense-mobile-summary">${mobileSummaryRows}</div>` : ''}
+    </div>
+    <div class="stats-table-wrapper expenses-desktop-wrap">
       <table class="stats-table">
         <thead>
           <tr>
@@ -31765,7 +31999,7 @@ function bindEvents() {
         break;
       case 'reset-shopping-form': resetShoppingForm(); break;
       case 'toggle-shopping-done': toggleShoppingItemDone(d.id, renderApp); break;
-      case 'edit-shopping': expandFormForView('shopping-subview-shopping'); editShoppingItem(d.id); break;
+      case 'edit-shopping': expandFormForView('shopping-subview-shopping', true); editShoppingItem(d.id); break;
       case 'delete-shopping': deleteShoppingItem(d.id, renderApp); break;
       case 'clear-completed-shopping': clearCompletedShoppingItems(renderApp); break;
       case 'clear-all-shopping': clearAllShoppingItems(renderApp); break;
@@ -31841,7 +32075,7 @@ function bindEvents() {
       case 'reset-packing-form': resetPackingForm(); break;
       case 'toggle-packing-done': togglePackingItemDone(d.id, renderApp); break;
       case 'toggle-packing-onsite': togglePackingItemOnsite(d.id, renderApp); break;
-      case 'edit-packing': expandFormForView('shopping-subview-packing'); editPackingItem(d.id); break;
+      case 'edit-packing': expandFormForView('shopping-subview-packing', true); editPackingItem(d.id); break;
       case 'delete-packing': deletePackingItem(d.id, renderApp); break;
       case 'load-packing-template': loadPackingTemplate(d.template, renderApp); break;
       case 'open-packing-templates': openPackingTemplatesModal(d.id || ''); break;
