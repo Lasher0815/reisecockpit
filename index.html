@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261217210209">
+  <meta name="app-build-version" content="20261217211646">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -341,13 +341,44 @@ body, html {
 }
 
 .segmented-control.sub-tabs {
-  background: var(--bg-main);
-  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.05);
-  margin-bottom: 12px;
+  background: transparent;
+  border: none;
+  border-bottom: 1.5px solid var(--border);
+  border-radius: 0;
+  box-shadow: none;
+  padding: 0 2px;
+  gap: 2px;
+  margin-bottom: 14px;
   scrollbar-width: none;
   scroll-snap-type: x proximity;
 }
 .segmented-control.sub-tabs::-webkit-scrollbar { display: none; }
+.segmented-control.sub-tabs label {
+  flex: 0 0 auto;
+  padding: 9px 12px 10px;
+  border-radius: var(--radius-sm) var(--radius-sm) 0 0;
+  font-weight: 600;
+  font-size: 13px;
+  color: var(--text-muted);
+  border: none;
+  border-bottom: 2.5px solid transparent;
+  margin-bottom: -1.5px;
+  background: transparent;
+}
+.segmented-control.sub-tabs label:hover {
+  color: var(--text-main);
+  background: var(--bg-soft);
+}
+.segmented-control.sub-tabs input:checked + label,
+[data-theme="dark"] .segmented-control.sub-tabs input:checked + label {
+  background: transparent;
+  color: var(--primary);
+  border: none;
+  border-bottom: 2.5px solid var(--primary);
+  font-weight: 700;
+  text-shadow: none;
+  box-shadow: none;
+}
 .segmented-control.sub-tabs.can-scroll-right:not(.can-scroll-left) {
   -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
   mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
@@ -483,15 +514,137 @@ body, html {
 }
 
 .segmented-control input:checked + label {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
-  color: #ffffff;
-  border: 1px solid #075985;
-  text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+  background: var(--primary-btn-bg);
+  color: var(--primary-btn-text);
+  border: 1px solid transparent;
+  text-shadow: none;
+  box-shadow: 0 2px 6px rgba(2, 132, 199, 0.22);
 }
 [data-theme="dark"] .segmented-control input:checked + label {
-  background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 22%, #0284c7 72%, #0369a1 100%);
-  color: #ffffff;
-  border-color: #0c4a6e;
+  background: var(--primary);
+  color: #0f172a;
+  border-color: transparent;
+  box-shadow: 0 2px 8px rgba(56, 189, 248, 0.25);
+}
+
+/* Ruhige, einheitliche Akkordeons für eingeklappte Formulare & Bereiche */
+.clean-accordion {
+  background: var(--bg-soft);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  margin-bottom: 12px;
+  overflow: hidden;
+}
+.clean-accordion > summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 11px 14px;
+  font-size: 13.5px;
+  font-weight: 700;
+  color: var(--text-main);
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  user-select: none;
+}
+.clean-accordion > summary::-webkit-details-marker { display: none; }
+.clean-accordion > summary::after {
+  content: '▾';
+  font-size: 12px;
+  color: var(--text-muted);
+  transition: transform 0.15s ease;
+  flex-shrink: 0;
+}
+.clean-accordion:not([open]) > summary::after {
+  transform: rotate(-90deg);
+}
+.clean-accordion-title {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1;
+  min-width: 0;
+  flex-wrap: wrap;
+}
+.clean-accordion-meta {
+  font-size: 12px;
+  font-weight: 500;
+  color: var(--text-muted);
+}
+.clean-accordion-pill {
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: var(--card-bg);
+  color: var(--text-muted);
+  border: 1px solid var(--border);
+  white-space: nowrap;
+}
+.clean-accordion-body {
+  padding: 12px 14px 14px;
+  border-top: 1px solid var(--border);
+  background: var(--card-bg);
+}
+
+/* Kompakte Info-Banner (1 Zeile + optionales Aufklappen) */
+.info-banner-compact {
+  background: var(--primary-light);
+  color: var(--text-main);
+  border-radius: var(--radius-sm);
+  padding: 8px 11px;
+  margin-bottom: 12px;
+  font-size: 12.5px;
+}
+.info-banner-compact > summary {
+  list-style: none;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  font-weight: 600;
+}
+.info-banner-compact > summary::-webkit-details-marker { display: none; }
+.info-banner-compact > summary .info-more-link {
+  font-size: 11.5px;
+  font-weight: 600;
+  color: var(--primary);
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.info-banner-compact[open] > summary .info-more-link {
+  display: none;
+}
+.info-banner-compact-body {
+  margin-top: 6px;
+  padding-top: 6px;
+  border-top: 1px solid rgba(2, 132, 199, 0.2);
+  color: var(--text-muted);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+/* Progressive Disclosure für Aufteilungs-Optionen im Ausgaben-Formular */
+.split-advanced-toggle {
+  margin-top: 4px;
+}
+.split-advanced-toggle > summary {
+  list-style: none;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--primary);
+  padding: 4px 2px;
+  user-select: none;
+}
+.split-advanced-toggle > summary::-webkit-details-marker { display: none; }
+.split-advanced-toggle-body {
+  margin-top: 8px;
 }
 
 /* Mobile Bottom-Navigation (<= 768px) */
@@ -751,11 +904,14 @@ body, html {
 }
 
 .panel-box {
-  background: var(--bg-main);
-  border: 1px solid var(--border);
-  border-radius: var(--radius-sm);
-  padding: 10px 12px;
+  background: var(--bg-soft);
+  border: 1px solid rgba(148, 163, 184, 0.22);
+  border-radius: var(--radius-md);
+  padding: 12px 14px;
   margin-bottom: 12px;
+}
+[data-theme="dark"] .panel-box {
+  border-color: rgba(148, 163, 184, 0.14);
 }
 
 .divider-top {
@@ -787,7 +943,7 @@ body, html {
 
 label.field-label {
   font-size: 12px;
-  font-weight: 700;
+  font-weight: 600;
   color: var(--text-muted);
 }
 
@@ -3807,7 +3963,10 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </div>
 
             <div class="form-group">
-              <label class="field-label" for="expense-amount">Betrag (<span id="expense-amount-label-cur">€</span>) <span class="muted-xs">(+/-)</span></label>
+              <div class="flex-between" style="gap:4px;">
+                <label class="field-label" for="expense-amount" style="margin-bottom:0;">Betrag (<span id="expense-amount-label-cur">€</span>) <span class="muted-xs">(+/-)</span></label>
+                <button type="button" class="chip-add-btn xs hidden" id="expense-currency-quick-btn" data-action="goto-budget-currency" title="Fremdwährungen (z.B. NOK, SEK) aktivieren">💱 Fremdwährung</button>
+              </div>
               <div class="flex-row" style="flex-wrap:nowrap;">
                 <button type="button" class="btn btn-secondary btn-sign" data-action="toggle-amount-sign" aria-label="Vorzeichen wechseln" title="Vorzeichen wechseln (z. B. für Gutschrift/Erstattung)">±</button>
                 <input type="text" inputmode="decimal" id="expense-amount" class="input-field" placeholder="45,80" data-input="update-split-hint" required>
@@ -3866,9 +4025,15 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-deposit-edit-btn" data-action="reset-deposit-form">Abbrechen</button>
           </div>
 
-          <div class="info-banner">
-            <strong>ℹ️ Hinweis zur Verrechnung:</strong> Anzahlungen gehen an den festgelegten <strong>Reiseleiter</strong> und erhöhen <u>nicht</u> die Gesamtkosten der Reise. Sie werden vollständig auf die <strong>Gemeinschafts- und Einzelforderungen</strong> des Teilnehmers angerechnet (eventuelle Überschüsse werden im Gemeinschafts-Ausgleich erstattet). <strong>In kleinen Gruppen werden Anzahlungen nicht berücksichtigt.</strong>
-          </div>
+          <details class="info-banner-compact">
+            <summary>
+              <span>ℹ️ Anzahlungen gehen an den Reiseleiter (keine Reisekosten)</span>
+              <span class="info-more-link">Details ▾</span>
+            </summary>
+            <div class="info-banner-compact-body">
+              Anzahlungen erhöhen <u>nicht</u> die Gesamtkosten der Reise. Sie werden vollständig auf die <strong>Gemeinschafts- und Einzelforderungen</strong> des Teilnehmers angerechnet (eventuelle Überschüsse werden im Gemeinschafts-Ausgleich erstattet). <strong>In kleinen Gruppen werden Anzahlungen nicht berücksichtigt.</strong>
+            </div>
+          </details>
 
           <div class="panel-box">
             <div class="flex-between mb-sm" style="gap:8px; flex-wrap:wrap;">
@@ -3941,9 +4106,15 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-caution-edit-btn" data-action="reset-caution-form">Abbrechen</button>
           </div>
 
-          <div class="info-banner">
-            <strong>ℹ️ Durchlaufender Posten:</strong> Hinterlegte Kautionen (z. B. Boot, Haus, Mietwagen) erhöhen <u>nicht</u> die Reisekosten und lösen keine Ausgleichszahlungen aus. Erst wenn ein Betrag <strong>teilweise oder ganz einbehalten</strong> wird, erzeugt die App per Klick eine echte Ausgabe über den einbehaltenen Anteil.
-          </div>
+          <details class="info-banner-compact">
+            <summary>
+              <span>ℹ️ Kautionen sind durchlaufende Posten (keine Reisekosten)</span>
+              <span class="info-more-link">Details ▾</span>
+            </summary>
+            <div class="info-banner-compact-body">
+              Hinterlegte Kautionen (z. B. Boot, Haus, Mietwagen) erhöhen <u>nicht</u> die Reisekosten und lösen keine Ausgleichszahlungen aus. Erst wenn ein Betrag <strong>teilweise oder ganz einbehalten</strong> wird, erzeugt die App per Klick eine echte Ausgabe über den einbehaltenen Anteil.
+            </div>
+          </details>
 
           <form id="caution-form" data-submit="save-caution">
             <input type="hidden" id="edit-caution-id" value="">
@@ -4203,43 +4374,53 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           <div class="budget-kpi-grid mb-md" id="planning-overview-kpis"></div>
           <div id="planning-overview-checklist-card" class="mb-md"></div>
 
-          <form class="panel-box mb-md" data-submit="save-travel-overview">
-            <div class="section-label" style="margin-top:0;">📅 Reiseart, Reisedauer (von – bis) &amp; Treffpunkt</div>
-            <div class="form-grid">
-              <div class="form-group full-width">
-                <label class="field-label">Anreise / Reiseart</label>
-                <div class="pill-selector" id="plan-travel-mode-pills"></div>
-              </div>
-              <div class="form-group full-width">
-                <label class="field-label" for="plan-destination">Reiseziel / Region</label>
-                <input type="text" id="plan-destination" class="input-field input-compact" placeholder="z.B. Hitra / Norwegen, Lofoten, Island...">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="plan-start-date">Anreise (von)</label>
-                <input type="date" id="plan-start-date" class="input-field input-compact">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="plan-end-date">Abreise (bis)</label>
-                <input type="date" id="plan-end-date" class="input-field input-compact">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="plan-trip-days">Reisedauer in Tagen (wird bei Datum berechnet)</label>
-                <input type="number" min="0" max="365" id="plan-trip-days" class="input-field input-compact" placeholder="z.B. 8">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="plan-meeting-point">Treffpunkt / Abfahrt</label>
-                <input type="text" id="plan-meeting-point" class="input-field input-compact" placeholder="z.B. Rastplatz / Flughafen FRA T1, 05:30 Uhr">
-              </div>
-              <div class="form-group full-width">
-                <label class="field-label" for="plan-general-notes">Allgemeine Reisehinweise (Maut, AutoPASS, Zoll...)</label>
-                <input type="text" id="plan-general-notes" class="input-field input-compact" placeholder="z.B. AutoPASS-Brikke, Mietwagen Avis, KvoteAppen beachten...">
-              </div>
+          <details class="clean-accordion mb-md" id="plan-overview-form-details">
+            <summary>
+              <span class="clean-accordion-title">
+                <span>📅 Eckdaten &amp; Zeitraum</span>
+                <span class="clean-accordion-meta" id="plan-overview-summary-text">Noch nicht ausgefüllt</span>
+              </span>
+              <span class="clean-accordion-pill">✏️ Bearbeiten</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <form data-submit="save-travel-overview">
+                <div class="form-grid">
+                  <div class="form-group full-width">
+                    <label class="field-label">Anreise / Reiseart</label>
+                    <div class="pill-selector" id="plan-travel-mode-pills"></div>
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="field-label" for="plan-destination">Reiseziel / Region</label>
+                    <input type="text" id="plan-destination" class="input-field input-compact" placeholder="z.B. Hitra / Norwegen, Lofoten, Island...">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="plan-start-date">Anreise (von)</label>
+                    <input type="date" id="plan-start-date" class="input-field input-compact">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="plan-end-date">Abreise (bis)</label>
+                    <input type="date" id="plan-end-date" class="input-field input-compact">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="plan-trip-days">Reisedauer in Tagen (wird bei Datum berechnet)</label>
+                    <input type="number" min="0" max="365" id="plan-trip-days" class="input-field input-compact" placeholder="z.B. 8">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="plan-meeting-point">Treffpunkt / Abfahrt</label>
+                    <input type="text" id="plan-meeting-point" class="input-field input-compact" placeholder="z.B. Rastplatz / Flughafen FRA T1, 05:30 Uhr">
+                  </div>
+                  <div class="form-group full-width">
+                    <label class="field-label" for="plan-general-notes">Allgemeine Reisehinweise (Maut, AutoPASS, Zoll...)</label>
+                    <input type="text" id="plan-general-notes" class="input-field input-compact" placeholder="z.B. AutoPASS-Brikke, Mietwagen Avis, KvoteAppen beachten...">
+                  </div>
+                </div>
+                <div class="flex-between mt-sm">
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="sync-planning-to-mealplan" title="Erzeugt alle Tage im Speiseplan aus diesem Zeitraum">🍳 Tage in Speiseplan übernehmen</button>
+                  <button type="submit" class="btn btn-primary btn-md">💾 Zeitraum &amp; Eckdaten speichern</button>
+                </div>
+              </form>
             </div>
-            <div class="flex-between mt-sm">
-              <button type="button" class="btn btn-secondary btn-sm" data-action="sync-planning-to-mealplan" title="Erzeugt alle Tage im Speiseplan aus diesem Zeitraum">🍳 Tage in Speiseplan übernehmen</button>
-              <button type="submit" class="btn btn-primary btn-md">💾 Zeitraum &amp; Eckdaten speichern</button>
-            </div>
-          </form>
+          </details>
 
           <div id="planning-overview-summary"></div>
         </div>
@@ -5111,26 +5292,33 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </div>
           </div>
 
-          <div class="panel-box mb-sm" id="packing-mode-bar" style="padding:8px 10px;">
-            <div class="flex-between" style="gap:8px; flex-wrap:wrap; align-items:center;">
-              <span class="muted-xs fw-bold">🧭 Reiseart für Gepäck &amp; Vorlagen:</span>
-              <div class="pill-selector" id="packing-travelmode-pills"></div>
-            </div>
-          </div>
-
-          <div id="packing-weight-panel" class="mb-sm hidden"></div>
-
-          <details class="packing-norway-box" id="packing-norway-info">
-            <summary>🇳🇴 Norwegen-Kurzcheck: Zoll, 18-kg-Fischquote, Flug &amp; Fähre</summary>
-            <div class="packing-norway-box-body">
-              <ul>
-                <li><strong>🐟 Fisch-Ausfuhr (18 kg):</strong> Max. 18 kg Meeresfischfilet pro Person (max. 2×/Jahr) – <strong>nur mit offiziellem Fang-/Ausfuhrdokument</strong> eines registrierten Touristenfischereibetriebs.</li>
-                <li><strong>✈️ Flug-Sicherheit:</strong> Lithium-Akkus, Powerbanks &amp; E-Multi-Akkus <strong>zwingend ins Handgepäck</strong> (Wh-Limit der Airline beachten). Messer, Haken, Pilker, Zangen &amp; Rollen mit geflochtener Schnur <strong>zwingend ins Aufgabegepäck</strong>. CO₂-Patronen von Automatikwesten vorab anmelden!</li>
-                <li><strong>🚗 Auto &amp; Fähre:</strong> Autodeck bleibt während der Überfahrt gesperrt → separate <strong>Fähr-Tasche</strong> packen. AutoPASS / Epass24 vorab registrieren, Warnwesten für alle Insassen im Innenraum, schweres Blei tief in den Kofferraum (Dachlast meist 50–75 kg).</li>
-                <li><strong>🛂 Zoll-Freimengen:</strong> Alkohol &amp; Tabak vorab in der offiziellen <strong>KvoteAppen</strong> prüfen · Fleisch/Milchprodukte aus EWR bis 10 kg erlaubt (keine Kartoffeln!).</li>
-              </ul>
+          <details class="clean-accordion mb-sm" id="packing-tools-details">
+            <summary>
+              <span class="clean-accordion-title">
+                <span>🧭 Reiseart &amp; 🇳🇴 Norwegen-Tipps</span>
+                <span class="clean-accordion-pill" id="packing-tools-mode-badge">✈️ Flug</span>
+              </span>
+            </summary>
+            <div class="clean-accordion-body">
+              <div class="mb-sm" id="packing-mode-bar">
+                <div class="flex-between" style="gap:8px; flex-wrap:wrap; align-items:center;">
+                  <span class="muted-xs fw-bold">🧭 Reiseart für Gepäck &amp; Vorlagen:</span>
+                  <div class="pill-selector" id="packing-travelmode-pills"></div>
+                </div>
+              </div>
+              <div class="packing-norway-box-body" id="packing-norway-info" style="border-top:1px solid var(--border); padding-top:8px;">
+                <div class="fw-bold muted-xs mb-xs">🇳🇴 Norwegen-Kurzcheck: Zoll, 18-kg-Fischquote, Flug &amp; Fähre</div>
+                <ul style="margin:0; padding-left:18px; font-size:12.5px; line-height:1.45;">
+                  <li><strong>🐟 Fisch-Ausfuhr (18 kg):</strong> Max. 18 kg Meeresfischfilet pro Person (max. 2×/Jahr) – <strong>nur mit offiziellem Fang-/Ausfuhrdokument</strong> eines registrierten Touristenfischereibetriebs.</li>
+                  <li><strong>✈️ Flug-Sicherheit:</strong> Lithium-Akkus, Powerbanks &amp; E-Multi-Akkus <strong>zwingend ins Handgepäck</strong> (Wh-Limit der Airline beachten). Messer, Haken, Pilker, Zangen &amp; Rollen mit geflochtener Schnur <strong>zwingend ins Aufgabegepäck</strong>. CO₂-Patronen von Automatikwesten vorab anmelden!</li>
+                  <li><strong>🚗 Auto &amp; Fähre:</strong> Autodeck bleibt während der Überfahrt gesperrt → separate <strong>Fähr-Tasche</strong> packen. AutoPASS / Epass24 vorab registrieren, Warnwesten für alle Insassen im Innenraum, schweres Blei tief in den Kofferraum (Dachlast meist 50–75 kg).</li>
+                  <li><strong>🛂 Zoll-Freimengen:</strong> Alkohol &amp; Tabak vorab in der offiziellen <strong>KvoteAppen</strong> prüfen · Fleisch/Milchprodukte aus EWR bis 10 kg erlaubt (keine Kartoffeln!).</li>
+                </ul>
+              </div>
             </div>
           </details>
+
+          <div id="packing-weight-panel" class="mb-sm hidden"></div>
 
           <div class="segmented-control sub-tabs" id="packing-filter-tabs"></div>
           <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap; align-items:center;">
@@ -5341,38 +5529,45 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <select id="manage-tour-leader-select" class="select-inline" data-change="change-tour-leader"></select>
           </div>
 
-          <form class="panel-box" data-submit="add-participant">
-            <div class="muted-sm fw-extra mb-sm">➕ Neuen Teilnehmer anlegen (Vor- &amp; Nachname sowie optionale Kontaktdaten)</div>
-            <div class="form-grid contact-add-grid">
-              <div class="form-group">
-                <label class="field-label" for="new-participant-firstname">Vorname *</label>
-                <input type="text" id="new-participant-firstname" class="input-field input-compact" placeholder="z.B. Ralph" required>
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="new-participant-lastname">Nachname</label>
-                <input type="text" id="new-participant-lastname" class="input-field input-compact" placeholder="z.B. Mustermann">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="new-participant-email">✉️ E-Mail (optional)</label>
-                <input type="email" id="new-participant-email" class="input-field input-compact" placeholder="z.B. ralph@beispiel.de">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="new-participant-phone">📞 Telefon / Mobil (optional)</label>
-                <input type="tel" id="new-participant-phone" class="input-field input-compact" placeholder="z.B. +49 170 1234567">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="new-participant-street">📍 Straße &amp; Hausnr. (optional)</label>
-                <input type="text" id="new-participant-street" class="input-field input-compact" placeholder="z.B. Musterstraße 12">
-              </div>
-              <div class="form-group">
-                <label class="field-label" for="new-participant-zipcity">🏙️ PLZ &amp; Ort (optional)</label>
-                <input type="text" id="new-participant-zipcity" class="input-field input-compact" placeholder="z.B. 80331 München">
-              </div>
-              <div class="form-group full-width flex-end mt-xs">
-                <button type="submit" class="btn btn-primary btn-md">+ Teilnehmer hinzufügen</button>
-              </div>
+          <details class="clean-accordion mb-sm" id="manage-add-participant-details">
+            <summary>
+              <span class="clean-accordion-title">➕ Neuen Teilnehmer anlegen</span>
+              <span class="clean-accordion-pill">Formular</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <form data-submit="add-participant">
+                <div class="form-grid contact-add-grid">
+                  <div class="form-group">
+                    <label class="field-label" for="new-participant-firstname">Vorname *</label>
+                    <input type="text" id="new-participant-firstname" class="input-field input-compact" placeholder="z.B. Ralph" required>
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="new-participant-lastname">Nachname</label>
+                    <input type="text" id="new-participant-lastname" class="input-field input-compact" placeholder="z.B. Mustermann">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="new-participant-email">✉️ E-Mail (optional)</label>
+                    <input type="email" id="new-participant-email" class="input-field input-compact" placeholder="z.B. ralph@beispiel.de">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="new-participant-phone">📞 Telefon / Mobil (optional)</label>
+                    <input type="tel" id="new-participant-phone" class="input-field input-compact" placeholder="z.B. +49 170 1234567">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="new-participant-street">📍 Straße &amp; Hausnr. (optional)</label>
+                    <input type="text" id="new-participant-street" class="input-field input-compact" placeholder="z.B. Musterstraße 12">
+                  </div>
+                  <div class="form-group">
+                    <label class="field-label" for="new-participant-zipcity">🏙️ PLZ &amp; Ort (optional)</label>
+                    <input type="text" id="new-participant-zipcity" class="input-field input-compact" placeholder="z.B. 80331 München">
+                  </div>
+                  <div class="form-group full-width flex-end mt-xs">
+                    <button type="submit" class="btn btn-primary btn-md">+ Teilnehmer hinzufügen</button>
+                  </div>
+                </div>
+              </form>
             </div>
-          </form>
+          </details>
 
           <div id="participants-manage-list" class="scroll-list-lg"></div>
         </div>
@@ -5392,70 +5587,84 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
 
         <!-- Sub-View 2: Kleingruppen -->
         <div id="manage-subview-subgroups" class="hidden">
-          <form class="panel-box" data-submit="save-subgroup">
-            <input type="hidden" id="edit-subgroup-id" value="">
-            <div class="muted-sm fw-extra mb-sm" id="subgroup-form-title">➕ Kleingruppe (z. B. Fahrgemeinschaft für Benzin &amp; Maut) anlegen</div>
-            <div class="flex-row mb-sm" style="flex-wrap:nowrap;">
-              <input type="text" id="subgroup-icon-input" class="input-field input-emoji" value="🚗" maxlength="4" required>
-              <input type="text" id="subgroup-name-input" class="input-field flex-1" placeholder="z.B. Fahrgemeinschaft Auto 1, Bootstour..." required>
+          <details class="clean-accordion mb-sm" id="manage-subgroup-form-details">
+            <summary>
+              <span class="clean-accordion-title" id="subgroup-form-title">➕ Kleingruppe (z. B. Fahrgemeinschaft) anlegen</span>
+              <span class="clean-accordion-pill">Formular</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <form data-submit="save-subgroup">
+                <input type="hidden" id="edit-subgroup-id" value="">
+                <div class="flex-row mb-sm" style="flex-wrap:nowrap;">
+                  <input type="text" id="subgroup-icon-input" class="input-field input-emoji" value="🚗" maxlength="4" required>
+                  <input type="text" id="subgroup-name-input" class="input-field flex-1" placeholder="z.B. Fahrgemeinschaft Auto 1, Bootstour..." required>
+                </div>
+                <div class="flex-row mb-sm" id="subgroup-emoji-picker">
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚗">🚗</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚙">🚙</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="⛽">⛽</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚐">🚐</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚤">🚤</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="⛺">⛺</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🏠">🏠</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🍻">🍻</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🎣">🎣</button>
+                </div>
+                <div class="mb-sm">
+                  <label class="field-label mb-xs" style="display:block;">Mitglieder dieser Kleingruppe antippen:</label>
+                  <div class="pill-selector" id="subgroup-members-pills"></div>
+                </div>
+                <div class="flex-end">
+                  <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-subgroup-edit-btn" data-action="reset-subgroup-form">Abbrechen</button>
+                  <button type="submit" class="btn btn-primary btn-md" id="save-subgroup-btn">+ Kleingruppe speichern</button>
+                </div>
+              </form>
             </div>
-            <div class="flex-row mb-sm" id="subgroup-emoji-picker">
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚗">🚗</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚙">🚙</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="⛽">⛽</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚐">🚐</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🚤">🚤</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="⛺">⛺</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🏠">🏠</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🍻">🍻</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="subgroup-icon-input" data-emoji="🎣">🎣</button>
-            </div>
-            <div class="mb-sm">
-              <label class="field-label mb-xs" style="display:block;">Mitglieder dieser Kleingruppe antippen:</label>
-              <div class="pill-selector" id="subgroup-members-pills"></div>
-            </div>
-            <div class="flex-end">
-              <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-subgroup-edit-btn" data-action="reset-subgroup-form">Abbrechen</button>
-              <button type="submit" class="btn btn-primary btn-md" id="save-subgroup-btn">+ Kleingruppe speichern</button>
-            </div>
-          </form>
+          </details>
           <div id="subgroups-manage-list" class="scroll-list-md"></div>
         </div>
 
         <!-- Sub-View 3: Kategorien -->
         <div id="manage-subview-categories" class="hidden">
-          <form class="panel-box" data-submit="save-category">
-            <input type="hidden" id="edit-category-original-id" value="">
-            <div class="muted-sm fw-bold mb-sm" id="category-form-title">➕ Neue Kategorie hinzufügen</div>
-            <div class="flex-row mb-sm" style="flex-wrap:nowrap;">
-              <input type="text" id="category-icon-input" class="input-field input-emoji" value="🏷️" maxlength="4" required>
-              <input type="text" id="category-name-input" class="input-field flex-1" placeholder="Kategoriename (z.B. Fähre, Köder, Eis...)" required>
+          <details class="clean-accordion mb-sm" id="manage-category-form-details">
+            <summary>
+              <span class="clean-accordion-title" id="category-form-title">➕ Neue Kategorie hinzufügen</span>
+              <span class="clean-accordion-pill">Formular</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <form data-submit="save-category">
+                <input type="hidden" id="edit-category-original-id" value="">
+                <div class="flex-row mb-sm" style="flex-wrap:nowrap;">
+                  <input type="text" id="category-icon-input" class="input-field input-emoji" value="🏷️" maxlength="4" required>
+                  <input type="text" id="category-name-input" class="input-field flex-1" placeholder="Kategoriename (z.B. Fähre, Köder, Eis...)" required>
+                </div>
+                <div class="flex-row mb-sm">
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🍽️">🍽️</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🛒">🛒</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🏨">🏨</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🚗">🚗</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="✈️">✈️</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="⛽">⛽</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🍹">🍹</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🎟️">🎟️</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="⛴️">⛴️</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🚤">🚤</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🎣">🎣</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🏕️">🏕️</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🎿">🎿</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🏖️">🏖️</button>
+                  <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="📦">📦</button>
+                </div>
+                <div class="flex-between">
+                  <button type="button" class="btn btn-secondary btn-sm" data-action="reset-default-categories">🔄 Standard</button>
+                  <div class="flex-row">
+                    <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-cat-edit-btn" data-action="reset-category-form">Abbrechen</button>
+                    <button type="submit" class="btn btn-primary btn-md" id="save-cat-btn">+ Speichern</button>
+                  </div>
+                </div>
+              </form>
             </div>
-            <div class="flex-row mb-sm">
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🍽️">🍽️</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🛒">🛒</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🏨">🏨</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🚗">🚗</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="✈️">✈️</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="⛽">⛽</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🍹">🍹</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🎟️">🎟️</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="⛴️">⛴️</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🚤">🚤</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🎣">🎣</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🏕️">🏕️</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🎿">🎿</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="🏖️">🏖️</button>
-              <button type="button" class="small-icon-btn" data-action="set-emoji" data-target="category-icon-input" data-emoji="📦">📦</button>
-            </div>
-            <div class="flex-between">
-              <button type="button" class="btn btn-secondary btn-sm" data-action="reset-default-categories">🔄 Standard</button>
-              <div class="flex-row">
-                <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-cat-edit-btn" data-action="reset-category-form">Abbrechen</button>
-                <button type="submit" class="btn btn-primary btn-md" id="save-cat-btn">+ Speichern</button>
-              </div>
-            </div>
-          </form>
+          </details>
           <div id="categories-manage-list" class="scroll-list-md"></div>
         </div>
 
@@ -5492,200 +5701,209 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           </div>
         </div>
 
-        <!-- Sub-View 5: Reise-Historie, Neue Reise & Backup -->
+        <!-- Sub-View 5: Daten, Cloud-Sync, Backup & Historie (3 saubere Akkordeons) -->
         <div id="manage-subview-backup" class="hidden">
-          <div class="panel-box">
-            <div class="section-label">🆕 Neue Reise &amp; Zahlungen zurücksetzen</div>
-            <p class="muted-sm mb-sm" style="margin-top:0;">
-              Lege eine neue Reise an (optional mit Übernahme der bisherigen Teilnehmer, Einkaufs- &amp; Packliste) oder lösche gezielt Zahlungen und Buchungen. Vorherige Reisedaten können direkt in der Reise-Historie archiviert werden.
-            </p>
-            <div class="grid-2">
-              <button type="button" class="btn btn-primary btn-md" data-action="open-new-trip-modal" data-mode="new">🆕 Neue Reise anlegen</button>
-              <button type="button" class="btn btn-secondary btn-md" data-action="open-new-trip-modal" data-mode="clear">🗑️ Zahlungen löschen</button>
-            </div>
-          </div>
+          <!-- 1. Cloud-Sync & Teilnehmer-Zuarbeit -->
+          <details class="clean-accordion" id="manage-backup-cloud-details" open>
+            <summary>
+              <span class="clean-accordion-title">☁️ Cloud-Sync &amp; Teilnehmer-Zuarbeit</span>
+              <span class="clean-accordion-pill">Offline-fähig</span>
+            </summary>
+            <div class="clean-accordion-body" id="rc-github-sync-panel">
+              <div id="rc-gh-status-banner" class="rc-gh-banner"></div>
+              <div id="rc-gh-ios-hint" class="rc-gh-banner warn hidden"></div>
 
-          <div class="panel-box">
-            <div class="flex-between mb-sm">
-              <span class="section-label" style="margin:0;">📚 Reise-Historie (<span id="trip-history-count">0</span>)</span>
-              <div class="flex-row">
-                <button type="button" class="chip-add-btn hidden" id="open-trip-compare-btn" data-action="open-trip-compare">📊 Reisen vergleichen</button>
-                <button type="button" class="chip-add-btn" data-action="archive-trip-now">+ Aktuelle Reise archivieren</button>
+              <div class="rc-gh-options-row">
+                <label title="Lädt nur fehlende Belegfotos hoch bzw. herunter">
+                  <input type="checkbox" id="rc-gh-sync-receipts" checked data-change="gh-sync-option-change">
+                  <span>🧾 Belegfotos mitsynchronisieren</span>
+                </label>
+                <label title="Lädt nur fehlende PDF-/Reiseunterlagen hoch bzw. herunter">
+                  <input type="checkbox" id="rc-gh-sync-docs" checked data-change="gh-sync-option-change">
+                  <span>📎 PDF-Unterlagen mitsynchronisieren</span>
+                </label>
               </div>
-            </div>
-            <div id="trip-history-list" class="scroll-list-md"></div>
-          </div>
 
-          <div class="panel-box" id="rc-github-sync-panel">
-            <div class="section-label">☁️ Cloud-Sync (100 % Offline-fähig)</div>
-            <p class="muted-sm mb-sm" style="margin-top:0;">
-              Die App bleibt komplett offline nutzbar. Bei Empfang gleichst du deinen <strong>lokalen Stand</strong> (aktuelle Reise, <strong>Reise-Historie</strong> sowie optional <strong>Belegfotos &amp; PDF-Unterlagen</strong>) sicher mit der <strong>Cloud</strong> ab.
-            </p>
-            <div id="rc-gh-status-banner" class="rc-gh-banner"></div>
-            <div id="rc-gh-ios-hint" class="rc-gh-banner warn hidden"></div>
+              <div class="grid-2 mb-xs">
+                <button type="button" class="btn btn-primary btn-md" id="rc-btn-gh-pull-merge" data-action="gh-pull-merge" title="Holt neue Einträge, Bearbeitungen &amp; Löschungen aus der Cloud in deinen lokalen Stand (verändert die Cloud nicht)">⬇️ Aus Cloud abrufen</button>
+                <button type="button" class="btn btn-settlement btn-md" id="rc-btn-gh-merge-push" data-action="gh-merge-push" title="Empfohlen: Gleicht zuerst die Cloud mit deinem lokalen Stand ab und lädt dann alles gemeinsam sicher hoch">🔄 Abgleichen &amp; hochladen</button>
+              </div>
+              <div id="rc-gh-action-log" class="rc-gh-log hidden"></div>
+              <div id="rc-gh-last-changes" class="hidden" style="margin-top:8px;"></div>
 
-            <div class="rc-gh-options-row">
-              <label title="Lädt nur fehlende Belegfotos hoch bzw. herunter">
-                <input type="checkbox" id="rc-gh-sync-receipts" checked data-change="gh-sync-option-change">
-                <span>🧾 Belegfotos mitsynchronisieren</span>
-              </label>
-              <label title="Lädt nur fehlende PDF-/Reiseunterlagen hoch bzw. herunter">
-                <input type="checkbox" id="rc-gh-sync-docs" checked data-change="gh-sync-option-change">
-                <span>📎 PDF-Unterlagen mitsynchronisieren</span>
-              </label>
-            </div>
-
-            <div class="grid-2 mb-xs">
-              <button type="button" class="btn btn-primary btn-md" id="rc-btn-gh-pull-merge" data-action="gh-pull-merge" title="Holt neue Einträge, Bearbeitungen &amp; Löschungen aus der Cloud in deinen lokalen Stand (verändert die Cloud nicht)">⬇️ Aus Cloud abrufen</button>
-              <button type="button" class="btn btn-settlement btn-md" id="rc-btn-gh-merge-push" data-action="gh-merge-push" title="Empfohlen: Gleicht zuerst die Cloud mit deinem lokalen Stand ab und lädt dann alles gemeinsam sicher hoch">🔄 Mit Cloud abgleichen &amp; hochladen</button>
-            </div>
-            <div class="muted-xs mb-xs">
-              💡 <strong>Alltag:</strong> <em>Aus Cloud abrufen</em> lädt Änderungen der anderen · <em>Mit Cloud abgleichen &amp; hochladen</em> bringt Cloud &amp; lokalen Stand auf denselben Stand.
-            </div>
-            <div id="rc-gh-action-log" class="rc-gh-log hidden"></div>
-            <div id="rc-gh-last-changes" class="hidden" style="margin-top:8px;"></div>
-
-            <div id="rc-client-submissions-box" class="rc-sub-box">
-              <div class="flex-between" style="gap:8px; flex-wrap:wrap;">
-                <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
-                  <span style="font-weight:800; font-size:13px;">📥 Zuarbeiten von Teilnehmern (ReiseClient)</span>
-                  <span id="rc-submissions-count-badge" class="rc-sub-badge hidden">0</span>
+              <div id="rc-client-submissions-box" class="rc-sub-box">
+                <div class="flex-between" style="gap:8px; flex-wrap:wrap;">
+                  <div style="display:flex; align-items:center; gap:6px; flex-wrap:wrap;">
+                    <span style="font-weight:700; font-size:13px;">📥 Zuarbeiten von Teilnehmern (ReiseClient)</span>
+                    <span id="rc-submissions-count-badge" class="rc-sub-badge hidden">0</span>
+                  </div>
+                  <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-check-submissions" data-action="gh-check-submissions">🔍 Zuarbeiten prüfen</button>
                 </div>
-                <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-check-submissions" data-action="gh-check-submissions">🔍 Zuarbeiten prüfen</button>
-              </div>
-              <p class="muted-xs" style="margin:4px 0 0;">
-                Teilnehmer erfassen in der <strong>ReiseClient</strong>-App eigene Ausgaben, Belegfotos, Kontaktdaten sowie Einkaufs- &amp; Packlisten-Änderungen (Haken, Übernahmen &amp; eigene Punkte) und senden sie ins Zuarbeits-Postfach. Hier prüfst und übernimmst du sie per Klick.
-              </p>
-              <div id="rc-submissions-list" style="margin-top:8px;">
-                <div class="muted-xs">Tippe auf <strong>🔍 Zuarbeiten prüfen</strong> (wird auch nach dem Cloud-Abruf automatisch geprüft).</div>
-              </div>
-            </div>
-
-            <div class="rc-app-version-row">
-              <span class="muted-xs" id="rc-app-version-label">App-Stand: –</span>
-              <div class="flex-row" style="gap:6px;">
-                <button type="button" class="btn btn-secondary btn-xs" id="rc-btn-check-app-update" data-action="rc-check-app-update">🔄 App-Update prüfen</button>
-                <button type="button" class="btn btn-secondary btn-xs" id="rc-btn-force-app-reload" data-action="rc-force-app-reload" title="App-Cache leeren und Seite frisch laden (alle Daten &amp; OCR-Cache bleiben erhalten)">↻ Neu laden</button>
-              </div>
-            </div>
-
-            <details id="rc-gh-advanced-details" style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
-              <summary style="cursor:pointer; font-weight:700; font-size:12.5px; color:var(--text-muted); padding:4px 0;">⚠️ Erweitert: Stand komplett ersetzen (ohne Abgleich)</summary>
-              <div style="margin-top:8px;">
-                <p class="muted-xs mb-xs" style="margin-top:0;">
-                  Nur für Ausnahmefälle: Ersetzt eine Seite 1:1 durch die andere, ohne vorher zusammenzuführen.
-                </p>
-                <div class="grid-2">
-                  <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-pull-replace" data-action="gh-pull-replace" title="Ersetzt deinen lokalen Stand komplett 1:1 durch den Stand aus der Cloud">⬇️ Lokalen Stand durch Cloud ersetzen</button>
-                  <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-push-overwrite" style="color:var(--danger); border:1px solid rgba(220,38,38,0.45); font-weight:700;" data-action="gh-push-overwrite" title="Überschreibt alle Daten in der Cloud ohne Abgleich komplett 1:1 mit deinem lokalen Stand">⬆️ Cloud durch lokalen Stand ersetzen</button>
+                <div id="rc-submissions-list" style="margin-top:8px;">
+                  <div class="muted-xs">Tippe auf <strong>🔍 Zuarbeiten prüfen</strong> (wird auch nach dem Cloud-Abruf automatisch geprüft).</div>
                 </div>
               </div>
-            </details>
 
-            <details id="rc-gh-settings-details" style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;">
-              <summary style="cursor:pointer; font-weight:700; font-size:13px; padding:4px 0;">⚙️ Cloud-Verbindung, Zugang &amp; Handy-Einrichtung (QR-Code / Link)</summary>
-              <div style="margin-top:10px;">
-                <p class="muted-xs mb-sm" style="margin-top:0;">
-                  Erstelle auf GitHub einen <strong>Fine-Grained Personal Access Token</strong> mit <code>Contents: Read and write</code> ausschließlich für dein privates Daten-Repo (z. B. <code>reisecockpit-data</code>). Das Token wird getrennt in <code>localStorage</code> &amp; <code>IndexedDB</code> gespeichert und <strong>nie</strong> exportiert oder hochgeladen.
-                </p>
-                <div class="grid-2 mb-xs">
-                  <div class="form-group" style="margin-bottom:6px;">
-                    <label for="rc-gh-owner" class="muted-xs fw-bold">GitHub Benutzer / Org</label>
-                    <input type="text" id="rc-gh-owner" class="input-field input-compact" placeholder="z. B. ralph" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
-                  </div>
-                  <div class="form-group" style="margin-bottom:6px;">
-                    <label for="rc-gh-repo" class="muted-xs fw-bold">Privates Daten-Repo</label>
-                    <input type="text" id="rc-gh-repo" class="input-field input-compact" placeholder="z. B. reisecockpit-data" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
-                  </div>
-                  <div class="form-group" style="margin-bottom:6px;">
-                    <label for="rc-gh-branch" class="muted-xs fw-bold">Branch</label>
-                    <input type="text" id="rc-gh-branch" class="input-field input-compact" placeholder="main" value="main" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
-                  </div>
-                  <div class="form-group" style="margin-bottom:6px;">
-                    <label for="rc-gh-path" class="muted-xs fw-bold">Dateipfad im Repo</label>
-                    <input type="text" id="rc-gh-path" class="input-field input-compact" placeholder="reisecockpit_data.json" value="reisecockpit_data.json" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
-                  </div>
+              <div class="rc-app-version-row">
+                <span class="muted-xs" id="rc-app-version-label">App-Stand: –</span>
+                <div class="flex-row" style="gap:6px;">
+                  <button type="button" class="btn btn-secondary btn-xs" id="rc-btn-check-app-update" data-action="rc-check-app-update">🔄 Update prüfen</button>
+                  <button type="button" class="btn btn-secondary btn-xs" id="rc-btn-force-app-reload" data-action="rc-force-app-reload" title="App-Cache leeren und Seite frisch laden (alle Daten &amp; OCR-Cache bleiben erhalten)">↻ Neu laden</button>
                 </div>
-                <div class="form-group mb-sm">
-                  <label for="rc-gh-token" class="muted-xs fw-bold">Fine-Grained Personal Access Token</label>
-                  <div class="rc-gh-token-row">
-                    <input type="password" id="rc-gh-token" class="input-field input-compact" placeholder="github_pat_..." autocomplete="off" autocapitalize="none" spellcheck="false" data-change="gh-sync-draft-change">
-                    <button type="button" class="btn btn-secondary btn-sm" data-action="gh-toggle-token" title="Token anzeigen/verbergen">👁️</button>
-                  </div>
-                </div>
-                <div class="form-group mb-sm">
-                  <label for="rc-gh-editor-name" class="muted-xs fw-bold">👤 Mein Bearbeitername auf diesem Gerät (optional, fürs Änderungsprotokoll)</label>
-                  <input type="text" id="rc-gh-editor-name" class="input-field input-compact" placeholder="Standard: 👑 Reiseleiter (z. B. Ralph Laptop oder Co-Leiter)" autocomplete="off" data-change="gh-sync-draft-change">
-                </div>
-                <div class="flex-row mb-md" style="flex-wrap:wrap; gap:8px;">
-                  <button type="button" class="btn btn-primary btn-sm" data-action="gh-save-settings">💾 Einstellungen speichern</button>
-                  <button type="button" class="btn btn-secondary btn-sm" data-action="gh-test-connection">🔍 Verbindung testen</button>
-                  <button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" data-action="gh-clear-settings">🗑️ Token löschen</button>
-                </div>
+              </div>
 
-                <div style="border-top:1px solid var(--border); padding-top:10px; margin-bottom:10px;">
-                  <div class="muted-xs fw-bold mb-xs">🔗 Einrichtungslink direkt in dieser App übernehmen (ideal für iPhone / iPad Home-Bildschirm)</div>
+              <details id="rc-gh-advanced-details" style="margin-top:10px; border-top:1px dashed var(--border); padding-top:8px;">
+                <summary style="cursor:pointer; font-weight:600; font-size:12.5px; color:var(--text-muted); padding:4px 0;">⚠️ Erweitert: Stand komplett ersetzen (ohne Abgleich)</summary>
+                <div style="margin-top:8px;">
                   <p class="muted-xs mb-xs" style="margin-top:0;">
-                    Füge hier einen kopierten <code>...#ghsync=...</code>-Link direkt in der vom Home-Bildschirm gestarteten App ein – dauerhaft gespeichert in <code>localStorage</code> &amp; <code>IndexedDB</code>.
+                    Nur für Ausnahmefälle: Ersetzt eine Seite 1:1 durch die andere, ohne vorher zusammenzuführen.
                   </p>
-                  <div class="rc-gh-token-row">
-                    <input type="text" id="rc-gh-setup-link-input" class="input-field input-compact" placeholder="https://...#ghsync=... hier einfügen" autocomplete="off" autocapitalize="none" spellcheck="false">
-                    <button type="button" class="btn btn-primary btn-sm" data-action="gh-apply-pasted-link">✅ Übernehmen</button>
+                  <div class="grid-2">
+                    <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-pull-replace" data-action="gh-pull-replace" title="Ersetzt deinen lokalen Stand komplett 1:1 durch den Stand aus der Cloud">⬇️ Lokalen Stand durch Cloud ersetzen</button>
+                    <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-push-overwrite" style="color:var(--danger); border:1px solid rgba(220,38,38,0.45); font-weight:700;" data-action="gh-push-overwrite" title="Überschreibt alle Daten in der Cloud ohne Abgleich komplett 1:1 mit deinem lokalen Stand">⬆️ Cloud durch lokalen Stand ersetzen</button>
                   </div>
                 </div>
+              </details>
 
-                <div style="border-top:1px solid var(--border); padding-top:10px;">
-                  <button type="button" class="btn btn-secondary btn-sm" data-action="gh-toggle-qr">📱 QR-Code &amp; Einrichtungslink für Handy/Tablet anzeigen</button>
-                  <div id="rc-gh-qr-container" class="rc-gh-qr-box hidden">
-                    <div class="rc-qr-target-bar" id="rc-gh-qr-target-bar">
-                      <button type="button" class="rc-qr-target-btn active" data-action="gh-set-qr-target" data-target="cockpit">🧭 ReiseCockpit (Reiseleiter)</button>
-                      <button type="button" class="rc-qr-target-btn" data-action="gh-set-qr-target" data-target="client">👤 ReiseClient (Teilnehmer · /client/)</button>
+              <details id="rc-gh-settings-details" style="margin-top:10px; border-top:1px solid var(--border); padding-top:8px;">
+                <summary style="cursor:pointer; font-weight:600; font-size:13px; padding:4px 0;">⚙️ Cloud-Verbindung, Zugang &amp; Handy-Einrichtung (QR-Code / Link)</summary>
+                <div style="margin-top:10px;">
+                  <p class="muted-xs mb-sm" style="margin-top:0;">
+                    Erstelle auf GitHub einen <strong>Fine-Grained Personal Access Token</strong> mit <code>Contents: Read and write</code> ausschließlich für dein privates Daten-Repo (z. B. <code>reisecockpit-data</code>). Das Token wird getrennt in <code>localStorage</code> &amp; <code>IndexedDB</code> gespeichert und <strong>nie</strong> exportiert oder hochgeladen.
+                  </p>
+                  <div class="grid-2 mb-xs">
+                    <div class="form-group" style="margin-bottom:6px;">
+                      <label for="rc-gh-owner" class="muted-xs fw-bold">GitHub Benutzer / Org</label>
+                      <input type="text" id="rc-gh-owner" class="input-field input-compact" placeholder="z. B. ralph" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
                     </div>
-                    <div class="fw-bold" id="rc-gh-qr-title" style="font-size:13px;">Mit Handy-Kamera scannen (100 % offline erzeugt)</div>
-                    <div class="rc-gh-qr-canvas-wrap">
-                      <canvas id="rc-gh-qr-canvas" width="260" height="260"></canvas>
+                    <div class="form-group" style="margin-bottom:6px;">
+                      <label for="rc-gh-repo" class="muted-xs fw-bold">Privates Daten-Repo</label>
+                      <input type="text" id="rc-gh-repo" class="input-field input-compact" placeholder="z. B. reisecockpit-data" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
                     </div>
-                    <div class="muted-xs mb-xs" style="color:var(--danger); font-weight:700;">
-                      ⚠️ Vertraulich: QR-Code und Link enthalten den Cloud-Zugang – nur innerhalb deiner Reisegruppe teilen!
+                    <div class="form-group" style="margin-bottom:6px;">
+                      <label for="rc-gh-branch" class="muted-xs fw-bold">Branch</label>
+                      <input type="text" id="rc-gh-branch" class="input-field input-compact" placeholder="main" value="main" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
                     </div>
-                    <input type="text" id="rc-gh-setup-link-output" class="input-field input-compact mb-xs" readonly style="font-size:11.5px;">
-                    <div class="grid-2">
-                      <button type="button" class="btn btn-primary btn-sm" data-action="gh-copy-setup-link">📋 Link kopieren</button>
-                      <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-share-link" data-action="gh-share-setup-link">📤 Link teilen</button>
+                    <div class="form-group" style="margin-bottom:6px;">
+                      <label for="rc-gh-path" class="muted-xs fw-bold">Dateipfad im Repo</label>
+                      <input type="text" id="rc-gh-path" class="input-field input-compact" placeholder="reisecockpit_data.json" value="reisecockpit_data.json" autocomplete="off" autocapitalize="none" data-change="gh-sync-draft-change">
                     </div>
                   </div>
+                  <div class="form-group mb-sm">
+                    <label for="rc-gh-token" class="muted-xs fw-bold">Fine-Grained Personal Access Token</label>
+                    <div class="rc-gh-token-row">
+                      <input type="password" id="rc-gh-token" class="input-field input-compact" placeholder="github_pat_..." autocomplete="off" autocapitalize="none" spellcheck="false" data-change="gh-sync-draft-change">
+                      <button type="button" class="btn btn-secondary btn-sm" data-action="gh-toggle-token" title="Token anzeigen/verbergen">👁️</button>
+                    </div>
+                  </div>
+                  <div class="form-group mb-sm">
+                    <label for="rc-gh-editor-name" class="muted-xs fw-bold">👤 Mein Bearbeitername auf diesem Gerät (optional, fürs Änderungsprotokoll)</label>
+                    <input type="text" id="rc-gh-editor-name" class="input-field input-compact" placeholder="Standard: 👑 Reiseleiter (z. B. Ralph Laptop oder Co-Leiter)" autocomplete="off" data-change="gh-sync-draft-change">
+                  </div>
+                  <div class="flex-row mb-md" style="flex-wrap:wrap; gap:8px;">
+                    <button type="button" class="btn btn-primary btn-sm" data-action="gh-save-settings">💾 Einstellungen speichern</button>
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="gh-test-connection">🔍 Verbindung testen</button>
+                    <button type="button" class="btn btn-secondary btn-sm" style="color:var(--danger);" data-action="gh-clear-settings">🗑️ Token löschen</button>
+                  </div>
+
+                  <div style="border-top:1px solid var(--border); padding-top:10px; margin-bottom:10px;">
+                    <div class="muted-xs fw-bold mb-xs">🔗 Einrichtungslink direkt in dieser App übernehmen (ideal für iPhone / iPad Home-Bildschirm)</div>
+                    <p class="muted-xs mb-xs" style="margin-top:0;">
+                      Füge hier einen kopierten <code>...#ghsync=...</code>-Link direkt in der vom Home-Bildschirm gestarteten App ein – dauerhaft gespeichert in <code>localStorage</code> &amp; <code>IndexedDB</code>.
+                    </p>
+                    <div class="rc-gh-token-row">
+                      <input type="text" id="rc-gh-setup-link-input" class="input-field input-compact" placeholder="https://...#ghsync=... hier einfügen" autocomplete="off" autocapitalize="none" spellcheck="false">
+                      <button type="button" class="btn btn-primary btn-sm" data-action="gh-apply-pasted-link">✅ Übernehmen</button>
+                    </div>
+                  </div>
+
+                  <div style="border-top:1px solid var(--border); padding-top:10px;">
+                    <button type="button" class="btn btn-secondary btn-sm" data-action="gh-toggle-qr">📱 QR-Code &amp; Einrichtungslink für Handy/Tablet anzeigen</button>
+                    <div id="rc-gh-qr-container" class="rc-gh-qr-box hidden">
+                      <div class="rc-qr-target-bar" id="rc-gh-qr-target-bar">
+                        <button type="button" class="rc-qr-target-btn active" data-action="gh-set-qr-target" data-target="cockpit">🧭 ReiseCockpit (Reiseleiter)</button>
+                        <button type="button" class="rc-qr-target-btn" data-action="gh-set-qr-target" data-target="client">👤 ReiseClient (Teilnehmer · /client/)</button>
+                      </div>
+                      <div class="fw-bold" id="rc-gh-qr-title" style="font-size:13px;">Mit Handy-Kamera scannen (100 % offline erzeugt)</div>
+                      <div class="rc-gh-qr-canvas-wrap">
+                        <canvas id="rc-gh-qr-canvas" width="260" height="260"></canvas>
+                      </div>
+                      <div class="muted-xs mb-xs" style="color:var(--danger); font-weight:700;">
+                        ⚠️ Vertraulich: QR-Code und Link enthalten den Cloud-Zugang – nur innerhalb deiner Reisegruppe teilen!
+                      </div>
+                      <input type="text" id="rc-gh-setup-link-output" class="input-field input-compact mb-xs" readonly style="font-size:11.5px;">
+                      <div class="grid-2">
+                        <button type="button" class="btn btn-primary btn-sm" data-action="gh-copy-setup-link">📋 Link kopieren</button>
+                        <button type="button" class="btn btn-secondary btn-sm" id="rc-btn-gh-share-link" data-action="gh-share-setup-link">📤 Link teilen</button>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+              </details>
+            </div>
+          </details>
+
+          <!-- 2. Datei-Backup, HTML-Export & Zwischenstände -->
+          <details class="clean-accordion" id="manage-backup-export-details">
+            <summary>
+              <span class="clean-accordion-title">💾 Backup (.json), Export &amp; Zwischenstände</span>
+              <span class="clean-accordion-pill">Datei &amp; Mail</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <div class="panel-box">
+                <div class="section-label" style="margin-top:0;">💾 Erfassungsstand als Datei sichern / laden</div>
+                <div class="grid-2">
+                  <button type="button" class="btn btn-primary btn-md" data-action="export-state-file">💾 Stand speichern (.json)</button>
+                  <button type="button" class="btn btn-secondary btn-md" data-action="trigger-import-file">📂 Stand importieren</button>
+                </div>
+                <input type="file" id="import-json-input" accept=".json,application/json,text/plain" class="hidden" data-change="import-file">
+              </div>
+
+              <div class="panel-box">
+                <div class="section-label" style="margin-top:0;">📄 Abrechnung als HTML-Datei &amp; per Mail</div>
+                <div class="grid-2">
+                  <button type="button" class="btn btn-settlement btn-md" data-action="export-settlement-html">📄 HTML-Abrechnung</button>
+                  <button type="button" class="btn btn-primary btn-md" data-action="open-settlement-mail">✉️ Per Mail senden</button>
                 </div>
               </div>
-            </details>
-          </div>
 
-          <div class="panel-box">
-            <div class="section-label">💾 Erfassungsstand als Datei sichern / laden</div>
-            <p class="muted-sm mb-sm" style="margin-top:0;">
-              Sichert alle Daten inklusive Reisename, Reiseleiter, Teilnehmer, Listen, Kautionen, Anzahlungen, Ausgaben, Belegfotos &amp; Unterlagen. Beim Import kannst du wählen zwischen <strong>➕ Zusammenführen (Merge)</strong> – ergänzt nur neue Einträge anderer Nutzer – und <strong>🔄 Stand ersetzen</strong>.
-            </p>
-            <div class="grid-2">
-              <button type="button" class="btn btn-primary btn-md" data-action="export-state-file">💾 Stand speichern (.json)</button>
-              <button type="button" class="btn btn-secondary btn-md" data-action="trigger-import-file">📂 Stand importieren</button>
+              <div>
+                <div class="flex-between mb-sm">
+                  <span class="section-label" style="margin:0;">📌 Gespeicherte Zwischenstände in der App</span>
+                  <button type="button" class="chip-add-btn" data-action="save-snapshot">+ Aktuellen Stand merken</button>
+                </div>
+                <div id="saved-snapshots-list" class="scroll-list-sm"></div>
+              </div>
             </div>
-            <input type="file" id="import-json-input" accept=".json,application/json,text/plain" class="hidden" data-change="import-file">
-          </div>
+          </details>
 
-          <div class="panel-box">
-            <div class="section-label">📄 Abrechnung als HTML-Datei &amp; per Mail</div>
-            <div class="grid-2">
-              <button type="button" class="btn btn-settlement btn-md" data-action="export-settlement-html">📄 HTML-Abrechnung</button>
-              <button type="button" class="btn btn-primary btn-md" data-action="open-settlement-mail">✉️ Per Mail senden</button>
-            </div>
-          </div>
+          <!-- 3. Neue Reise & Reise-Historie -->
+          <details class="clean-accordion" id="manage-backup-history-details">
+            <summary>
+              <span class="clean-accordion-title">🆕 Neue Reise &amp; 📚 Reise-Historie</span>
+              <span class="clean-accordion-pill"><span id="trip-history-count">0</span> archiviert</span>
+            </summary>
+            <div class="clean-accordion-body">
+              <div class="panel-box">
+                <div class="section-label" style="margin-top:0;">🆕 Neue Reise &amp; Zahlungen zurücksetzen</div>
+                <div class="grid-2">
+                  <button type="button" class="btn btn-primary btn-md" data-action="open-new-trip-modal" data-mode="new">🆕 Neue Reise anlegen</button>
+                  <button type="button" class="btn btn-secondary btn-md" data-action="open-new-trip-modal" data-mode="clear">🗑️ Zahlungen löschen</button>
+                </div>
+              </div>
 
-          <div>
-            <div class="flex-between mb-sm">
-              <span class="section-label" style="margin:0;">📌 Gespeicherte Zwischenstände in der App</span>
-              <button type="button" class="chip-add-btn" data-action="save-snapshot">+ Aktuellen Stand merken</button>
+              <div>
+                <div class="flex-between mb-sm">
+                  <span class="section-label" style="margin:0;">📚 Archivierte Reisen</span>
+                  <div class="flex-row">
+                    <button type="button" class="chip-add-btn hidden" id="open-trip-compare-btn" data-action="open-trip-compare">📊 Reisen vergleichen</button>
+                    <button type="button" class="chip-add-btn" data-action="archive-trip-now">+ Aktuelle Reise archivieren</button>
+                  </div>
+                </div>
+                <div id="trip-history-list" class="scroll-list-md"></div>
+              </div>
             </div>
-            <div id="saved-snapshots-list" class="scroll-list-sm"></div>
-          </div>
+          </details>
         </div>
       </div>
     </section>
@@ -11758,20 +11976,21 @@ function renderCustomSplitEditorHtml(members) {
 
 function renderCurrencyBar() {
   const bar = document.getElementById('expense-currency-bar');
+  const barWrap = bar?.closest('.form-group');
+  const quickBtn = document.getElementById('expense-currency-quick-btn');
   if (!bar) return;
   const activeCurrencies = getActiveForeignCurrencies(state.currencySettings);
   if (activeCurrencies.length === 0) {
     uiState.selectedExpenseCurrency = 'EUR';
-    bar.innerHTML = `
-      <div class="flex-between">
-        <span class="muted-xs">Währung: <strong>EUR (€)</strong></span>
-        <button type="button" class="chip-add-btn xs" data-action="goto-budget-currency">💱 Fremdwährungen (z.B. NOK, SEK) einstellen</button>
-      </div>
-    `;
+    bar.innerHTML = '';
+    if (barWrap) barWrap.classList.add('hidden');
+    if (quickBtn) quickBtn.classList.remove('hidden');
     const amtLabel = document.getElementById('expense-amount-label-cur');
     if (amtLabel) amtLabel.textContent = '€';
     return;
   }
+  if (barWrap) barWrap.classList.remove('hidden');
+  if (quickBtn) quickBtn.classList.add('hidden');
 
   const activeEntry = activeCurrencies.find(c => c.code === uiState.selectedExpenseCurrency) || null;
   if (!activeEntry) uiState.selectedExpenseCurrency = 'EUR';
@@ -11900,8 +12119,10 @@ function renderFormSelectors() {
     subConfigEl.classList.remove('hidden');
     if (uiState.selectedSplitMode === 'ALL') {
       const isDirectAll = Boolean(uiState.selectedAllDirectClaim);
+      const isCustomSplit = uiState.selectedSplitType && uiState.selectedSplitType !== 'EQUAL';
+      const hasCustomOpts = isDirectAll || isCustomSplit;
       const others = state.participants.filter(p => p !== uiState.selectedPayer);
-      subConfigEl.innerHTML = `
+      const innerHtml = `
         <label class="direct-all-toggle ${isDirectAll ? 'active' : ''}" for="expense-direct-claim-checkbox">
           <input type="checkbox" id="expense-direct-claim-checkbox" ${isDirectAll ? 'checked' : ''} data-change="toggle-all-direct-claim">
           <div class="min-w-0">
@@ -11916,6 +12137,12 @@ function renderFormSelectors() {
           </div>
         </label>
         ${renderCustomSplitEditorHtml(state.participants)}
+      `;
+      subConfigEl.innerHTML = `
+        <details class="split-advanced-toggle" ${hasCustomOpts ? 'open' : ''}>
+          <summary>⚙️ Aufteilung anpassen <span class="muted-xs" style="font-weight:500;">(Direktforderung, Gewichte, exakte Beträge)</span></summary>
+          <div class="split-advanced-toggle-body">${innerHtml}</div>
+        </details>
       `;
       if (targetHint) {
         targetHint.textContent = isDirectAll
@@ -13616,7 +13843,7 @@ function renderExpenseReceiptPanel() {
       <div class="flex-between" style="gap:8px; flex-wrap:wrap;">
         <div class="fw-bold" style="font-size:12.5px;">🧾 Beleg <span class="muted-xs" style="font-weight:500;">(optional)</span></div>
         <div class="flex-row" style="gap:5px; flex-wrap:wrap;">
-          <button type="button" class="btn btn-primary btn-sm" data-action="receipt-capture-camera">📸 Foto</button>
+          <button type="button" class="btn btn-secondary btn-sm" data-action="receipt-capture-camera">📸 Foto</button>
           <button type="button" class="btn btn-secondary btn-sm" data-action="receipt-pick-gallery">🖼️ Galerie</button>
           <button type="button" class="btn btn-secondary btn-sm" data-action="receipt-add-inbox" title="Mehrere Belege erst sammeln und später verbuchen">📥 Sammeln${inboxCount > 0 ? ` (${inboxCount})` : ''}</button>
         </div>
@@ -19624,6 +19851,11 @@ function renderPackingView() {
   }
 
   // Reiseart-Umschalter direkt in der Packliste (synchron mit Reiseplanung)
+  const packingModeBadgeEl = document.getElementById('packing-tools-mode-badge');
+  if (packingModeBadgeEl) {
+    const modeLabelMap = { flight: '✈️ Flug', car_ferry: '🚗 Auto & Fähre', car: '🚗 Auto', mixed: '🔀 Kombi' };
+    packingModeBadgeEl.textContent = modeLabelMap[modeCtx.mode] || '✈️ Flug';
+  }
   if (modePillsEl) {
     const modeOpts = [
       { id: 'flight', label: '✈️ Flug' },
@@ -24319,6 +24551,23 @@ function renderPlanningOverview(plan, meta, cars, flights, ferries, stopovers, p
   syncField('plan-meeting-point', plan.meetingPoint);
   syncField('plan-general-notes', plan.generalNotes);
 
+  const overviewSummaryEl = document.getElementById('plan-overview-summary-text');
+  const overviewDetailsEl = document.getElementById('plan-overview-form-details');
+  if (overviewSummaryEl) {
+    const modeMetaSum = getTravelModeMeta(activeMode);
+    const parts = [];
+    if (plan.destination) parts.push(`📍 ${plan.destination}`);
+    if (duration.rangeText) parts.push(duration.rangeText);
+    else if (duration.days > 0) parts.push(`${duration.days} Tage`);
+    parts.push(`${modeMetaSum.icon} ${modeMetaSum.label}`);
+    overviewSummaryEl.textContent = parts.join(' · ');
+  }
+  if (overviewDetailsEl && overviewDetailsEl.dataset.autoInit !== '1') {
+    overviewDetailsEl.dataset.autoInit = '1';
+    const hasBasicInfo = Boolean((plan.destination || '').trim() || meta.startDate || meta.endDate);
+    overviewDetailsEl.open = !hasBasicInfo;
+  }
+
   renderGlobalSearchResults();
 
   if (kpiEl) {
@@ -28431,6 +28680,8 @@ function editSubgroup(sgId) {
   document.getElementById('subgroup-form-title').textContent = `✏️ Kleingruppe „${sg.name}“ bearbeiten`;
   document.getElementById('save-subgroup-btn').textContent = '💾 Änderungen speichern';
   document.getElementById('cancel-subgroup-edit-btn').classList.remove('hidden');
+  const sgDetails = document.getElementById('manage-subgroup-form-details');
+  if (sgDetails) { sgDetails.open = true; sgDetails.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
   renderSubgroupsManageList();
 }
 
@@ -28527,6 +28778,8 @@ function editCategory(catId) {
   document.getElementById('category-form-title').textContent = `✏️ Kategorie „${cat.label}“ ändern`;
   document.getElementById('save-cat-btn').textContent = '💾 Ändern';
   document.getElementById('cancel-cat-edit-btn').classList.remove('hidden');
+  const catDetails = document.getElementById('manage-category-form-details');
+  if (catDetails) { catDetails.open = true; catDetails.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
 }
 
 function resetCategoryForm() {
@@ -31945,10 +32198,13 @@ function bindEvents() {
 
       // Erststart-Assistent
       case 'open-onboarding': openOnboardingWizard(); break;
-      case 'goto-participants-manage':
+      case 'goto-participants-manage': {
         switchMainTab('manage');
         switchManageSubTab('participants');
+        const addDet = document.getElementById('manage-add-participant-details');
+        if (addDet) addDet.open = true;
         break;
+      }
       case 'ob-add-participant': addOnboardingParticipantsFromInput(); break;
       case 'ob-remove-participant': removeOnboardingParticipant(d.name); break;
       case 'ob-set-leader': setOnboardingLeader(d.name); break;
