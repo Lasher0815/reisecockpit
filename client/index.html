@@ -4,7 +4,7 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <title>ReiseClient – Mein Reise-Begleiter</title>
-  <meta name="app-build-version" content="20261211070129">
+  <meta name="app-build-version" content="20261217221003">
   <meta name="theme-color" content="#0284c7">
   <meta name="mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-title" content="ReiseClient">
@@ -220,36 +220,38 @@
     .btn:active { transform: scale(0.98); }
     .btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .btn-primary {
-      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+      background: var(--primary);
       color: #fff;
-      border-color: #075985;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.28);
-      transition: transform 0.08s ease, filter 0.12s ease, opacity 0.12s ease;
+      border-color: transparent;
+      text-shadow: none;
+      box-shadow: 0 1px 3px rgba(2, 132, 199, 0.22);
+      transition: transform 0.08s ease, background-color 0.12s ease, opacity 0.12s ease;
     }
     .btn-primary:hover:not(:disabled) {
-      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
-      filter: brightness(1.06);
+      background: var(--primary-dark);
     }
     .btn-primary:active:not(:disabled) {
       transform: scale(0.98);
     }
     [data-theme="dark"] .btn-primary {
-      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 22%, #0284c7 72%, #0369a1 100%);
-      border-color: #0c4a6e;
+      background: var(--primary);
+      color: #0f172a;
+      border-color: transparent;
     }
     .btn-success { background: var(--success); color: #fff; }
     .btn-secondary { background: var(--bg-soft); color: var(--text-main); border-color: var(--border); }
     .btn-danger { background: var(--danger); color: #fff; }
     .btn-fish-alarm {
-      background: linear-gradient(180deg, #f87171 0%, #ef4444 18%, #dc2626 65%, #b91c1c 100%);
+      background: var(--danger);
       color: #fff;
-      border: 1px solid #991b1b;
+      border: 1px solid transparent;
       border-radius: 12px;
       padding: 10px 14px;
       font-size: 14.5px;
       font-weight: 800;
       letter-spacing: 0.02em;
-      text-shadow: 0 1px 2px rgba(0, 0, 0, 0.32);
+      text-shadow: none;
+      box-shadow: 0 2px 6px rgba(220, 38, 38, 0.24);
       transition: transform 0.08s ease, filter 0.12s ease;
     }
     .btn-fish-alarm:hover:not(:disabled) {
@@ -259,7 +261,9 @@
       transform: scale(0.98);
     }
     [data-theme="dark"] .btn-fish-alarm {
-      border-color: #7f1d1d;
+      background: #dc2626;
+      color: #fff;
+      border-color: transparent;
     }
     .btn-sm { padding: 7px 11px; font-size: 13px; border-radius: 8px; }
     .btn-xs { padding: 5px 9px; font-size: 12px; border-radius: 7px; }
@@ -307,13 +311,15 @@
       cursor: pointer;
     }
     .pill-btn.active {
-      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+      background: var(--primary);
       color: #fff;
-      border-color: #075985;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+      border-color: var(--primary);
+      text-shadow: none;
     }
     [data-theme="dark"] .pill-btn.active {
-      border-color: #0c4a6e;
+      background: var(--primary);
+      color: #0f172a;
+      border-color: var(--primary);
     }
     .kpi-grid {
       display: grid;
@@ -534,10 +540,13 @@
       cursor: pointer;
     }
     .ocr-chip-btn.active {
-      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+      background: var(--primary);
       color: #fff;
-      border-color: #075985;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+      border-color: var(--primary);
+      text-shadow: none;
+    }
+    [data-theme="dark"] .ocr-chip-btn.active {
+      color: #0f172a;
     }
     .ocr-chip-btn:disabled { opacity: 0.55; cursor: not-allowed; }
     .bottom-nav {
@@ -772,12 +781,93 @@
       background: var(--bg-soft);
     }
     .pill-btn.is-locked {
-      background: linear-gradient(180deg, #38bdf8 0%, #0ea5e9 18%, #0284c7 65%, #0369a1 100%);
+      background: var(--primary);
       color: #fff;
-      border-color: #075985;
-      text-shadow: 0 1px 1px rgba(0, 0, 0, 0.25);
+      border-color: var(--primary);
+      text-shadow: none;
       cursor: default;
-      opacity: 0.95;
+      opacity: 0.92;
+    }
+    [data-theme="dark"] .pill-btn.is-locked {
+      color: #0f172a;
+    }
+    .split-advanced-toggle > summary {
+      list-style: none;
+      cursor: pointer;
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      font-size: 12.5px;
+      font-weight: 600;
+      color: var(--primary);
+      padding: 2px 0;
+      user-select: none;
+    }
+    .split-advanced-toggle > summary::-webkit-details-marker { display: none; }
+    .split-advanced-toggle-body { margin-top: 8px; }
+    .profile-accordion {
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      background: var(--bg-soft);
+      margin-bottom: 10px;
+      overflow: hidden;
+    }
+    .profile-accordion > summary {
+      list-style: none;
+      cursor: pointer;
+      padding: 11px 12px;
+      font-size: 13.5px;
+      font-weight: 700;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      user-select: none;
+    }
+    .profile-accordion > summary::-webkit-details-marker { display: none; }
+    .profile-accordion > summary::after {
+      content: '▾';
+      font-size: 12px;
+      color: var(--text-muted);
+      transition: transform 0.15s ease;
+    }
+    .profile-accordion:not([open]) > summary::after {
+      transform: rotate(-90deg);
+    }
+    .profile-accordion-title {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex: 1;
+      min-width: 0;
+    }
+    .profile-accordion-body {
+      padding: 4px 12px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--bg-card);
+    }
+    .profile-sec-pill {
+      font-size: 11px;
+      font-weight: 600;
+      padding: 2px 7px;
+      border-radius: 999px;
+      background: var(--bg-card);
+      color: var(--text-muted);
+      border: 1px solid var(--border);
+      white-space: nowrap;
+    }
+    .profile-sec-pill.warn {
+      background: var(--warn-light);
+      color: #b45309;
+      border-color: var(--warn);
+    }
+    [data-theme="dark"] .profile-sec-pill.warn {
+      color: #fde68a;
+    }
+    .profile-sec-pill.ok {
+      background: var(--ok-light);
+      color: var(--ok);
+      border-color: transparent;
     }
     .rejected-card {
       padding: 11px 12px;
@@ -1028,6 +1118,18 @@
       padding: 2px 1px 4px;
     }
     .subtab-scroll::-webkit-scrollbar { display: none; }
+    .subtab-scroll.can-scroll-right:not(.can-scroll-left) {
+      -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+      mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+    }
+    .subtab-scroll.can-scroll-left:not(.can-scroll-right) {
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28px);
+      mask-image: linear-gradient(to right, transparent 0%, #000 28px);
+    }
+    .subtab-scroll.can-scroll-left.can-scroll-right {
+      -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 24px, #000 calc(100% - 24px), transparent 100%);
+      mask-image: linear-gradient(to right, transparent 0%, #000 24px, #000 calc(100% - 24px), transparent 100%);
+    }
     .subtab-scroll .pill-btn {
       flex: 0 0 auto;
       white-space: nowrap;
@@ -1490,13 +1592,6 @@
             </div>
 
             <div id="exp-subconfig" class="split-subbox">
-              <div id="exp-direct-claim-wrap" class="mb-sm">
-                <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
-                  <input type="checkbox" id="exp-direct-claim">
-                  <span>📌 <strong>Direkte Forderung</strong> (separate Einzelforderung statt Pool-Verrechnung)</span>
-                </label>
-              </div>
-
               <div id="exp-group-wrap" class="mb-sm hidden">
                 <label class="form-label">Kleingruppe wählen</label>
                 <div class="pill-row mb-xs" id="exp-subgroup-pills"></div>
@@ -1509,15 +1604,27 @@
                 <div class="pill-row" id="exp-individual-pills"></div>
               </div>
 
-              <div id="exp-split-type-wrap">
-                <label class="form-label">Verteilungs-Schlüssel</label>
-                <div class="pill-row" id="exp-split-type-pills">
-                  <button type="button" class="pill-btn active" data-action="exp-set-split-type" data-split="EQUAL">⚖️ Gleichmäßig</button>
-                  <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="WEIGHTS">📊 Gewichte / Tage</button>
-                  <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="EXACT">💶 Exakte Beträge (€)</button>
+              <details class="split-advanced-toggle" id="exp-advanced-split-details">
+                <summary>⚙️ Aufteilung anpassen <span class="muted-xs" style="font-weight:500;">(Direktforderung, Gewichte, exakte Beträge)</span></summary>
+                <div class="split-advanced-toggle-body">
+                  <div id="exp-direct-claim-wrap" class="mb-sm">
+                    <label style="display:flex; align-items:center; gap:8px; font-size:13px; cursor:pointer;">
+                      <input type="checkbox" id="exp-direct-claim">
+                      <span>📌 <strong>Direkte Forderung</strong> (separate Einzelforderung statt Pool-Verrechnung)</span>
+                    </label>
+                  </div>
+
+                  <div id="exp-split-type-wrap">
+                    <label class="form-label">Verteilungs-Schlüssel</label>
+                    <div class="pill-row" id="exp-split-type-pills">
+                      <button type="button" class="pill-btn active" data-action="exp-set-split-type" data-split="EQUAL">⚖️ Gleichmäßig</button>
+                      <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="WEIGHTS">📊 Gewichte / Tage</button>
+                      <button type="button" class="pill-btn" data-action="exp-set-split-type" data-split="EXACT">💶 Exakte Beträge (€)</button>
+                    </div>
+                    <div id="exp-split-custom-box" class="hidden"></div>
+                  </div>
                 </div>
-                <div id="exp-split-custom-box" class="hidden"></div>
-              </div>
+              </details>
             </div>
           </div>
 
@@ -1582,82 +1689,105 @@
         <div id="profile-missing-banner" class="banner warn hidden"></div>
 
         <form id="profile-form">
-          <div class="section-label">Kontaktdaten</div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="prof-firstName">Vorname</label>
-              <input type="text" id="prof-firstName" class="input-field">
+          <details class="profile-accordion" id="prof-sec-contact" open>
+            <summary>
+              <span class="profile-accordion-title">👤 Kontaktdaten</span>
+              <span class="profile-sec-pill" id="prof-sec-contact-status"></span>
+            </summary>
+            <div class="profile-accordion-body">
+              <div class="grid-2 mt-xs">
+                <div class="form-group">
+                  <label class="form-label" for="prof-firstName">Vorname</label>
+                  <input type="text" id="prof-firstName" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-lastName">Nachname</label>
+                  <input type="text" id="prof-lastName" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-phone">Telefon / Mobil</label>
+                  <input type="tel" id="prof-phone" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-email">E-Mail</label>
+                  <input type="email" id="prof-email" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-street">Straße &amp; Hausnummer</label>
+                  <input type="text" id="prof-street" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-zipCity">PLZ &amp; Ort</label>
+                  <input type="text" id="prof-zipCity" class="input-field">
+                </div>
+              </div>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-lastName">Nachname</label>
-              <input type="text" id="prof-lastName" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-phone">Telefon / Mobil</label>
-              <input type="tel" id="prof-phone" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-email">E-Mail</label>
-              <input type="email" id="prof-email" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-street">Straße &amp; Hausnummer</label>
-              <input type="text" id="prof-street" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-zipCity">PLZ &amp; Ort</label>
-              <input type="text" id="prof-zipCity" class="input-field">
-            </div>
-          </div>
+          </details>
 
-          <div class="section-label mt-sm">Ausweis-, Flug- &amp; Notfalldaten</div>
-          <div id="prof-id-expiry-warn" class="banner err hidden"></div>
-          <div class="grid-2">
-            <div class="form-group">
-              <label class="form-label" for="prof-idType">Ausweistyp</label>
-              <select id="prof-idType" class="input-field" data-change="prof-expiry-check">
-                <option value="Reisepass">Reisepass</option>
-                <option value="Personalausweis">Personalausweis</option>
-                <option value="Sonstiges">Sonstiges</option>
-              </select>
+          <details class="profile-accordion" id="prof-sec-travel">
+            <summary>
+              <span class="profile-accordion-title">🪪 Ausweis- &amp; Flugdaten</span>
+              <span class="profile-sec-pill" id="prof-sec-travel-status"></span>
+            </summary>
+            <div class="profile-accordion-body">
+              <div id="prof-id-expiry-warn" class="banner err hidden mt-xs"></div>
+              <div class="grid-2 mt-xs">
+                <div class="form-group">
+                  <label class="form-label" for="prof-idType">Ausweistyp</label>
+                  <select id="prof-idType" class="input-field" data-change="prof-expiry-check">
+                    <option value="Reisepass">Reisepass</option>
+                    <option value="Personalausweis">Personalausweis</option>
+                    <option value="Sonstiges">Sonstiges</option>
+                  </select>
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-idNumber">Ausweis-/Passnummer</label>
+                  <input type="text" id="prof-idNumber" class="input-field" autocomplete="off">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-idValidUntil">Gültig bis</label>
+                  <input type="date" id="prof-idValidUntil" class="input-field" data-change="prof-expiry-check">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-birthDate">Geburtsdatum</label>
+                  <input type="date" id="prof-birthDate" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-bookingCode">Persönlicher Buchungscode / PNR</label>
+                  <input type="text" id="prof-bookingCode" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-boardingGroup">Boarding-Gruppe / Tarif</label>
+                  <input type="text" id="prof-boardingGroup" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-seatOutbound">Sitzplatz Hinflug</label>
+                  <input type="text" id="prof-seatOutbound" class="input-field">
+                </div>
+                <div class="form-group">
+                  <label class="form-label" for="prof-seatReturn">Sitzplatz Rückflug</label>
+                  <input type="text" id="prof-seatReturn" class="input-field">
+                </div>
+              </div>
+              <div class="form-group">
+                <label class="form-label" for="prof-baggageNote">Gepäck-Notiz (z. B. Koffer / Rutenrohr)</label>
+                <input type="text" id="prof-baggageNote" class="input-field">
+              </div>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-idNumber">Ausweis-/Passnummer</label>
-              <input type="text" id="prof-idNumber" class="input-field" autocomplete="off">
+          </details>
+
+          <details class="profile-accordion" id="prof-sec-emergency">
+            <summary>
+              <span class="profile-accordion-title">🆘 Notfallkontakt</span>
+              <span class="profile-sec-pill" id="prof-sec-emergency-status"></span>
+            </summary>
+            <div class="profile-accordion-body">
+              <div class="form-group mt-xs" style="margin-bottom:0;">
+                <label class="form-label" for="prof-emergencyContact">Notfallkontakt (Name &amp; Telefon)</label>
+                <input type="text" id="prof-emergencyContact" class="input-field" placeholder="z. B. Maria Mustermann · +49 170 ...">
+              </div>
             </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-idValidUntil">Gültig bis</label>
-              <input type="date" id="prof-idValidUntil" class="input-field" data-change="prof-expiry-check">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-birthDate">Geburtsdatum</label>
-              <input type="date" id="prof-birthDate" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-bookingCode">Persönlicher Buchungscode / PNR</label>
-              <input type="text" id="prof-bookingCode" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-boardingGroup">Boarding-Gruppe / Tarif</label>
-              <input type="text" id="prof-boardingGroup" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-seatOutbound">Sitzplatz Hinflug</label>
-              <input type="text" id="prof-seatOutbound" class="input-field">
-            </div>
-            <div class="form-group">
-              <label class="form-label" for="prof-seatReturn">Sitzplatz Rückflug</label>
-              <input type="text" id="prof-seatReturn" class="input-field">
-            </div>
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="prof-baggageNote">Gepäck-Notiz (z. B. Koffer / Rutenrohr)</label>
-            <input type="text" id="prof-baggageNote" class="input-field">
-          </div>
-          <div class="form-group">
-            <label class="form-label" for="prof-emergencyContact">Notfallkontakt (Name &amp; Telefon)</label>
-            <input type="text" id="prof-emergencyContact" class="input-field" placeholder="z. B. Maria Mustermann · +49 170 ...">
-          </div>
+          </details>
 
           <button type="submit" class="btn btn-primary btn-block">💾 Meine Daten speichern</button>
         </form>
@@ -5199,6 +5329,28 @@
   }
 
   // --- Rendering ---
+  function updateClientSubTabScrollHints() {
+    document.querySelectorAll('.subtab-scroll').forEach(el => {
+      const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+      if (maxScroll <= 3) {
+        el.classList.remove('can-scroll-left', 'can-scroll-right');
+        return;
+      }
+      el.classList.toggle('can-scroll-left', el.scrollLeft > 3);
+      el.classList.toggle('can-scroll-right', el.scrollLeft < maxScroll - 3);
+    });
+  }
+
+  function initClientSubTabScrollHints() {
+    document.querySelectorAll('.subtab-scroll').forEach(el => {
+      if (el.dataset.scrollHintInit === '1') return;
+      el.dataset.scrollHintInit = '1';
+      el.addEventListener('scroll', updateClientSubTabScrollHints, { passive: true });
+    });
+    window.addEventListener('resize', updateClientSubTabScrollHints, { passive: true });
+    requestAnimationFrame(updateClientSubTabScrollHints);
+  }
+
   function applyTheme() {
     const dark = appData.theme === 'dark';
     document.documentElement.setAttribute('data-theme', dark ? 'dark' : 'light');
@@ -6373,8 +6525,10 @@
       return;
     }
 
-    // 2. Währungs-Leiste & Kursaktualisierung (Mehrfachwährungen wie im ReiseCockpit)
+    // 2. Währungs-Leiste & Kursaktualisierung (nur anzeigen, wenn Fremdwährungen aktiv sind)
     const activeCurrencies = getActiveForeignCurrencies(st);
+    const curBarWrap = document.getElementById('exp-currency-bar')?.closest('.form-group');
+    if (curBarWrap) curBarWrap.classList.toggle('hidden', activeCurrencies.length === 0);
     const activeEntry = activeCurrencies.find(c => c.code === ui.expCurrency) || null;
     if (!activeEntry) {
       ui.expCurrency = 'EUR';
@@ -6442,6 +6596,14 @@
     document.getElementById('exp-group-wrap').classList.toggle('hidden', ui.expMode !== 'GROUP');
     document.getElementById('exp-individual-wrap').classList.toggle('hidden', ui.expMode !== 'INDIVIDUAL');
     document.getElementById('exp-split-type-wrap').classList.toggle('hidden', ui.expMode === 'PERSONAL');
+    const expAdvDet = document.getElementById('exp-advanced-split-details');
+    if (expAdvDet) {
+      const hasCustom = Boolean(
+        (ui.expMode === 'ALL' && document.getElementById('exp-direct-claim')?.checked)
+        || (ui.expSplitType && ui.expSplitType !== 'EQUAL')
+      );
+      if (hasCustom) expAdvDet.open = true;
+    }
 
     // Kleingruppen & Beteiligte
     const participants = st.participants || [];
@@ -8637,6 +8799,30 @@
       }
     }
 
+    // Status-Pills der Profil-Abschnitte aktualisieren
+    const setSecPill = (id, text, tone) => {
+      const el = document.getElementById(id);
+      if (!el) return;
+      el.textContent = text;
+      el.className = 'profile-sec-pill' + (tone ? ' ' + tone : '');
+    };
+    const contactMissing = missingIds.has('prof-email') || missingIds.has('prof-phone');
+    const contactFilled = Boolean((det.firstName || det.lastName || det.phone || det.email));
+    setSecPill('prof-sec-contact-status', contactMissing ? '⚠️ Fehlt' : (contactFilled ? '✓ Gepflegt' : 'Offen'), contactMissing ? 'warn' : (contactFilled ? 'ok' : ''));
+
+    const idWarnEl = document.getElementById('prof-id-expiry-warn');
+    const hasIdWarn = Boolean(idWarnEl && !idWarnEl.classList.contains('hidden'));
+    const travelMissing = missingIds.has('prof-idNumber') || missingIds.has('prof-idValidUntil');
+    const travelFilled = Boolean(trv.idNumber || trv.bookingCode || trv.seatOutbound || trv.baggageNote);
+    setSecPill('prof-sec-travel-status', hasIdWarn ? '⚠️ Prüfen' : (travelMissing ? '⚠️ Fehlt' : (travelFilled ? '✓ Gepflegt' : 'Optional')), (hasIdWarn || travelMissing) ? 'warn' : (travelFilled ? 'ok' : ''));
+    if (hasIdWarn) {
+      const secTravel = document.getElementById('prof-sec-travel');
+      if (secTravel) secTravel.open = true;
+    }
+
+    const hasEmerg = Boolean(String(trv.emergencyContact || '').trim());
+    setSecPill('prof-sec-emergency-status', hasEmerg ? '✓ Hinterlegt' : 'Optional', hasEmerg ? 'ok' : '');
+
     const pBadge = document.getElementById('profile-sync-badge');
     const dp = appData.localDraft?.profile;
     if (dp && (!dp.submittedAt || dp.updatedAt > dp.submittedAt)) {
@@ -9389,6 +9575,7 @@
     if (tab === 'emergency') {
       prewarmEmergencyGpsIfGranted();
     }
+    requestAnimationFrame(updateClientSubTabScrollHints);
   }
 
   document.addEventListener('click', async (e) => {
@@ -9407,6 +9594,8 @@
         setTimeout(() => {
           const el = document.getElementById(firstId);
           if (el) {
+            const det = el.closest('details');
+            if (det) det.open = true;
             try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
             try { el.focus(); } catch (_) {}
           }
@@ -9418,6 +9607,8 @@
         setTimeout(() => {
           const el = document.getElementById('prof-emergencyContact');
           if (el) {
+            const det = el.closest('details');
+            if (det) det.open = true;
             try { el.scrollIntoView({ behavior: 'smooth', block: 'center' }); } catch (_) {}
             try { el.focus(); } catch (_) {}
           }
@@ -9453,6 +9644,7 @@
         ui.tripSubTab = btn.dataset.sub;
         renderTripTab(getEffectiveState(), appData.identity);
         try { btn.scrollIntoView({ behavior: 'smooth', inline: 'nearest', block: 'nearest' }); } catch (_) {}
+        requestAnimationFrame(updateClientSubTabScrollHints);
         break;
       case 'toggle-theme': appData.theme = appData.theme === 'dark' ? 'light' : 'dark'; saveAppData(); applyTheme(); break;
       case 'quick-pull':
@@ -9909,6 +10101,7 @@
     if (typeof appData.lastSeenLogIso !== 'string') appData.lastSeenLogIso = '';
     if (!appData.processedRejectionIds || typeof appData.processedRejectionIds !== 'object') appData.processedRejectionIds = {};
 
+    initClientSubTabScrollHints();
     renderAll();
 
     // Auto-Start beim Einfügen eines gültigen #ghsync=-Links im Willkommens-Dialog
