@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261211070129">
+  <meta name="app-build-version" content="20261217210209">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -348,6 +348,103 @@ body, html {
   scroll-snap-type: x proximity;
 }
 .segmented-control.sub-tabs::-webkit-scrollbar { display: none; }
+.segmented-control.sub-tabs.can-scroll-right:not(.can-scroll-left) {
+  -webkit-mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+  mask-image: linear-gradient(to right, #000 calc(100% - 28px), transparent 100%);
+}
+.segmented-control.sub-tabs.can-scroll-left:not(.can-scroll-right) {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 28px);
+  mask-image: linear-gradient(to right, transparent 0%, #000 28px);
+}
+.segmented-control.sub-tabs.can-scroll-left.can-scroll-right {
+  -webkit-mask-image: linear-gradient(to right, transparent 0%, #000 24px, #000 calc(100% - 24px), transparent 100%);
+  mask-image: linear-gradient(to right, transparent 0%, #000 24px, #000 calc(100% - 24px), transparent 100%);
+}
+
+/* Schlanker Inline-Umschalter innerhalb gebündelter Bereiche (optisch leichter als Sub-Tabs) */
+.inline-mode-bar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+.inline-mode-btn {
+  appearance: none;
+  border: 1px solid var(--border);
+  background: var(--card-bg);
+  color: var(--text-muted);
+  border-radius: 999px;
+  padding: 6px 12px;
+  font-size: 12.5px;
+  font-weight: 700;
+  cursor: pointer;
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  transition: background-color 0.14s ease, border-color 0.14s ease, color 0.14s ease;
+}
+.inline-mode-btn:hover {
+  color: var(--text-main);
+  border-color: var(--primary);
+}
+.inline-mode-btn.active {
+  background: var(--primary-light);
+  border-color: var(--primary);
+  color: var(--primary);
+}
+
+/* Einklappbares Filter-Panel für Ausgabenliste */
+.filter-toggle-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  white-space: nowrap;
+  flex-shrink: 0;
+}
+.filter-toggle-btn.is-active {
+  border-color: var(--primary);
+  background: var(--primary-light);
+  color: var(--primary);
+}
+.filter-count-badge {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 999px;
+  background: var(--primary);
+  color: #fff;
+  font-size: 11px;
+  font-weight: 800;
+  line-height: 1;
+}
+.expense-filter-panel {
+  background: var(--bg-main);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  padding: 10px;
+  margin-bottom: 10px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.expense-filter-panel .filter-row {
+  margin-bottom: 0;
+}
+.expense-amount-range-row {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.expense-amount-range-row .search-num-input {
+  flex: 1 1 90px;
+  min-width: 84px;
+}
 
 .segmented-control input {
   position: absolute;
@@ -515,6 +612,8 @@ body, html {
     flex-direction: column;
     gap: 10px;
   }
+  #payments-subview-deposits:not(.hidden),
+  #payments-subview-cautions:not(.hidden),
   #shopping-subview-shopping:not(.hidden),
   #shopping-subview-packing:not(.hidden),
   #shopping-subview-mealplan:not(.hidden),
@@ -3546,11 +3645,8 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         <span class="search-trigger-label">Suchen…</span>
         <kbd class="kbd-hint">Strg+K</kbd>
       </button>
-      <button type="button" class="icon-btn" id="header-undo-btn" data-action="undo-last-action" aria-label="Letzte Aktion rückgängig machen" title="Letzte Aktion rückgängig machen" disabled>
+      <button type="button" class="icon-btn hidden" id="header-undo-btn" data-action="undo-last-action" aria-label="Letzte Aktion rückgängig machen" title="Letzte Aktion rückgängig machen" disabled>
         <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
-      </button>
-      <button type="button" class="icon-btn" data-action="open-mail-center" aria-label="Reise-Infos, Abrechnung und Listen per Mail senden" title="Reise-Infos, Abrechnung, Speiseplan &amp; Listen per Mail senden">
-        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
       </button>
       <div class="header-menu-wrap">
         <button type="button" class="icon-btn" id="header-menu-btn" data-action="toggle-header-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="header-overflow-menu" aria-label="Weitere Aktionen" title="Weitere Aktionen &amp; Einstellungen">
@@ -3560,6 +3656,10 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           <button type="button" class="header-menu-item" role="menuitem" data-action="open-new-trip-modal" data-mode="new">
             <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 5v14"/><path d="M5 12h14"/></svg>
             <span>Neue Reise anlegen</span>
+          </button>
+          <button type="button" class="header-menu-item" role="menuitem" data-action="open-mail-center">
+            <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="2" y="4" width="20" height="16" rx="2"/><path d="m22 7-8.97 5.7a1.94 1.94 0 0 1-2.06 0L2 7"/></svg>
+            <span>Reise-Infos &amp; Abrechnung per Mail</span>
           </button>
           <button type="button" class="header-menu-item" role="menuitem" data-action="goto-backup">
             <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M19 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h11l5 5v11a2 2 0 0 1-2 2z"/><polyline points="17 21 17 13 7 13 7 21"/><polyline points="7 3 7 8 15 8"/></svg>
@@ -3594,8 +3694,8 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
     <button type="button" class="btn btn-primary btn-xs" id="rc-btn-apply-app-update" data-action="rc-apply-app-update">🔄 Jetzt aktualisieren</button>
   </div>
 
-  <!-- Kompakte Kennzahlen-Leiste -->
-  <section class="summary-strip" aria-label="Kennzahlen">
+  <!-- Kompakte Kennzahlen-Leiste (nur auf Finanz-Reitern sichtbar) -->
+  <section class="summary-strip" id="summary-strip" aria-label="Kennzahlen">
     <div class="summary-box" role="button" tabindex="0" data-action="switch-main-tab" data-tab="expenses" title="Alle Reiseausgaben anzeigen">
       <div class="summary-label">Reisekosten Gesamt</div>
       <div class="summary-value highlight" id="stat-total">0,00 €</div>
@@ -3656,23 +3756,20 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
 
   <!-- Hauptinhalt: genau ein <main>-Landmark mit semantischen Tab-Sections -->
   <main id="main-views">
-    <!-- REITER: ZAHLUNGEN (AUSGABE, ANZAHLUNG, STAND & LISTE) -->
+    <!-- REITER: ZAHLUNGEN (ERFASSEN & LISTEN: AUSGABE, AUSGABENLISTE, ANZAHLUNGEN, KAUTIONEN) -->
     <section id="view-payments" class="tab-view active">
       <div class="segmented-control sub-tabs mb-sm">
         <input type="radio" name="pay-sub-tab" id="subtab-pay-enter" value="enter" checked data-change="switch-payments-subtab">
         <label for="subtab-pay-enter">➕ Ausgabe</label>
 
+        <input type="radio" name="pay-sub-tab" id="subtab-pay-expenses" value="expenses" data-change="switch-payments-subtab">
+        <label for="subtab-pay-expenses">📋 Ausgabenliste (<span id="subtab-expense-count">0</span>)</label>
+
         <input type="radio" name="pay-sub-tab" id="subtab-pay-deposits" value="deposits" data-change="switch-payments-subtab">
-        <label for="subtab-pay-deposits">💰 Anzahlung</label>
+        <label for="subtab-pay-deposits">💰 Anzahlungen</label>
 
         <input type="radio" name="pay-sub-tab" id="subtab-pay-cautions" value="cautions" data-change="switch-payments-subtab">
         <label for="subtab-pay-cautions">🛡️ Kautionen (<span id="subtab-cautions-open">0</span>)</label>
-
-        <input type="radio" name="pay-sub-tab" id="subtab-pay-status" value="status" data-change="switch-payments-subtab">
-        <label for="subtab-pay-status">👥 Stand</label>
-
-        <input type="radio" name="pay-sub-tab" id="subtab-pay-expenses" value="expenses" data-change="switch-payments-subtab">
-        <label for="subtab-pay-expenses">📋 Ausgabenliste (<span id="subtab-expense-count">0</span>)</label>
       </div>
 
       <!-- Sub-View 1: AUSGABE ERFASSEN -->
@@ -3763,81 +3860,84 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
 
       <!-- Sub-View 2: ANZAHLUNGEN AN REISELEITER -->
       <div id="payments-subview-deposits" class="hidden">
-        <div class="card">
-        <div class="card-header">
-          <h2 class="card-title">💰 Anzahlungen an den Reiseleiter</h2>
-          <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-deposit-edit-btn" data-action="reset-deposit-form">Abbrechen</button>
-        </div>
-
-        <div class="info-banner">
-          <strong>ℹ️ Hinweis zur Verrechnung:</strong> Anzahlungen gehen an den festgelegten <strong>Reiseleiter</strong> und erhöhen <u>nicht</u> die Gesamtkosten der Reise. Sie werden vollständig auf die <strong>Gemeinschafts- und Einzelforderungen</strong> des Teilnehmers angerechnet (eventuelle Überschüsse werden im Gemeinschafts-Ausgleich erstattet). <strong>In kleinen Gruppen werden Anzahlungen nicht berücksichtigt.</strong>
-        </div>
-
-        <div class="panel-box">
-          <div class="flex-between mb-sm" style="gap:8px; flex-wrap:wrap;">
-            <div>
-              <div class="section-label" style="margin-bottom:2px;">👑 Festgelegter Reiseleiter (Empfänger der Anzahlungen)</div>
-              <div class="muted-sm">Wähle aus der Reisegruppe den Reiseleiter:</div>
-            </div>
-            <select id="tour-leader-select" class="select-inline" data-change="change-tour-leader"></select>
+        <div class="card" id="deposit-form-card">
+          <div class="card-header">
+            <h2 class="card-title">💰 Anzahlung erfassen</h2>
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-deposit-edit-btn" data-action="reset-deposit-form">Abbrechen</button>
           </div>
-          <div style="border-top:1px dashed var(--border); padding-top:8px;">
-            <label class="field-label" for="leader-payment-info-input" style="margin-bottom:3px;">🏦 Bankverbindung / Zahlungsinfo des Reiseleiters (optional – wird Teilnehmern im ReiseClient bei offenen Forderungen angezeigt)</label>
-            <input type="text" id="leader-payment-info-input" class="input-field input-compact" placeholder="z. B. IBAN DE89 3704 ... · Kontoinhaber / PayPal" data-change="save-leader-payment-info">
-          </div>
-        </div>
 
-        <form id="deposit-form" class="mb-md" data-submit="save-deposit">
-          <input type="hidden" id="edit-deposit-id" value="">
-          <div class="form-grid">
-            <div class="form-group full-width">
-              <label class="field-label">Welcher Teilnehmer leistet die Anzahlung?</label>
-              <div class="pill-selector" id="deposit-payer-pills"></div>
+          <div class="info-banner">
+            <strong>ℹ️ Hinweis zur Verrechnung:</strong> Anzahlungen gehen an den festgelegten <strong>Reiseleiter</strong> und erhöhen <u>nicht</u> die Gesamtkosten der Reise. Sie werden vollständig auf die <strong>Gemeinschafts- und Einzelforderungen</strong> des Teilnehmers angerechnet (eventuelle Überschüsse werden im Gemeinschafts-Ausgleich erstattet). <strong>In kleinen Gruppen werden Anzahlungen nicht berücksichtigt.</strong>
+          </div>
+
+          <div class="panel-box">
+            <div class="flex-between mb-sm" style="gap:8px; flex-wrap:wrap;">
+              <div>
+                <div class="section-label" style="margin-bottom:2px;">👑 Festgelegter Reiseleiter (Empfänger der Anzahlungen)</div>
+                <div class="muted-sm">Wähle aus der Reisegruppe den Reiseleiter:</div>
+              </div>
+              <select id="tour-leader-select" class="select-inline" data-change="change-tour-leader"></select>
             </div>
-            <div class="form-group">
-              <label class="field-label" for="deposit-amount">Anzahlungsbetrag (€)</label>
-              <input type="text" inputmode="decimal" id="deposit-amount" class="input-field" placeholder="z.B. 250,00" required>
+            <div style="border-top:1px dashed var(--border); padding-top:8px;">
+              <label class="field-label" for="leader-payment-info-input" style="margin-bottom:3px;">🏦 Bankverbindung / Zahlungsinfo des Reiseleiters (optional – wird Teilnehmern im ReiseClient bei offenen Forderungen angezeigt)</label>
+              <input type="text" id="leader-payment-info-input" class="input-field input-compact" placeholder="z. B. IBAN DE89 3704 ... · Kontoinhaber / PayPal" data-change="save-leader-payment-info">
             </div>
-            <div class="form-group">
-              <label class="field-label" for="deposit-date" id="deposit-date-label">Datum der Anzahlung</label>
-              <input type="date" id="deposit-date" class="input-field" data-change="deposit-date-change" required>
-            </div>
-            <div class="form-group full-width">
-              <label class="field-label">Status <span class="muted-xs">(bei Datum in der Zukunft automatisch „Offene Forderung“)</span></label>
-              <div class="pill-selector" id="deposit-status-pills">
-                <button type="button" class="select-pill deposit-pill active" data-action="select-deposit-status" data-status="paid">✅ Bereits bezahlt</button>
-                <button type="button" class="select-pill deposit-pill" data-action="select-deposit-status" data-status="open">⏳ Offene Forderung (noch fällig)</button>
+          </div>
+
+          <form id="deposit-form" data-submit="save-deposit">
+            <input type="hidden" id="edit-deposit-id" value="">
+            <div class="form-grid">
+              <div class="form-group full-width">
+                <label class="field-label">Welcher Teilnehmer leistet die Anzahlung?</label>
+                <div class="pill-selector" id="deposit-payer-pills"></div>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="deposit-amount">Anzahlungsbetrag (€)</label>
+                <input type="text" inputmode="decimal" id="deposit-amount" class="input-field" placeholder="z.B. 250,00" required>
+              </div>
+              <div class="form-group">
+                <label class="field-label" for="deposit-date" id="deposit-date-label">Datum der Anzahlung</label>
+                <input type="date" id="deposit-date" class="input-field" data-change="deposit-date-change" required>
+              </div>
+              <div class="form-group full-width">
+                <label class="field-label">Status <span class="muted-xs">(bei Datum in der Zukunft automatisch „Offene Forderung“)</span></label>
+                <div class="pill-selector" id="deposit-status-pills">
+                  <button type="button" class="select-pill deposit-pill active" data-action="select-deposit-status" data-status="paid">✅ Bereits bezahlt</button>
+                  <button type="button" class="select-pill deposit-pill" data-action="select-deposit-status" data-status="open">⏳ Offene Forderung (noch fällig)</button>
+                </div>
+              </div>
+              <div class="form-group full-width">
+                <label class="field-label" for="deposit-note">Bemerkung / Verwendungszweck (optional)</label>
+                <input type="text" id="deposit-note" class="input-field" placeholder="z.B. 1. Rate Ferienhaus / Reisekasse">
+              </div>
+              <div class="form-group full-width">
+                <button type="submit" class="btn btn-deposit w-full" id="submit-deposit-btn">💰 Anzahlung erfassen</button>
               </div>
             </div>
-            <div class="form-group full-width">
-              <label class="field-label" for="deposit-note">Bemerkung / Verwendungszweck (optional)</label>
-              <input type="text" id="deposit-note" class="input-field" placeholder="z.B. 1. Rate Ferienhaus / Reisekasse">
-            </div>
-            <div class="form-group full-width">
-              <button type="submit" class="btn btn-deposit w-full" id="submit-deposit-btn">💰 Anzahlung erfassen</button>
-            </div>
+          </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header mb-sm">
+            <h2 class="card-title">💰 Anzahlungen &amp; Forderungen (<span id="deposits-count-label">0</span>)</h2>
           </div>
-        </form>
 
-        <div id="leader-treasury-panel" class="mb-md"></div>
+          <div id="leader-treasury-panel" class="mb-md"></div>
 
-        <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap;">
-          <div class="section-label" style="margin:0;">📋 Erfasste Anzahlungen &amp; Forderungen (<span id="deposits-count-label">0</span>)</div>
-          <div class="pill-selector" id="deposit-status-filter-pills"></div>
+          <div class="pill-selector mb-xs" id="deposit-status-filter-pills"></div>
+          <div class="list-search-bar">
+            <input type="search" id="deposit-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Anzahlungen filtern (Teilnehmer, Betrag z.B. 250 oder >100, Datum, Bemerkung…)" data-input="search-list" data-list="deposit">
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="deposit-search-clear" data-action="clear-list-search" data-list="deposit" title="Suche zurücksetzen">✕</button>
+          </div>
+          <div id="deposits-list-container"></div>
         </div>
-        <div class="list-search-bar">
-          <input type="search" id="deposit-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Anzahlungen filtern (Teilnehmer, Betrag z.B. 250 oder >100, Datum, Bemerkung…)" data-input="search-list" data-list="deposit">
-          <button type="button" class="btn btn-secondary btn-sm hidden" id="deposit-search-clear" data-action="clear-list-search" data-list="deposit" title="Suche zurücksetzen">✕</button>
-        </div>
-        <div id="deposits-list-container"></div>
-      </div>
       </div>
 
       <!-- Sub-View 2b: HINTERLEGTE KAUTIONEN -->
       <div id="payments-subview-cautions" class="hidden">
-        <div class="card">
+        <div class="card" id="caution-form-card">
           <div class="card-header">
-            <h2 class="card-title">🛡️ Hinterlegte Kautionen</h2>
+            <h2 class="card-title">🛡️ Kaution erfassen</h2>
             <button type="button" class="btn btn-secondary btn-sm hidden" id="cancel-caution-edit-btn" data-action="reset-caution-form">Abbrechen</button>
           </div>
 
@@ -3845,7 +3945,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             <strong>ℹ️ Durchlaufender Posten:</strong> Hinterlegte Kautionen (z. B. Boot, Haus, Mietwagen) erhöhen <u>nicht</u> die Reisekosten und lösen keine Ausgleichszahlungen aus. Erst wenn ein Betrag <strong>teilweise oder ganz einbehalten</strong> wird, erzeugt die App per Klick eine echte Ausgabe über den einbehaltenen Anteil.
           </div>
 
-          <form id="caution-form" class="mb-md" data-submit="save-caution">
+          <form id="caution-form" data-submit="save-caution">
             <input type="hidden" id="edit-caution-id" value="">
             <div class="form-grid">
               <div class="form-group">
@@ -3901,10 +4001,15 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
               </div>
             </div>
           </form>
+        </div>
+
+        <div class="card">
+          <div class="card-header mb-sm">
+            <h2 class="card-title">🛡️ Hinterlegte Kautionen (<span id="cautions-count-label">0</span>)</h2>
+          </div>
 
           <div id="cautions-summary-bar" class="caution-kpi-strip hidden"></div>
 
-          <div class="section-label">📋 Erfasste Kautionen (<span id="cautions-count-label">0</span>)</div>
           <div class="pill-selector mb-xs" id="caution-filter-pills"></div>
           <div class="list-search-bar">
             <input type="search" id="caution-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Kautionen filtern (Zweck, Vermieter, Hinterleger, Betrag, Notiz…)" data-input="search-list" data-list="caution">
@@ -3914,139 +4019,127 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         </div>
       </div>
 
-      <!-- Sub-View 3: AKTUELLER STAND JE TEILNEHMER -->
-      <div id="payments-subview-status" class="hidden">
-        <div class="card">
-        <div class="card-header mb-xs">
-          <h2 class="card-title">👥 Aktueller Stand je Teilnehmer</h2>
-          <div id="participants-chips-settled-badge" class="muted-sm fw-bold"></div>
-        </div>
-        <div class="flex-between mb-sm" style="gap:8px; flex-wrap:wrap; align-items:center;">
-          <p class="muted-sm" style="margin:0; flex:1; min-width:220px;">
-            Tippe auf einen Teilnehmer, um die Kosten-Aufschlüsselung und Forderungen ein- oder auszuklappen.
-            (<strong>Anzahlungen</strong> an <strong id="status-leader-label">–</strong> werden in Kleingruppen <u>nicht</u> berücksichtigt.)
-          </p>
-          <div class="flex-row" id="status-expand-controls" style="gap:6px; flex-shrink:0;">
-            <button type="button" class="chip-add-btn xs" data-action="toggle-all-status-cards" data-open="1">▾ Alle aufklappen</button>
-            <button type="button" class="chip-add-btn xs" data-action="toggle-all-status-cards" data-open="0">▸ Alle zuklappen</button>
-          </div>
-        </div>
-        <div class="participants-vertical-list" id="participants-chips"></div>
-      </div>
-      </div>
-
-      <!-- Sub-View 4: AUSGABENLISTE & SUMMEN -->
+      <!-- Sub-View 3: AUSGABENLISTE (kompakter Filter, keine 3. Tab-Ebene) -->
       <div id="payments-subview-expenses" class="hidden">
         <div class="card">
-        <div class="segmented-control sub-tabs">
-          <input type="radio" name="exp-sub-tab" id="subtab-exp-list" value="list" checked data-change="switch-expenses-subtab">
-          <label for="subtab-exp-list">🧾 Einzelbuchungen</label>
-
-          <input type="radio" name="exp-sub-tab" id="subtab-exp-sums" value="sums" data-change="switch-expenses-subtab">
-          <label for="subtab-exp-sums">∑ Summen je Teilnehmer</label>
-        </div>
-
-        <div id="exp-subview-list">
-          <div class="segmented-control sub-tabs" id="participant-tabs-bar"></div>
-          <div class="filter-row">
-            <select id="filter-participant" data-change="filter-participant" title="Nach Teilnehmer filtern">
-              <option value="ALL">Alle Teilnehmer</option>
-            </select>
-            <select id="filter-category" data-change="filter-category" title="Nach Kategorie filtern">
-              <option value="ALL">Alle Kategorien</option>
-            </select>
-            <select id="filter-personal" data-change="filter-personal" title="Eigenausgaben filtern">
-              <option value="ALL">Alle (inkl. 🙋 Eigenausgaben)</option>
-              <option value="TRIP_ONLY">Nur Reisekosten (ohne 🙋)</option>
-              <option value="PERSONAL_ONLY">Nur 🙋 Eigenausgaben</option>
-            </select>
+          <div id="exp-subview-list">
+            <div class="segmented-control sub-tabs" id="participant-tabs-bar"></div>
+            <div class="list-search-bar">
+              <input type="search" id="expense-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Suchen nach Bemerkung, Betrag (z.B. 45,80 oder >100), Zahler, Datum…" data-input="search-list" data-list="expense">
+              <button type="button" class="btn btn-secondary btn-sm filter-toggle-btn" id="expense-filter-toggle-btn" data-action="toggle-expense-filters" aria-expanded="false" aria-controls="expense-advanced-filters">
+                <span>🎛️ Filter</span>
+                <span id="expense-filter-badge" class="filter-count-badge hidden">0</span>
+              </button>
+              <button type="button" class="btn btn-secondary btn-sm hidden" id="expense-search-clear" data-action="clear-list-search" data-list="expense" title="Suchfilter zurücksetzen">✕</button>
+            </div>
+            <div id="expense-advanced-filters" class="expense-filter-panel hidden">
+              <div class="filter-row">
+                <select id="filter-participant" data-change="filter-participant" title="Nach Teilnehmer filtern">
+                  <option value="ALL">Alle Teilnehmer</option>
+                </select>
+                <select id="filter-category" data-change="filter-category" title="Nach Kategorie filtern">
+                  <option value="ALL">Alle Kategorien</option>
+                </select>
+                <select id="filter-personal" data-change="filter-personal" title="Eigenausgaben filtern">
+                  <option value="ALL">Alle (inkl. 🙋 Eigenausgaben)</option>
+                  <option value="TRIP_ONLY">Nur Reisekosten (ohne 🙋)</option>
+                  <option value="PERSONAL_ONLY">Nur 🙋 Eigenausgaben</option>
+                </select>
+              </div>
+              <div class="expense-amount-range-row">
+                <input type="text" inputmode="decimal" id="expense-min-amount" class="input-field input-compact search-num-input" placeholder="Min €" title="Mindestbetrag in €" data-input="search-list" data-list="expenseMin">
+                <input type="text" inputmode="decimal" id="expense-max-amount" class="input-field input-compact search-num-input" placeholder="Max €" title="Höchstbetrag in €" data-input="search-list" data-list="expenseMax">
+                <button type="button" class="btn btn-secondary btn-sm hidden" id="expense-filter-reset-btn" data-action="reset-expense-filters">↺ Zurücksetzen</button>
+              </div>
+            </div>
+            <div id="expense-list"></div>
           </div>
-          <div class="list-search-bar">
-            <input type="search" id="expense-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Suchen nach Bemerkung, Betrag (z.B. 45,80 oder >100), Zahler, Datum, Kategorie…" data-input="search-list" data-list="expense">
-            <input type="text" inputmode="decimal" id="expense-min-amount" class="input-field input-compact search-num-input" placeholder="Min €" title="Mindestbetrag in €" data-input="search-list" data-list="expenseMin">
-            <input type="text" inputmode="decimal" id="expense-max-amount" class="input-field input-compact search-num-input" placeholder="Max €" title="Höchstbetrag in €" data-input="search-list" data-list="expenseMax">
-            <button type="button" class="btn btn-secondary btn-sm hidden" id="expense-search-clear" data-action="clear-list-search" data-list="expense" title="Suchfilter zurücksetzen">✕</button>
-          </div>
-          <div id="expense-list"></div>
         </div>
-
-        <div id="exp-subview-sums" class="hidden">
-          <div id="participant-sums-container"></div>
-        </div>
-      </div>
       </div>
     </section>
 
-    <!-- REITER: ABRECHNUNG & AUSGLEICH -->
+    <!-- REITER: ABRECHNUNG & AUSGLEICH (3 KLARE BEREICHE: AUSGLEICH, SALDEN & STAND, KATEGORIEN & BUDGET) -->
     <section id="view-settlement" class="tab-view">
       <div class="card">
         <div class="segmented-control sub-tabs">
           <input type="radio" name="settle-tab" id="tab-settle-overview" value="overview" checked data-change="switch-settlement-subtab">
           <label for="tab-settle-overview">🔄 Ausgleich</label>
 
-          <input type="radio" name="settle-tab" id="tab-settle-compact" value="compact" data-change="switch-settlement-subtab">
-          <label for="tab-settle-compact">⚡ Ausgleich (kompakt)</label>
-
           <input type="radio" name="settle-tab" id="tab-settle-balances" value="balances" data-change="switch-settlement-subtab">
-          <label for="tab-settle-balances">📊 Salden</label>
-
-          <input type="radio" name="settle-tab" id="tab-settle-expenses" value="expenses" data-change="switch-settlement-subtab">
-          <label for="tab-settle-expenses">📋 Je Teilnehmer</label>
+          <label for="tab-settle-balances">👥 Salden &amp; Stand</label>
 
           <input type="radio" name="settle-tab" id="tab-settle-categories" value="categories" data-change="switch-settlement-subtab">
-          <label for="tab-settle-categories">🏷️ Kategorien</label>
-
-          <input type="radio" name="settle-tab" id="tab-settle-budget" value="budget" data-change="switch-settlement-subtab">
-          <label for="tab-settle-budget">🎯 Budget &amp; Kurs</label>
+          <label for="tab-settle-categories">🏷️ Kategorien &amp; Budget</label>
         </div>
 
+        <!-- 1. Ausgleich (Detailliert / Kompakt per Inline-Umschalter) -->
         <div id="settle-view-overview">
-          <div class="section-label">🔄 Offene Forderungen &amp; bereits bezahlte Zahlungen</div>
-          <div class="transfer-list" id="settlement-transfers"></div>
+          <div class="inline-mode-bar" id="settle-bar-transfer" role="tablist" aria-label="Ausgleichs-Ansicht">
+            <button type="button" class="inline-mode-btn active" data-action="set-settlement-transfer-mode" data-mode="detail">🔄 Detailliert</button>
+            <button type="button" class="inline-mode-btn" data-action="set-settlement-transfer-mode" data-mode="compact">⚡ Kompakt (verrechnet)</button>
+          </div>
+          <div id="settle-transfer-detail">
+            <div class="section-label">🔄 Offene Forderungen &amp; bereits bezahlte Zahlungen</div>
+            <div class="transfer-list" id="settlement-transfers"></div>
+          </div>
+          <div id="settle-transfer-compact" class="hidden">
+            <div class="section-label">⚡ Ausgleich (kompakt) – Gegenseitige Forderungen verrechnet</div>
+            <div id="settlement-compact"></div>
+          </div>
         </div>
 
-        <div id="settle-view-compact" class="hidden">
-          <div class="section-label">⚡ Ausgleich (kompakt) – Gegenseitige Forderungen verrechnet</div>
-          <div id="settlement-compact"></div>
-        </div>
-
+        <!-- 2. Salden & Stand je Teilnehmer (Karten / Tabelle per Inline-Umschalter) -->
         <div id="settle-view-balances" class="hidden">
-          <div class="stats-table-wrapper">
-            <table class="stats-table">
-              <thead>
-                <tr>
-                  <th>Name</th>
-                  <th class="num">Reisekosten (Soll)</th>
-                  <th class="num">🙋 Eigenausgaben</th>
-                  <th class="num">Selbst bezahlt</th>
-                  <th class="num">Anzahlung / Ausgleich</th>
-                  <th class="num">Offener Rest-Saldo</th>
-                </tr>
-              </thead>
-              <tbody id="settlement-balances"></tbody>
-              <tfoot id="settlement-balances-foot"></tfoot>
-            </table>
+          <div class="inline-mode-bar" id="settle-bar-balances" role="tablist" aria-label="Salden-Ansicht">
+            <button type="button" class="inline-mode-btn active" data-action="set-settlement-balances-mode" data-mode="cards">👥 Stand je Teilnehmer</button>
+            <button type="button" class="inline-mode-btn" data-action="set-settlement-balances-mode" data-mode="table">📊 Salden-Tabelle</button>
+          </div>
+          <div id="settle-balances-cards">
+            <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap; align-items:center;">
+              <div id="participants-chips-settled-badge" class="muted-sm fw-bold"></div>
+              <div class="flex-row" id="status-expand-controls" style="gap:6px; flex-shrink:0;">
+                <button type="button" class="chip-add-btn xs" data-action="toggle-all-status-cards" data-open="1">▾ Alle aufklappen</button>
+                <button type="button" class="chip-add-btn xs" data-action="toggle-all-status-cards" data-open="0">▸ Alle zuklappen</button>
+              </div>
+            </div>
+            <p class="muted-xs mb-sm" style="margin-top:0;">
+              Tippe auf einen Teilnehmer, um die Kosten-Aufschlüsselung und Forderungen aufzuklappen.
+              (<strong>Anzahlungen</strong> an <strong id="status-leader-label">–</strong> werden in Kleingruppen <u>nicht</u> berücksichtigt.)
+            </p>
+            <div class="participants-vertical-list" id="participants-chips"></div>
+          </div>
+          <div id="settle-balances-table" class="hidden">
+            <div class="stats-table-wrapper">
+              <table class="stats-table">
+                <thead>
+                  <tr>
+                    <th>Name</th>
+                    <th class="num">Reisekosten (Soll)</th>
+                    <th class="num">🙋 Eigenausgaben</th>
+                    <th class="num">Selbst bezahlt</th>
+                    <th class="num">Anzahlung / Ausgleich</th>
+                    <th class="num">Offener Rest-Saldo</th>
+                  </tr>
+                </thead>
+                <tbody id="settlement-balances"></tbody>
+                <tfoot id="settlement-balances-foot"></tfoot>
+              </table>
+            </div>
           </div>
         </div>
 
-        <div id="settle-view-expenses" class="hidden">
-          <div class="segmented-control sub-tabs" id="modal-participant-tabs-bar"></div>
-          <div class="list-search-bar">
-            <select id="modal-filter-participant" class="input-compact" style="max-width:200px;" data-change="filter-participant">
-              <option value="ALL">Alle Teilnehmer</option>
-            </select>
-            <input type="search" id="settle-expense-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Ausgaben filtern (Bemerkung, Betrag, >100, Datum…)" data-input="search-list" data-list="expense">
-            <button type="button" class="btn btn-secondary btn-sm hidden" id="settle-expense-search-clear" data-action="clear-list-search" data-list="expense" title="Suchfilter zurücksetzen">✕</button>
-          </div>
-          <div id="modal-expenses-table-container"></div>
-        </div>
-
+        <!-- 3. Kategorien & Budget/Kurs per Inline-Umschalter -->
         <div id="settle-view-categories" class="hidden">
-          <div id="settlement-categories"></div>
-        </div>
-
-        <div id="settle-view-budget" class="hidden">
-          <div id="settlement-budget-view"></div>
+          <div class="inline-mode-bar" id="settle-bar-catbudget" role="tablist" aria-label="Auswertung und Budget">
+            <button type="button" class="inline-mode-btn active" data-action="set-settlement-catbudget-mode" data-mode="categories">🏷️ Kategorien</button>
+            <button type="button" class="inline-mode-btn" data-action="set-settlement-catbudget-mode" data-mode="budget">🎯 Budget &amp; Kurs</button>
+          </div>
+          <div id="settle-cat-panel">
+            <div id="settlement-categories"></div>
+          </div>
+          <div id="settle-budget-panel" class="hidden">
+            <div id="settlement-budget-view"></div>
+          </div>
         </div>
 
         <div class="divider-top grid-2">
@@ -4058,35 +4151,39 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </div>
     </section>
 
-    <!-- REITER: REISEPLANUNG (ZEITRAUM, AUTOS, FLÜGE, FÄHREN, ZWISCHENSTOPPS, AUSWEISE & UNTERKUNFT) -->
+    <!-- REITER: REISEPLANUNG (4 KLARE BEREICHE: ÜBERSICHT & CHECKLISTE, ANREISE, CAMP & ANGEBOTE, UNTERLAGEN) -->
     <section id="view-planning" class="tab-view">
       <div class="segmented-control sub-tabs mb-sm">
         <input type="radio" name="plan-sub-tab" id="subtab-plan-overview" value="overview" checked data-change="switch-planning-subtab">
-        <label for="subtab-plan-overview">🗺️ Übersicht</label>
+        <label for="subtab-plan-overview">🗺️ Übersicht &amp; Checkliste</label>
 
-        <input type="radio" name="plan-sub-tab" id="subtab-plan-checklist" value="checklist" data-change="switch-planning-subtab">
-        <label for="subtab-plan-checklist">✅ Checkliste (<span id="subtab-planning-checklist-count">0/0</span>)</label>
+        <input type="radio" name="plan-sub-tab" id="subtab-plan-travel" value="travel" data-change="switch-planning-subtab">
+        <label for="subtab-plan-travel">✈️ Anreise (<span id="subtab-planning-travel-count">0</span>)</label>
 
-        <input type="radio" name="plan-sub-tab" id="subtab-plan-offers" value="offers" data-change="switch-planning-subtab">
-        <label for="subtab-plan-offers">📋 Angebote (<span id="subtab-planning-offers-count">0</span>)</label>
-
-        <input type="radio" name="plan-sub-tab" id="subtab-plan-cars" value="cars" data-change="switch-planning-subtab">
-        <label for="subtab-plan-cars">🚗 Autos (<span id="subtab-planning-cars-count">0</span>)</label>
-
-        <input type="radio" name="plan-sub-tab" id="subtab-plan-flights" value="flights" data-change="switch-planning-subtab">
-        <label for="subtab-plan-flights">✈️ Flüge (<span id="subtab-planning-flights-count">0</span>)</label>
-
-        <input type="radio" name="plan-sub-tab" id="subtab-plan-ferries" value="ferries" data-change="switch-planning-subtab">
-        <label for="subtab-plan-ferries">⛴️ Fähren &amp; Stopps (<span id="subtab-planning-ferries-count">0</span>)</label>
-
-        <input type="radio" name="plan-sub-tab" id="subtab-plan-participants" value="participants" data-change="switch-planning-subtab">
-        <label for="subtab-plan-participants">🪪 Teilnehmer (<span id="subtab-planning-pax-count">0/0</span>)</label>
-
-        <input type="radio" name="plan-sub-tab" id="subtab-plan-accommodation" value="accommodation" data-change="switch-planning-subtab">
-        <label for="subtab-plan-accommodation">🏡 Unterkunft</label>
+        <input type="radio" name="plan-sub-tab" id="subtab-plan-camp" value="camp" data-change="switch-planning-subtab">
+        <label for="subtab-plan-camp">🏡 Camp &amp; Angebote (<span id="subtab-planning-offers-count">0</span>)</label>
 
         <input type="radio" name="plan-sub-tab" id="subtab-plan-documents" value="documents" data-change="switch-planning-subtab">
         <label for="subtab-plan-documents">📁 Unterlagen (<span id="subtab-planning-docs-count">0</span>)</label>
+      </div>
+
+      <!-- Inline-Umschalter für Übersicht & Checkliste -->
+      <div class="inline-mode-bar" id="planning-bar-overview" role="tablist" aria-label="Übersicht und Checkliste">
+        <button type="button" class="inline-mode-btn active" data-action="set-planning-overview-mode" data-mode="overview">🗺️ Eckdaten &amp; Status</button>
+        <button type="button" class="inline-mode-btn" data-action="set-planning-overview-mode" data-mode="checklist">✅ Checkliste (<span id="subtab-planning-checklist-count">0/0</span>)</button>
+      </div>
+
+      <!-- Inline-Umschalter für Anreise (Flüge, Autos, Fähren & Stopps) -->
+      <div class="inline-mode-bar hidden" id="planning-bar-travel" role="tablist" aria-label="Anreise-Bereiche">
+        <button type="button" class="inline-mode-btn active" data-action="set-planning-travel-mode" data-mode="flights">✈️ Flüge (<span id="subtab-planning-flights-count">0</span>)</button>
+        <button type="button" class="inline-mode-btn" data-action="set-planning-travel-mode" data-mode="cars">🚗 Autos (<span id="subtab-planning-cars-count">0</span>)</button>
+        <button type="button" class="inline-mode-btn" data-action="set-planning-travel-mode" data-mode="ferries">⛴️ Fähren &amp; Stopps (<span id="subtab-planning-ferries-count">0</span>)</button>
+      </div>
+
+      <!-- Inline-Umschalter für Camp & Angebote -->
+      <div class="inline-mode-bar hidden" id="planning-bar-camp" role="tablist" aria-label="Unterkunft und Angebote">
+        <button type="button" class="inline-mode-btn active" data-action="set-planning-camp-mode" data-mode="accommodation">🏡 Unterkunft</button>
+        <button type="button" class="inline-mode-btn" data-action="set-planning-camp-mode" data-mode="offers">📋 Angebote (<span id="planning-camp-offers-count">0</span>)</button>
       </div>
 
       <!-- Sub-View 1: Übersicht & Zeitraum -->
@@ -4101,14 +4198,6 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
               <button type="button" class="btn btn-primary btn-sm" data-action="open-planning-mail">✉️ Per Mail senden</button>
               <button type="button" class="btn btn-secondary btn-sm" data-action="copy-planning-text">📋 Kopieren</button>
             </div>
-          </div>
-
-          <div class="global-search-box" id="global-search-box">
-            <div class="list-search-bar" style="margin-bottom:0;">
-              <input type="search" id="global-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Alles in der App durchsuchen (Betrag, Bemerkung, Name, Angebot, Flug, Kennzeichen, Gericht, PDF…)" data-input="search-list" data-list="global">
-              <button type="button" class="btn btn-secondary btn-sm hidden" id="global-search-clear" data-action="clear-list-search" data-list="global" title="Suche leeren">✕</button>
-            </div>
-            <div id="global-search-results" class="global-search-results hidden"></div>
           </div>
 
           <div class="budget-kpi-grid mb-md" id="planning-overview-kpis"></div>
@@ -4711,26 +4800,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         </div>
       </div>
 
-      <!-- Sub-View 5: Teilnehmer & Ausweise (reine Übersicht – Pflege zentral im Teilnehmer-Dialog) -->
-      <div id="planning-subview-participants" class="hidden">
-        <div class="card">
-          <div class="card-header mb-sm">
-            <div>
-              <h2 class="card-title">🪪 Teilnehmer-Übersicht (Ausweise, Boarding &amp; Kontakte)</h2>
-              <div id="planning-pax-badge" class="muted-sm fw-bold mt-xs"></div>
-            </div>
-            <div class="flex-row" style="gap:6px; flex-wrap:wrap;">
-              <button type="button" class="btn btn-secondary btn-sm" data-action="goto-manage" data-subtab="participants">👥 Teilnehmer-Stamm</button>
-              <button type="button" class="btn btn-primary btn-sm" data-action="open-planning-mail">✉️ Per Mail senden</button>
-            </div>
-          </div>
-          <div class="list-search-bar">
-            <input type="search" id="pax-travel-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Teilnehmer filtern (Vor-/Nachname, Ausweisnr., Buchungscode, Sitzplatz…)" data-input="search-list" data-list="pax">
-            <button type="button" class="btn btn-secondary btn-sm hidden" id="pax-travel-search-clear" data-action="clear-list-search" data-list="pax">✕</button>
-          </div>
-          <div id="planning-pax-list"></div>
-        </div>
-      </div>
+      <!-- Teilnehmer & Ausweise sind jetzt zentral unter Verwaltung → Teilnehmer & Ausweise gebündelt -->
 
       <!-- Sub-View 4: Unterkunft & Camp -->
       <div id="planning-subview-accommodation" class="hidden">
@@ -5232,18 +5302,15 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </div>
     </section>
 
-    <!-- REITER 7: GRUPPEN, REISELEITER & DATEN -->
+    <!-- REITER 7: VERWALTUNG (4 KLARE BEREICHE: TEILNEHMER & AUSWEISE, GRUPPEN & KATEGORIEN, PROTOKOLL, DATEN) -->
     <section id="view-manage" class="tab-view">
       <div class="card">
         <div class="segmented-control sub-tabs">
           <input type="radio" name="manage-sub-tab" id="subtab-manage-participants" value="participants" checked data-change="switch-manage-subtab">
-          <label for="subtab-manage-participants">👥 Teilnehmer</label>
+          <label for="subtab-manage-participants">👥 Teilnehmer &amp; Ausweise</label>
 
-          <input type="radio" name="manage-sub-tab" id="subtab-manage-subgroups" value="subgroups" data-change="switch-manage-subtab">
-          <label for="subtab-manage-subgroups">🚗 Kleingruppen</label>
-
-          <input type="radio" name="manage-sub-tab" id="subtab-manage-categories" value="categories" data-change="switch-manage-subtab">
-          <label for="subtab-manage-categories">🏷️ Kategorien</label>
+          <input type="radio" name="manage-sub-tab" id="subtab-manage-setup" value="setup" data-change="switch-manage-subtab">
+          <label for="subtab-manage-setup">⚙️ Gruppen &amp; Kategorien</label>
 
           <input type="radio" name="manage-sub-tab" id="subtab-manage-log" value="log" data-change="switch-manage-subtab">
           <label for="subtab-manage-log">📜 Protokoll</label>
@@ -5252,7 +5319,19 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           <label for="subtab-manage-backup">💾 Daten <span id="rc-tab-sync-dot" class="rc-sync-dot" title="Cloud-Sync Status"></span></label>
         </div>
 
-        <!-- Sub-View 1: Teilnehmer -->
+        <!-- Inline-Umschalter: Teilnehmer-Stamm vs. Ausweise & Boarding -->
+        <div class="inline-mode-bar" id="manage-bar-participants" role="tablist" aria-label="Teilnehmer-Ansicht">
+          <button type="button" class="inline-mode-btn active" data-action="set-manage-pax-mode" data-mode="master">👥 Stammdaten &amp; Kontakte</button>
+          <button type="button" class="inline-mode-btn" data-action="set-manage-pax-mode" data-mode="travel">🪪 Ausweise &amp; Boarding (<span id="subtab-planning-pax-count">0/0</span>)</button>
+        </div>
+
+        <!-- Inline-Umschalter: Kleingruppen vs. Kategorien -->
+        <div class="inline-mode-bar hidden" id="manage-bar-setup" role="tablist" aria-label="Gruppen und Kategorien">
+          <button type="button" class="inline-mode-btn active" data-action="set-manage-setup-mode" data-mode="subgroups">🚗 Kleingruppen</button>
+          <button type="button" class="inline-mode-btn" data-action="set-manage-setup-mode" data-mode="categories">🏷️ Kategorien</button>
+        </div>
+
+        <!-- Sub-View 1a: Teilnehmer-Stammdaten -->
         <div id="manage-subview-participants">
           <div class="panel-box flex-between">
             <div>
@@ -5296,6 +5375,19 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
           </form>
 
           <div id="participants-manage-list" class="scroll-list-lg"></div>
+        </div>
+
+        <!-- Sub-View 1b: Ausweise, Boarding & Reisedaten (ehemals Reiseplanung → Teilnehmer) -->
+        <div id="manage-subview-pax-travel" class="hidden">
+          <div class="flex-between mb-sm" style="gap:8px; flex-wrap:wrap; align-items:center;">
+            <div id="planning-pax-badge" class="muted-sm fw-bold"></div>
+            <button type="button" class="btn btn-primary btn-sm" data-action="open-planning-mail">✉️ Per Mail senden</button>
+          </div>
+          <div class="list-search-bar">
+            <input type="search" id="pax-travel-search-input" class="input-field input-compact search-main-input" placeholder="🔎 Teilnehmer filtern (Vor-/Nachname, Ausweisnr., Buchungscode, Sitzplatz…)" data-input="search-list" data-list="pax">
+            <button type="button" class="btn btn-secondary btn-sm hidden" id="pax-travel-search-clear" data-action="clear-list-search" data-list="pax">✕</button>
+          </div>
+          <div id="planning-pax-list"></div>
         </div>
 
         <!-- Sub-View 2: Kleingruppen -->
@@ -7504,9 +7596,17 @@ const uiState = {
   paymentsSubTab: 'enter',
   expensesSubTab: 'list',
   settlementSubTab: 'overview',
+  settlementTransferMode: 'detail',
+  settlementBalancesMode: 'cards',
+  settlementCatBudgetMode: 'categories',
   planningSubTab: 'overview',
+  planningOverviewMode: 'overview',
+  planningTravelMode: 'flights',
+  planningCampMode: 'accommodation',
   shoppingSubTab: 'shopping',
   manageSubTab: 'participants',
+  manageParticipantsMode: 'master',
+  manageSetupMode: 'subgroups',
   filterParticipant: 'ALL',
   filterCategory: 'ALL',
   filterPersonal: 'ALL',
@@ -14223,6 +14323,55 @@ function renderFilterOptions() {
   if (useTabsOnly) {
     renderParticipantTabsBar('participant-tabs-bar', 'main-ptab', validP);
   }
+  updateExpenseFilterBadge();
+}
+
+function getActiveExpenseFilterCount() {
+  const useTabsOnly = (state.participants || []).length <= 6;
+  let cnt = 0;
+  if (!useTabsOnly && uiState.filterParticipant && uiState.filterParticipant !== 'ALL') cnt++;
+  if (uiState.filterCategory && uiState.filterCategory !== 'ALL') cnt++;
+  if (uiState.filterPersonal && uiState.filterPersonal !== 'ALL') cnt++;
+  if (String(uiState.expenseMinAmount || '').trim()) cnt++;
+  if (String(uiState.expenseMaxAmount || '').trim()) cnt++;
+  return cnt;
+}
+
+function updateExpenseFilterBadge() {
+  const cnt = getActiveExpenseFilterCount();
+  const btn = document.getElementById('expense-filter-toggle-btn');
+  const badge = document.getElementById('expense-filter-badge');
+  const resetBtn = document.getElementById('expense-filter-reset-btn');
+  if (btn) btn.classList.toggle('is-active', cnt > 0);
+  if (badge) {
+    badge.textContent = String(cnt);
+    badge.classList.toggle('hidden', cnt === 0);
+  }
+  if (resetBtn) resetBtn.classList.toggle('hidden', cnt === 0);
+}
+
+function toggleExpenseFilters(forceOpen = null) {
+  const panel = document.getElementById('expense-advanced-filters');
+  const btn = document.getElementById('expense-filter-toggle-btn');
+  if (!panel || !btn) return;
+  const open = forceOpen === null ? panel.classList.contains('hidden') : Boolean(forceOpen);
+  panel.classList.toggle('hidden', !open);
+  btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+}
+
+function resetExpenseFilters() {
+  const useTabsOnly = (state.participants || []).length <= 6;
+  if (!useTabsOnly) uiState.filterParticipant = 'ALL';
+  uiState.filterCategory = 'ALL';
+  uiState.filterPersonal = 'ALL';
+  uiState.expenseMinAmount = '';
+  uiState.expenseMaxAmount = '';
+  ['expense-min-amount', 'expense-max-amount'].forEach(id => {
+    const el = document.getElementById(id);
+    if (el) el.value = '';
+  });
+  syncSearchClearButtons();
+  renderApp();
 }
 
 // =====================================================================
@@ -14307,6 +14456,7 @@ function syncSearchClearButtons() {
     const btn = document.getElementById(id);
     if (btn) btn.classList.toggle('hidden', !String(val || '').trim());
   });
+  updateExpenseFilterBadge();
 }
 
 function collectGlobalSearchHits(query, currentState = state) {
@@ -15493,6 +15643,8 @@ function editDeposit(id, switchToDepositsTab) {
   document.getElementById('submit-deposit-btn').textContent = '💾 Anzahlung ändern';
   document.getElementById('cancel-deposit-edit-btn').classList.remove('hidden');
   switchToDepositsTab();
+  expandFormForView('payments-subview-deposits');
+  document.getElementById('deposit-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function resetDepositForm() {
@@ -16302,8 +16454,9 @@ function editCaution(id, switchToCautionsTab) {
   if (btnEl) btnEl.textContent = '💾 Kaution ändern';
   if (cancelEl) cancelEl.classList.remove('hidden');
   if (typeof switchToCautionsTab === 'function') switchToCautionsTab();
+  expandFormForView('payments-subview-cautions');
   renderCautionsView();
-  document.getElementById('caution-form')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  document.getElementById('caution-form-card')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
 }
 
 function resetCautionForm() {
@@ -24100,6 +24253,10 @@ function renderPlanningView(settlement = null) {
   if (chkCountEl) chkCountEl.textContent = `${chkStats.doneCount}/${chkStats.total}`;
   const offersCountEl = document.getElementById('subtab-planning-offers-count');
   if (offersCountEl) offersCountEl.textContent = String(offers.length);
+  const campOffersCountEl = document.getElementById('planning-camp-offers-count');
+  if (campOffersCountEl) campOffersCountEl.textContent = String(offers.length);
+  const travelCountEl = document.getElementById('subtab-planning-travel-count');
+  if (travelCountEl) travelCountEl.textContent = String(flights.length + cars.length + ferries.length + stopovers.length);
   const docsCountEl = document.getElementById('subtab-planning-docs-count');
   if (docsCountEl) docsCountEl.textContent = String(docs.length);
   const carsCountEl = document.getElementById('subtab-planning-cars-count');
@@ -24111,24 +24268,21 @@ function renderPlanningView(settlement = null) {
   const paxCountEl = document.getElementById('subtab-planning-pax-count');
   if (paxCountEl) paxCountEl.textContent = `${idCount}/${state.participants.length}`;
 
-  if (uiState.planningSubTab === 'checklist') {
-    renderPlanningChecklistView(settlement);
-  } else if (uiState.planningSubTab === 'offers') {
-    renderPlanningOffersView();
-  } else if (uiState.planningSubTab === 'documents') {
+  if (uiState.planningSubTab === 'documents') {
     renderPlanningDocumentsView();
-  } else if (uiState.planningSubTab === 'cars') {
-    renderPlanningCarsView();
-  } else if (uiState.planningSubTab === 'flights') {
-    renderPlanningFlightsView();
-  } else if (uiState.planningSubTab === 'ferries') {
-    renderPlanningFerriesView();
-  } else if (uiState.planningSubTab === 'participants') {
-    renderPlanningParticipantsView();
-  } else if (uiState.planningSubTab === 'accommodation') {
-    renderPlanningAccommodationView();
+  } else if (uiState.planningSubTab === 'travel') {
+    if (uiState.planningTravelMode === 'cars') renderPlanningCarsView();
+    else if (uiState.planningTravelMode === 'ferries') renderPlanningFerriesView();
+    else renderPlanningFlightsView();
+  } else if (uiState.planningSubTab === 'camp') {
+    if (uiState.planningCampMode === 'offers') renderPlanningOffersView();
+    else renderPlanningAccommodationView();
   } else {
-    renderPlanningOverview(plan, meta, cars, flights, ferries, stopovers, paxMap, idCount, settlement);
+    if (uiState.planningOverviewMode === 'checklist') {
+      renderPlanningChecklistView(settlement);
+    } else {
+      renderPlanningOverview(plan, meta, cars, flights, ferries, stopovers, paxMap, idCount, settlement);
+    }
   }
 }
 
@@ -30409,7 +30563,7 @@ async function sendMail(attachHtml) {
 
 
 const MAIN_VIEWS = ['planning', 'shopping', 'payments', 'settlement', 'manage', 'help'];
-const PAYMENT_SUBTABS = ['enter', 'deposits', 'cautions', 'status', 'expenses'];
+const PAYMENT_SUBTABS = ['enter', 'expenses', 'deposits', 'cautions'];
 
 function setDefaultDates() {
   const today = getTodayISO();
@@ -30444,11 +30598,47 @@ function toggleHeaderMenu(forceOpen = null) {
   btn.setAttribute('aria-expanded', next ? 'true' : 'false');
 }
 
+function updateSubTabScrollHint(el) {
+  if (!el) return;
+  const maxScroll = Math.max(0, el.scrollWidth - el.clientWidth);
+  if (maxScroll <= 3) {
+    el.classList.remove('can-scroll-left', 'can-scroll-right');
+    return;
+  }
+  el.classList.toggle('can-scroll-left', el.scrollLeft > 3);
+  el.classList.toggle('can-scroll-right', el.scrollLeft < maxScroll - 3);
+}
+
+function updateAllSubTabScrollHints() {
+  document.querySelectorAll('.segmented-control.sub-tabs').forEach(el => updateSubTabScrollHint(el));
+}
+
+function initSubTabScrollHints() {
+  document.querySelectorAll('.segmented-control.sub-tabs').forEach(el => {
+    if (el.dataset.scrollHintInit === '1') return;
+    el.dataset.scrollHintInit = '1';
+    el.addEventListener('scroll', () => updateSubTabScrollHint(el), { passive: true });
+    updateSubTabScrollHint(el);
+  });
+  window.addEventListener('resize', updateAllSubTabScrollHints, { passive: true });
+}
+
+function syncInlineModeBar(barId, activeMode) {
+  const bar = document.getElementById(barId);
+  if (!bar) return;
+  bar.querySelectorAll('.inline-mode-btn').forEach(btn => {
+    const isAct = btn.dataset.mode === activeMode;
+    btn.classList.toggle('active', isAct);
+    btn.setAttribute('aria-selected', isAct ? 'true' : 'false');
+  });
+}
+
 function scrollActiveSubTabIntoView(radioId) {
   const label = document.querySelector(`label[for="${radioId}"]`);
   if (label && typeof label.scrollIntoView === 'function') {
     try { label.scrollIntoView({ behavior: 'smooth', inline: 'center', block: 'nearest' }); } catch (_) {}
   }
+  requestAnimationFrame(updateAllSubTabScrollHints);
 }
 
 function syncMobileBottomNav(activeTab) {
@@ -30480,8 +30670,20 @@ function renderSummary(settlement) {
   if (undoBtn) {
     const hasUndo = canUndo();
     undoBtn.disabled = !hasUndo;
+    undoBtn.classList.toggle('hidden', !hasUndo);
     undoBtn.title = hasUndo ? `Rückgängig: ${getLastUndoLabel()}` : 'Nichts zum Rückgängigmachen';
   }
+
+  const summaryStrip = document.getElementById('summary-strip');
+  if (summaryStrip) {
+    const showFinanceSummary = uiState.activeMainTab === 'payments' || uiState.activeMainTab === 'settlement';
+    summaryStrip.classList.toggle('hidden', !showFinanceSummary);
+  }
+
+  const paxMap = state.travelPlan?.participantTravel || {};
+  const idCount = state.participants.filter(p => Boolean(paxMap[p]?.idNumber)).length;
+  const paxCountEl = document.getElementById('subtab-planning-pax-count');
+  if (paxCountEl) paxCountEl.textContent = `${idCount}/${state.participants.length}`;
 
   document.getElementById('stat-total').textContent = formatCurrency(totalAllExpenses);
   const subParts = [`👥 ${formatCurrency(sharedTotal)}`];
@@ -30549,8 +30751,6 @@ function renderApp() {
         renderDepositsView(settlement);
       } else if (uiState.paymentsSubTab === 'cautions') {
         renderCautionsView();
-      } else if (uiState.paymentsSubTab === 'status') {
-        renderParticipantsBar(settlement);
       } else if (uiState.paymentsSubTab === 'expenses') {
         renderFilterOptions();
         renderExpensesList(settlement);
@@ -30562,8 +30762,15 @@ function renderApp() {
       break;
     case 'settlement':
       renderFilterOptions();
-      if (uiState.settlementSubTab === 'budget') {
-        renderBudgetAndCurrencyView(settlement);
+      if (uiState.settlementSubTab === 'balances') {
+        renderParticipantsBar(settlement);
+        renderSettlementContent(settlement);
+      } else if (uiState.settlementSubTab === 'categories') {
+        if (uiState.settlementCatBudgetMode === 'budget') {
+          renderBudgetAndCurrencyView(settlement);
+        } else {
+          renderSettlementContent(settlement);
+        }
       } else {
         renderSettlementContent(settlement);
       }
@@ -30578,11 +30785,18 @@ function renderApp() {
       break;
     case 'manage':
       renderTourLeaderSelects();
-      if (uiState.manageSubTab === 'participants') renderParticipantsManageList(settlement);
-      else if (uiState.manageSubTab === 'subgroups') renderSubgroupsManageList();
-      else if (uiState.manageSubTab === 'categories') renderCategoriesManageList();
-      else if (uiState.manageSubTab === 'log') renderActivityLogList();
-      else if (uiState.manageSubTab === 'backup') {
+      if (uiState.manageSubTab === 'participants') {
+        if (uiState.manageParticipantsMode === 'travel') {
+          renderPlanningParticipantsView();
+        } else {
+          renderParticipantsManageList(settlement);
+        }
+      } else if (uiState.manageSubTab === 'setup') {
+        if (uiState.manageSetupMode === 'categories') renderCategoriesManageList();
+        else renderSubgroupsManageList();
+      } else if (uiState.manageSubTab === 'log') {
+        renderActivityLogList();
+      } else if (uiState.manageSubTab === 'backup') {
         renderTripHistoryList();
         renderSavedSnapshotsList();
       }
@@ -30614,9 +30828,15 @@ function renderApp() {
     renderShoppingTemplatesModal();
   }
   syncDateRangeMinAttributes();
+  requestAnimationFrame(updateAllSubTabScrollHints);
 }
 
 function switchPaymentsSubTab(subTab, shouldRender = true) {
+  if (subTab === 'status') {
+    switchMainTab('settlement');
+    switchSettlementSubTab('status');
+    return;
+  }
   uiState.paymentsSubTab = PAYMENT_SUBTABS.includes(subTab) ? subTab : 'enter';
   PAYMENT_SUBTABS.forEach(t => {
     document.getElementById('payments-subview-' + t)?.classList.toggle('hidden', t !== uiState.paymentsSubTab);
@@ -30628,7 +30848,20 @@ function switchPaymentsSubTab(subTab, shouldRender = true) {
 }
 
 function switchMainTab(tabName) {
-  // Direkt-Sprünge auf die früheren Zahlungs-Reiter (enter, deposits, status, expenses) automatisch unter "payments" öffnen
+  // Direkt-Sprung auf "status" öffnet jetzt Abrechnung → Salden & Stand (Stand je Teilnehmer)
+  if (tabName === 'status') {
+    uiState.activeMainTab = 'settlement';
+    MAIN_VIEWS.forEach(v => {
+      document.getElementById('view-' + v)?.classList.toggle('active', v === 'settlement');
+      const radio = document.getElementById('nav-tab-' + v);
+      if (radio) radio.checked = (v === 'settlement');
+    });
+    syncMobileBottomNav('settlement');
+    switchSettlementSubTab('status');
+    window.scrollTo({ top: 0, behavior: 'smooth' });
+    return;
+  }
+  // Direkt-Sprünge auf Zahlungs-Reiter (enter, expenses, deposits, cautions) automatisch unter "payments" öffnen
   if (PAYMENT_SUBTABS.includes(tabName)) {
     uiState.activeMainTab = 'payments';
     MAIN_VIEWS.forEach(v => {
@@ -30655,34 +30888,124 @@ function switchMainTab(tabName) {
 }
 
 function switchExpensesSubTab(subTab) {
-  uiState.expensesSubTab = subTab;
-  document.getElementById('exp-subview-list')?.classList.toggle('hidden', subTab !== 'list');
-  document.getElementById('exp-subview-sums')?.classList.toggle('hidden', subTab !== 'sums');
-  const rList = document.getElementById('subtab-exp-list');
-  const rSums = document.getElementById('subtab-exp-sums');
-  if (rList) rList.checked = (subTab === 'list');
-  if (rSums) rSums.checked = (subTab === 'sums');
+  uiState.expensesSubTab = subTab || 'list';
 }
 
-function switchSettlementSubTab(tab) {
-  uiState.settlementSubTab = tab;
-  ['overview', 'compact', 'balances', 'expenses', 'categories', 'budget'].forEach(t => {
+function applySettlementSubViewVisibility() {
+  const tab = uiState.settlementSubTab;
+  ['overview', 'balances', 'categories'].forEach(t => {
     document.getElementById('settle-view-' + t)?.classList.toggle('hidden', t !== tab);
     const radio = document.getElementById('tab-settle-' + t);
     if (radio) radio.checked = (t === tab);
   });
-  scrollActiveSubTabIntoView('tab-settle-' + tab);
+  // Ausgleich: Detailliert vs. Kompakt
+  const isCompact = uiState.settlementTransferMode === 'compact';
+  document.getElementById('settle-transfer-detail')?.classList.toggle('hidden', isCompact);
+  document.getElementById('settle-transfer-compact')?.classList.toggle('hidden', !isCompact);
+  syncInlineModeBar('settle-bar-transfer', isCompact ? 'compact' : 'detail');
+
+  // Salden & Stand: Karten vs. Tabelle
+  const isTable = uiState.settlementBalancesMode === 'table';
+  document.getElementById('settle-balances-cards')?.classList.toggle('hidden', isTable);
+  document.getElementById('settle-balances-table')?.classList.toggle('hidden', !isTable);
+  syncInlineModeBar('settle-bar-balances', isTable ? 'table' : 'cards');
+
+  // Kategorien & Budget
+  const isBudget = uiState.settlementCatBudgetMode === 'budget';
+  document.getElementById('settle-cat-panel')?.classList.toggle('hidden', isBudget);
+  document.getElementById('settle-budget-panel')?.classList.toggle('hidden', !isBudget);
+  syncInlineModeBar('settle-bar-catbudget', isBudget ? 'budget' : 'categories');
+}
+
+function switchSettlementSubTab(tab) {
+  if (tab === 'expenses') {
+    switchMainTab('expenses');
+    return;
+  }
+  if (tab === 'compact') {
+    uiState.settlementSubTab = 'overview';
+    uiState.settlementTransferMode = 'compact';
+  } else if (tab === 'overview') {
+    uiState.settlementSubTab = 'overview';
+    if (uiState.settlementTransferMode !== 'compact') uiState.settlementTransferMode = 'detail';
+  } else if (tab === 'status') {
+    uiState.settlementSubTab = 'balances';
+    uiState.settlementBalancesMode = 'cards';
+  } else if (tab === 'balances') {
+    uiState.settlementSubTab = 'balances';
+  } else if (tab === 'budget') {
+    uiState.settlementSubTab = 'categories';
+    uiState.settlementCatBudgetMode = 'budget';
+  } else if (tab === 'categories') {
+    uiState.settlementSubTab = 'categories';
+  } else {
+    uiState.settlementSubTab = 'overview';
+  }
+  applySettlementSubViewVisibility();
+  scrollActiveSubTabIntoView('tab-settle-' + uiState.settlementSubTab);
   renderApp();
 }
 
-function switchPlanningSubTab(subTab) {
-  const valid = ['overview', 'checklist', 'offers', 'cars', 'flights', 'ferries', 'participants', 'accommodation', 'documents'];
-  uiState.planningSubTab = valid.includes(subTab) ? subTab : 'overview';
-  valid.forEach(t => {
-    document.getElementById('planning-subview-' + t)?.classList.toggle('hidden', t !== uiState.planningSubTab);
+function applyPlanningSubViewVisibility() {
+  const tab = uiState.planningSubTab;
+  ['overview', 'travel', 'camp', 'documents'].forEach(t => {
     const radio = document.getElementById('subtab-plan-' + t);
-    if (radio) radio.checked = (t === uiState.planningSubTab);
+    if (radio) radio.checked = (t === tab);
   });
+  document.getElementById('planning-bar-overview')?.classList.toggle('hidden', tab !== 'overview');
+  document.getElementById('planning-bar-travel')?.classList.toggle('hidden', tab !== 'travel');
+  document.getElementById('planning-bar-camp')?.classList.toggle('hidden', tab !== 'camp');
+
+  const activeSubview = tab === 'overview'
+    ? (uiState.planningOverviewMode === 'checklist' ? 'checklist' : 'overview')
+    : tab === 'travel'
+      ? (['flights', 'cars', 'ferries'].includes(uiState.planningTravelMode) ? uiState.planningTravelMode : 'flights')
+      : tab === 'camp'
+        ? (uiState.planningCampMode === 'offers' ? 'offers' : 'accommodation')
+        : 'documents';
+
+  ['overview', 'checklist', 'offers', 'cars', 'flights', 'ferries', 'accommodation', 'documents'].forEach(id => {
+    document.getElementById('planning-subview-' + id)?.classList.toggle('hidden', id !== activeSubview);
+  });
+
+  syncInlineModeBar('planning-bar-overview', uiState.planningOverviewMode === 'checklist' ? 'checklist' : 'overview');
+  syncInlineModeBar('planning-bar-travel', ['flights', 'cars', 'ferries'].includes(uiState.planningTravelMode) ? uiState.planningTravelMode : 'flights');
+  syncInlineModeBar('planning-bar-camp', uiState.planningCampMode === 'offers' ? 'offers' : 'accommodation');
+}
+
+function switchPlanningSubTab(subTab) {
+  if (subTab === 'participants') {
+    switchMainTab('manage');
+    switchManageSubTab('pax-travel');
+    return;
+  }
+  if (subTab === 'checklist') {
+    uiState.planningSubTab = 'overview';
+    uiState.planningOverviewMode = 'checklist';
+  } else if (subTab === 'overview') {
+    uiState.planningSubTab = 'overview';
+    uiState.planningOverviewMode = 'overview';
+  } else if (subTab === 'flights' || subTab === 'cars' || subTab === 'ferries') {
+    uiState.planningSubTab = 'travel';
+    uiState.planningTravelMode = subTab;
+  } else if (subTab === 'travel') {
+    uiState.planningSubTab = 'travel';
+    if (!['flights', 'cars', 'ferries'].includes(uiState.planningTravelMode)) {
+      const mode = state.travelPlan?.travelMode || 'flight';
+      uiState.planningTravelMode = (mode === 'car' || mode === 'car_ferry') ? 'cars' : 'flights';
+    }
+  } else if (subTab === 'accommodation' || subTab === 'offers') {
+    uiState.planningSubTab = 'camp';
+    uiState.planningCampMode = subTab;
+  } else if (subTab === 'camp') {
+    uiState.planningSubTab = 'camp';
+  } else if (subTab === 'documents') {
+    uiState.planningSubTab = 'documents';
+  } else {
+    uiState.planningSubTab = 'overview';
+    uiState.planningOverviewMode = 'overview';
+  }
+  applyPlanningSubViewVisibility();
   scrollActiveSubTabIntoView('subtab-plan-' + uiState.planningSubTab);
   renderApp();
 }
@@ -30698,14 +31021,51 @@ function switchShoppingSubTab(subTab) {
   renderApp();
 }
 
-function switchManageSubTab(subTab) {
-  uiState.manageSubTab = subTab;
-  ['participants', 'subgroups', 'categories', 'log', 'backup'].forEach(t => {
-    document.getElementById('manage-subview-' + t)?.classList.toggle('hidden', t !== subTab);
+function applyManageSubViewVisibility() {
+  const tab = uiState.manageSubTab;
+  ['participants', 'setup', 'log', 'backup'].forEach(t => {
     const radio = document.getElementById('subtab-manage-' + t);
-    if (radio) radio.checked = (t === subTab);
+    if (radio) radio.checked = (t === tab);
   });
-  scrollActiveSubTabIntoView('subtab-manage-' + subTab);
+  document.getElementById('manage-bar-participants')?.classList.toggle('hidden', tab !== 'participants');
+  document.getElementById('manage-bar-setup')?.classList.toggle('hidden', tab !== 'setup');
+
+  const isPaxTravel = uiState.manageParticipantsMode === 'travel';
+  document.getElementById('manage-subview-participants')?.classList.toggle('hidden', !(tab === 'participants' && !isPaxTravel));
+  document.getElementById('manage-subview-pax-travel')?.classList.toggle('hidden', !(tab === 'participants' && isPaxTravel));
+  syncInlineModeBar('manage-bar-participants', isPaxTravel ? 'travel' : 'master');
+
+  const isCats = uiState.manageSetupMode === 'categories';
+  document.getElementById('manage-subview-subgroups')?.classList.toggle('hidden', !(tab === 'setup' && !isCats));
+  document.getElementById('manage-subview-categories')?.classList.toggle('hidden', !(tab === 'setup' && isCats));
+  syncInlineModeBar('manage-bar-setup', isCats ? 'categories' : 'subgroups');
+
+  document.getElementById('manage-subview-log')?.classList.toggle('hidden', tab !== 'log');
+  document.getElementById('manage-subview-backup')?.classList.toggle('hidden', tab !== 'backup');
+}
+
+function switchManageSubTab(subTab) {
+  if (subTab === 'pax-travel') {
+    uiState.manageSubTab = 'participants';
+    uiState.manageParticipantsMode = 'travel';
+  } else if (subTab === 'participants') {
+    uiState.manageSubTab = 'participants';
+    uiState.manageParticipantsMode = 'master';
+  } else if (subTab === 'subgroups') {
+    uiState.manageSubTab = 'setup';
+    uiState.manageSetupMode = 'subgroups';
+  } else if (subTab === 'categories') {
+    uiState.manageSubTab = 'setup';
+    uiState.manageSetupMode = 'categories';
+  } else if (subTab === 'setup') {
+    uiState.manageSubTab = 'setup';
+  } else if (subTab === 'log' || subTab === 'backup') {
+    uiState.manageSubTab = subTab;
+  } else {
+    uiState.manageSubTab = 'participants';
+  }
+  applyManageSubViewVisibility();
+  scrollActiveSubTabIntoView('subtab-manage-' + uiState.manageSubTab);
   renderApp();
 }
 
@@ -30849,6 +31209,60 @@ function bindEvents() {
         break;
       case 'toggle-form-collapse':
         toggleFormCollapse(d.viewId);
+        break;
+      case 'toggle-expense-filters':
+        toggleExpenseFilters();
+        break;
+      case 'reset-expense-filters':
+        resetExpenseFilters();
+        break;
+      case 'set-planning-overview-mode':
+        uiState.planningSubTab = 'overview';
+        uiState.planningOverviewMode = d.mode === 'checklist' ? 'checklist' : 'overview';
+        applyPlanningSubViewVisibility();
+        renderApp();
+        break;
+      case 'set-planning-travel-mode':
+        uiState.planningSubTab = 'travel';
+        uiState.planningTravelMode = ['flights', 'cars', 'ferries'].includes(d.mode) ? d.mode : 'flights';
+        applyPlanningSubViewVisibility();
+        renderApp();
+        break;
+      case 'set-planning-camp-mode':
+        uiState.planningSubTab = 'camp';
+        uiState.planningCampMode = d.mode === 'offers' ? 'offers' : 'accommodation';
+        applyPlanningSubViewVisibility();
+        renderApp();
+        break;
+      case 'set-settlement-transfer-mode':
+        uiState.settlementSubTab = 'overview';
+        uiState.settlementTransferMode = d.mode === 'compact' ? 'compact' : 'detail';
+        applySettlementSubViewVisibility();
+        renderApp();
+        break;
+      case 'set-settlement-balances-mode':
+        uiState.settlementSubTab = 'balances';
+        uiState.settlementBalancesMode = d.mode === 'table' ? 'table' : 'cards';
+        applySettlementSubViewVisibility();
+        renderApp();
+        break;
+      case 'set-settlement-catbudget-mode':
+        uiState.settlementSubTab = 'categories';
+        uiState.settlementCatBudgetMode = d.mode === 'budget' ? 'budget' : 'categories';
+        applySettlementSubViewVisibility();
+        renderApp();
+        break;
+      case 'set-manage-pax-mode':
+        uiState.manageSubTab = 'participants';
+        uiState.manageParticipantsMode = d.mode === 'travel' ? 'travel' : 'master';
+        applyManageSubViewVisibility();
+        renderApp();
+        break;
+      case 'set-manage-setup-mode':
+        uiState.manageSubTab = 'setup';
+        uiState.manageSetupMode = d.mode === 'categories' ? 'categories' : 'subgroups';
+        applyManageSubViewVisibility();
+        renderApp();
         break;
       case 'undo-last-action': handleUndoLastAction(); break;
       case 'open-trip-title': openTripTitleModal(); break;
@@ -31060,7 +31474,7 @@ function bindEvents() {
         break;
       case 'jump-settlement-participant':
         uiState.filterParticipant = d.name;
-        switchSettlementSubTab('expenses');
+        switchMainTab('expenses');
         break;
       case 'export-settlement-html':
         exportSettlementHtml(d.name || null);
@@ -32114,6 +32528,8 @@ window.__onNativeReceiptIncoming = function (payloadJson) {
 
 const COLLAPSED_FORMS_KEY = 'angelabrechnung_collapsed_forms_v1';
 const COLLAPSIBLE_FORM_VIEWS = [
+  { id: 'payments-subview-deposits', label: 'Anzahlung erfassen' },
+  { id: 'payments-subview-cautions', label: 'Kaution erfassen' },
   { id: 'planning-subview-offers', label: 'Angebot erfassen' },
   { id: 'planning-subview-cars', label: 'Auto erfassen' },
   { id: 'planning-subview-flights', label: 'Flug erfassen' },
@@ -36031,6 +36447,10 @@ async function initApp() {
     m.setAttribute('aria-modal', 'true');
   });
   initCollapsibleFormViews();
+  initSubTabScrollHints();
+  applyPlanningSubViewVisibility();
+  applySettlementSubViewVisibility();
+  applyManageSubViewVisibility();
   syncMobileBottomNav(uiState.activeMainTab || 'payments');
   bindEvents();
   await ReceiptStore.init();
