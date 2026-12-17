@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261217215828">
+  <meta name="app-build-version" content="20261217233101">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -6152,7 +6152,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         <!-- Sub-View 5: Daten, Cloud-Sync, Backup & Historie (3 saubere Akkordeons) -->
         <div id="manage-subview-backup" class="hidden">
           <!-- 1. Cloud-Sync & Teilnehmer-Zuarbeit -->
-          <details class="clean-accordion" id="manage-backup-cloud-details" open>
+          <details class="clean-accordion" id="manage-backup-cloud-details">
             <summary>
               <span class="clean-accordion-title">☁️ Cloud-Sync &amp; Teilnehmer-Zuarbeit</span>
               <span class="clean-accordion-pill">Offline-fähig</span>
@@ -8324,10 +8324,10 @@ const uiState = {
   selectedPackingCarId: '',
   selectedPackingStatus: 'open',
   packingWeightDirection: 'outbound',
-  collapsedPackingCategories: [],
+  expandedPackingCategories: [],
   packingFilter: 'ALL',
   checklistFilter: 'ALL',
-  collapsedChecklistPhases: [],
+  expandedChecklistPhases: [],
   editingTemplateId: '',
   editingTemplateItemIndex: -1,
   mealPlanFilter: 'ALL',
@@ -20732,7 +20732,7 @@ function renderPackingView() {
     `;
   };
 
-  const collapsedSet = new Set(Array.isArray(uiState.collapsedPackingCategories) ? uiState.collapsedPackingCategories : []);
+  const expandedSet = new Set(Array.isArray(uiState.expandedPackingCategories) ? uiState.expandedPackingCategories : []);
   const catGroups = Array.from(new Set(filtered.map(i => i.category || '🧴 Sonstiges')))
     .map(cat => ({ cat, items: filtered.filter(i => (i.category || '🧴 Sonstiges') === cat) }));
 
@@ -20742,10 +20742,10 @@ function renderPackingView() {
     const gOpen = sorted.filter(i => i.status === 'open').length;
     const gOnsite = sorted.filter(i => i.status === 'onsite').length;
     const gWeight = sorted.filter(i => i.status !== 'onsite').reduce((s, i) => s + Number(i.weightKg || 0), 0);
-    const isCollapsed = collapsedSet.has(g.cat);
+    const isExpanded = expandedSet.has(g.cat);
 
     return `
-      <details class="packing-cat-accordion" data-packing-cat="${escapeHtml(g.cat)}" ${isCollapsed ? '' : 'open'}>
+      <details class="packing-cat-accordion" data-packing-cat="${escapeHtml(g.cat)}" ${isExpanded ? 'open' : ''}>
         <summary class="packing-cat-summary">
           <span><span class="packing-cat-chevron" aria-hidden="true">▸</span>${escapeHtml(g.cat)}</span>
           <span class="muted-xs fw-bold">
@@ -23411,7 +23411,7 @@ function renderPlanningOffersView() {
         </div>
 
         <!-- Kommunikations-Verlauf -->
-        <details style="border-top:1px solid var(--border); padding-top:6px;" ${comm.length > 0 ? 'open' : ''}>
+        <details style="border-top:1px solid var(--border); padding-top:6px;">
           <summary class="fw-bold muted-sm" style="cursor:pointer;">💬 Kommunikation mit ${escapeHtml(o.operator || 'Veranstalter')} (${comm.length})</summary>
           <div class="mt-xs stack-xs">
             ${commHtml}
@@ -24787,14 +24787,14 @@ function renderPlanningChecklistView(settlement = null) {
     return true;
   };
 
-  const collapsedSet = new Set(Array.isArray(uiState.collapsedChecklistPhases) ? uiState.collapsedChecklistPhases : []);
+  const expandedSet = new Set(Array.isArray(uiState.expandedChecklistPhases) ? uiState.expandedChecklistPhases : []);
   const phasesHtml = LEADER_CHECKLIST_PHASES.map(phase => {
     const phaseAll = stats.enriched.filter(e => e.item.phase === phase.id);
     const phaseFiltered = phaseAll.filter(filterFn);
     if (phaseFiltered.length === 0) return '';
     const pDone = phaseAll.filter(e => e.isDone).length;
     const pWarn = phaseAll.filter(e => e.isWarn).length;
-    const isCollapsed = collapsedSet.has(phase.id);
+    const isExpanded = expandedSet.has(phase.id);
 
     const rowsHtml = phaseFiltered.map(({ item, isDone, isWarn, auto }) => {
       const rowCls = isDone ? 'done' : (isWarn ? 'warn' : '');
@@ -24832,7 +24832,7 @@ function renderPlanningChecklistView(settlement = null) {
     }).join('');
 
     return `
-      <details class="checklist-phase-accordion" data-checklist-phase="${phase.id}" ${isCollapsed ? '' : 'open'}>
+      <details class="checklist-phase-accordion" data-checklist-phase="${phase.id}" ${isExpanded ? 'open' : ''}>
         <summary class="checklist-phase-summary">
           <div>
             <span class="checklist-phase-chevron" aria-hidden="true">▸</span>
@@ -25118,8 +25118,7 @@ function renderPlanningOverview(plan, meta, cars, flights, ferries, stopovers, p
   }
   if (overviewDetailsEl && overviewDetailsEl.dataset.autoInit !== '1') {
     overviewDetailsEl.dataset.autoInit = '1';
-    const hasBasicInfo = Boolean((plan.destination || '').trim() || meta.startDate || meta.endDate);
-    overviewDetailsEl.open = !hasBasicInfo;
+    overviewDetailsEl.open = false;
   }
 
   renderGlobalSearchResults();
@@ -32570,7 +32569,7 @@ function bindEvents() {
       case 'toggle-all-packing-cats': {
         const shouldOpen = d.open === '1';
         const cats = Array.from(new Set((state.packingList || []).map(i => i.category || '🧴 Sonstiges')));
-        uiState.collapsedPackingCategories = shouldOpen ? [] : cats;
+        uiState.expandedPackingCategories = shouldOpen ? cats : [];
         document.querySelectorAll('#packing-list-container details.packing-cat-accordion').forEach(det => {
           det.open = shouldOpen;
         });
@@ -32763,7 +32762,7 @@ function bindEvents() {
         break;
       case 'toggle-all-checklist-phases': {
         const shouldOpen = d.open === '1';
-        uiState.collapsedChecklistPhases = shouldOpen ? [] : LEADER_CHECKLIST_PHASES.map(p => p.id);
+        uiState.expandedChecklistPhases = shouldOpen ? LEADER_CHECKLIST_PHASES.map(p => p.id) : [];
         document.querySelectorAll('#checklist-phases-container details.checklist-phase-accordion').forEach(det => {
           det.open = shouldOpen;
         });
@@ -33027,19 +33026,19 @@ function bindEvents() {
     } else if (det.classList?.contains('packing-cat-accordion')) {
       const cat = det.dataset?.packingCat;
       if (!cat) return;
-      const list = Array.isArray(uiState.collapsedPackingCategories) ? [...uiState.collapsedPackingCategories] : [];
+      const list = Array.isArray(uiState.expandedPackingCategories) ? [...uiState.expandedPackingCategories] : [];
       const idx = list.indexOf(cat);
-      if (!det.open && idx === -1) list.push(cat);
-      else if (det.open && idx !== -1) list.splice(idx, 1);
-      uiState.collapsedPackingCategories = list;
+      if (det.open && idx === -1) list.push(cat);
+      else if (!det.open && idx !== -1) list.splice(idx, 1);
+      uiState.expandedPackingCategories = list;
     } else if (det.classList?.contains('checklist-phase-accordion')) {
       const phase = det.dataset?.checklistPhase;
       if (!phase) return;
-      const list = Array.isArray(uiState.collapsedChecklistPhases) ? [...uiState.collapsedChecklistPhases] : [];
+      const list = Array.isArray(uiState.expandedChecklistPhases) ? [...uiState.expandedChecklistPhases] : [];
       const idx = list.indexOf(phase);
-      if (!det.open && idx === -1) list.push(phase);
-      else if (det.open && idx !== -1) list.splice(idx, 1);
-      uiState.collapsedChecklistPhases = list;
+      if (det.open && idx === -1) list.push(phase);
+      else if (!det.open && idx !== -1) list.splice(idx, 1);
+      uiState.expandedChecklistPhases = list;
     }
   }, true);
 
@@ -33565,8 +33564,10 @@ function applyCollapsedFormState(viewId, collapsed) {
 
 function toggleFormCollapse(viewId, forceState = null) {
   if (!COLLAPSIBLE_FORM_VIEWS.some(v => v.id === viewId)) return;
+  const el = document.getElementById(viewId);
+  const currentlyCollapsed = el ? el.classList.contains('split-form-collapsed') : true;
+  const next = forceState === null ? !currentlyCollapsed : Boolean(forceState);
   const map = loadCollapsedFormsMap();
-  const next = forceState === null ? !Boolean(map[viewId]) : Boolean(forceState);
   map[viewId] = next;
   saveCollapsedFormsMap(map);
   applyCollapsedFormState(viewId, next);
@@ -33583,8 +33584,6 @@ function expandFormForView(viewId, openDetails = false) {
 }
 
 function initCollapsibleFormViews() {
-  const savedMap = loadCollapsedFormsMap();
-  const isMobileViewport = typeof window !== 'undefined' && window.innerWidth <= 768;
   COLLAPSIBLE_FORM_VIEWS.forEach(cfg => {
     const viewEl = document.getElementById(cfg.id);
     if (!viewEl || viewEl.dataset.collapsibleInit === '1') return;
@@ -33625,10 +33624,8 @@ function initCollapsibleFormViews() {
     `;
     viewEl.insertBefore(reopenBar, formPanel);
 
-    // Gespeicherten Zustand anwenden – mobil standardmäßig eingeklappt, sofern Nutzer noch nichts gewählt hat
-    const hasSavedPref = Object.prototype.hasOwnProperty.call(savedMap, cfg.id);
-    const shouldCollapse = hasSavedPref ? Boolean(savedMap[cfg.id]) : isMobileViewport;
-    applyCollapsedFormState(cfg.id, shouldCollapse);
+    // Beim Start immer alle einklappbaren Eingabemasken eingeklappt beginnen
+    applyCollapsedFormState(cfg.id, true);
   });
 }
 
@@ -33996,8 +33993,6 @@ function loadRcGhFormFromConfig() {
   const chkD = document.getElementById('rc-gh-sync-docs');
   if (chkR) chkR.checked = cfg.syncReceipts !== false;
   if (chkD) chkD.checked = cfg.syncDocs !== false;
-  const det = document.getElementById('rc-gh-settings-details');
-  if (det && !isRcGhConfigured(cfg)) det.open = true;
 }
 
 function readRcGhForm() {
@@ -34043,6 +34038,8 @@ function autoSaveRcGhSyncDraft() {
 }
 
 function openRcGhSettingsSection() {
+  const cloudDet = document.getElementById('manage-backup-cloud-details');
+  if (cloudDet) cloudDet.open = true;
   const det = document.getElementById('rc-gh-settings-details');
   if (det) det.open = true;
   const panel = document.getElementById('rc-github-sync-panel');
@@ -37447,6 +37444,7 @@ async function initApp() {
     m.setAttribute('aria-modal', 'true');
   });
   initCollapsibleFormViews();
+  document.querySelectorAll('details[open]').forEach(det => { det.open = false; });
   initSubTabScrollHints();
   applyPlanningSubViewVisibility();
   applySettlementSubViewVisibility();
