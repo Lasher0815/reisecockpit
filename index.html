@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261217233101">
+  <meta name="app-build-version" content="20261217234028">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -4624,43 +4624,58 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </div>
     </section>
 
-    <!-- REITER: ABRECHNUNG & AUSGLEICH (3 KLARE BEREICHE: AUSGLEICH, SALDEN & STAND, KATEGORIEN & BUDGET) -->
+    <!-- REITER: ABRECHNUNG & AUSGLEICH (EIN- & AUSKLAPPBARE ABSCHNITTE, BEIM START ZUGEKLAPPT) -->
     <section id="view-settlement" class="tab-view">
       <div class="card">
-        <div class="segmented-control sub-tabs">
-          <input type="radio" name="settle-tab" id="tab-settle-overview" value="overview" checked data-change="switch-settlement-subtab">
-          <label for="tab-settle-overview">🔄 Ausgleich</label>
-
-          <input type="radio" name="settle-tab" id="tab-settle-balances" value="balances" data-change="switch-settlement-subtab">
-          <label for="tab-settle-balances">👥 Salden &amp; Stand</label>
-
-          <input type="radio" name="settle-tab" id="tab-settle-categories" value="categories" data-change="switch-settlement-subtab">
-          <label for="tab-settle-categories">🏷️ Kategorien &amp; Budget</label>
+        <div class="flex-between mb-sm" style="gap:8px; flex-wrap:wrap; align-items:center;">
+          <div>
+            <h2 class="card-title" style="margin:0;">⚖️ Abrechnung &amp; Auswertung</h2>
+            <div class="muted-xs mt-xs">Tippe auf einen Abschnitt, um Details einzublenden.</div>
+          </div>
+          <div class="flex-row" style="gap:6px; flex-shrink:0;">
+            <button type="button" class="chip-add-btn xs" data-action="toggle-all-settlement-sections" data-open="1">▾ Alle aufklappen</button>
+            <button type="button" class="chip-add-btn xs" data-action="toggle-all-settlement-sections" data-open="0">▸ Alle zuklappen</button>
+          </div>
         </div>
 
-        <!-- 1. Ausgleich (Detailliert / Kompakt per Inline-Umschalter) -->
-        <div id="settle-view-overview">
-          <div class="inline-mode-bar" id="settle-bar-transfer" role="tablist" aria-label="Ausgleichs-Ansicht">
-            <button type="button" class="inline-mode-btn active" data-action="set-settlement-transfer-mode" data-mode="detail">🔄 Detailliert</button>
-            <button type="button" class="inline-mode-btn" data-action="set-settlement-transfer-mode" data-mode="compact">⚡ Kompakt (verrechnet)</button>
-          </div>
-          <div id="settle-transfer-detail">
-            <div class="section-label">🔄 Offene Forderungen &amp; bereits bezahlte Zahlungen</div>
+        <!-- 1. Ausgleich (Detailliert) -->
+        <details class="clean-accordion settlement-section-accordion" id="settle-sec-transfers">
+          <summary>
+            <span class="clean-accordion-title">
+              <span>🔄 Ausgleich (Detailliert)</span>
+              <span class="clean-accordion-meta">Offene Forderungen &amp; bezahlte Zahlungen</span>
+            </span>
+            <span class="clean-accordion-pill" id="settle-pill-transfers">–</span>
+          </summary>
+          <div class="clean-accordion-body">
             <div class="transfer-list" id="settlement-transfers"></div>
           </div>
-          <div id="settle-transfer-compact" class="hidden">
-            <div class="section-label">⚡ Ausgleich (kompakt) – Gegenseitige Forderungen verrechnet</div>
+        </details>
+
+        <!-- 2. Ausgleich (Kompakt verrechnet) -->
+        <details class="clean-accordion settlement-section-accordion" id="settle-sec-compact">
+          <summary>
+            <span class="clean-accordion-title">
+              <span>⚡ Ausgleich (Kompakt verrechnet)</span>
+              <span class="clean-accordion-meta">Gegenseitige Forderungen gebündelt</span>
+            </span>
+            <span class="clean-accordion-pill" id="settle-pill-compact">–</span>
+          </summary>
+          <div class="clean-accordion-body">
             <div id="settlement-compact"></div>
           </div>
-        </div>
+        </details>
 
-        <!-- 2. Salden & Stand je Teilnehmer (Karten / Tabelle per Inline-Umschalter) -->
-        <div id="settle-view-balances" class="hidden">
-          <div class="inline-mode-bar" id="settle-bar-balances" role="tablist" aria-label="Salden-Ansicht">
-            <button type="button" class="inline-mode-btn active" data-action="set-settlement-balances-mode" data-mode="cards">👥 Stand je Teilnehmer</button>
-            <button type="button" class="inline-mode-btn" data-action="set-settlement-balances-mode" data-mode="table">📊 Salden-Tabelle</button>
-          </div>
-          <div id="settle-balances-cards">
+        <!-- 3. Stand je Teilnehmer -->
+        <details class="clean-accordion settlement-section-accordion" id="settle-sec-status">
+          <summary>
+            <span class="clean-accordion-title">
+              <span>👥 Stand je Teilnehmer</span>
+              <span class="clean-accordion-meta">Einzelabrechnung &amp; Forderungen pro Person</span>
+            </span>
+            <span class="clean-accordion-pill" id="settle-pill-status">–</span>
+          </summary>
+          <div class="clean-accordion-body">
             <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap; align-items:center;">
               <div id="participants-chips-settled-badge" class="muted-sm fw-bold"></div>
               <div class="flex-row" id="status-expand-controls" style="gap:6px; flex-shrink:0;">
@@ -4674,7 +4689,18 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
             </p>
             <div class="participants-vertical-list" id="participants-chips"></div>
           </div>
-          <div id="settle-balances-table" class="hidden">
+        </details>
+
+        <!-- 4. Salden-Tabelle -->
+        <details class="clean-accordion settlement-section-accordion" id="settle-sec-balances">
+          <summary>
+            <span class="clean-accordion-title">
+              <span>📊 Salden-Tabelle</span>
+              <span class="clean-accordion-meta">Soll, bezahlt, Anzahlung &amp; Rest-Saldo</span>
+            </span>
+            <span class="clean-accordion-pill" id="settle-pill-balances">–</span>
+          </summary>
+          <div class="clean-accordion-body">
             <div class="stats-table-wrapper">
               <table class="stats-table">
                 <thead>
@@ -4692,23 +4718,38 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
               </table>
             </div>
           </div>
-        </div>
+        </details>
 
-        <!-- 3. Kategorien & Budget/Kurs per Inline-Umschalter -->
-        <div id="settle-view-categories" class="hidden">
-          <div class="inline-mode-bar" id="settle-bar-catbudget" role="tablist" aria-label="Auswertung und Budget">
-            <button type="button" class="inline-mode-btn active" data-action="set-settlement-catbudget-mode" data-mode="categories">🏷️ Kategorien</button>
-            <button type="button" class="inline-mode-btn" data-action="set-settlement-catbudget-mode" data-mode="budget">🎯 Budget &amp; Kurs</button>
-          </div>
-          <div id="settle-cat-panel">
+        <!-- 5. Kosten nach Kategorien -->
+        <details class="clean-accordion settlement-section-accordion" id="settle-sec-categories">
+          <summary>
+            <span class="clean-accordion-title">
+              <span>🏷️ Kosten nach Kategorien</span>
+              <span class="clean-accordion-meta">Verteilung der Reiseausgaben</span>
+            </span>
+            <span class="clean-accordion-pill" id="settle-pill-categories">–</span>
+          </summary>
+          <div class="clean-accordion-body">
             <div id="settlement-categories"></div>
           </div>
-          <div id="settle-budget-panel" class="hidden">
+        </details>
+
+        <!-- 6. Budget, Prognose & Wechselkurse -->
+        <details class="clean-accordion settlement-section-accordion" id="settle-sec-budget">
+          <summary>
+            <span class="clean-accordion-title">
+              <span>🎯 Budget, Prognose &amp; Wechselkurse</span>
+              <span class="clean-accordion-meta">Reisebudget, Tageskosten &amp; Fremdwährungen</span>
+            </span>
+            <span class="clean-accordion-pill" id="settle-pill-budget">–</span>
+          </summary>
+          <div class="clean-accordion-body">
             <div id="settlement-budget-view"></div>
           </div>
-        </div>
+        </details>
 
-        <details class="clean-accordion mt-md" id="settlement-export-details" style="margin-bottom:0;">
+        <!-- 7. Abrechnung teilen & exportieren -->
+        <details class="clean-accordion settlement-section-accordion" id="settlement-export-details" style="margin-bottom:0;">
           <summary>
             <span class="clean-accordion-title">📤 Abrechnung teilen &amp; exportieren</span>
             <span class="clean-accordion-pill">HTML · Mail · Text</span>
@@ -18191,10 +18232,38 @@ function renderParticipantDemandsSectionHtml(settlement, filterP) {
 }
 
 function renderSettlementContent(settlement) {
-  const { totalAllExpenses, sumBalancesShare, personalTotal = 0, balances } = settlement;
+  const { totalAllExpenses, sumBalancesShare, personalTotal = 0, balances, transfers = [], compactTransfers = [] } = settlement;
   const totalSettledVolume = balances.reduce((s, b) => s + b.settledPaid, 0);
 
-  // Sub-Tab 1: Ausgleich
+  // Live-Pills in den eingeklappten Abrechnungs-Abschnitten aktualisieren
+  const openRawSum = transfers.reduce((s, t) => s + Number(t.amount || 0), 0);
+  const openCompactSum = compactTransfers.reduce((s, c) => s + Number(c.amount || 0), 0);
+  const settledPaxCount = balances.filter(b => Math.abs(b.balance) < 0.005).length;
+
+  const pillTransfersEl = document.getElementById('settle-pill-transfers');
+  if (pillTransfersEl) {
+    pillTransfersEl.textContent = transfers.length === 0
+      ? '✅ Ausgeglichen'
+      : `${transfers.length} offen · ${formatCurrency(openRawSum)}`;
+  }
+  const pillCompactEl = document.getElementById('settle-pill-compact');
+  if (pillCompactEl) {
+    pillCompactEl.textContent = compactTransfers.length === 0
+      ? '✅ Ausgeglichen'
+      : `${compactTransfers.length} ${compactTransfers.length === 1 ? 'Zahlung' : 'Zahlungen'} · ${formatCurrency(openCompactSum)}`;
+  }
+  const pillStatusEl = document.getElementById('settle-pill-status');
+  if (pillStatusEl) {
+    pillStatusEl.textContent = balances.length === 0
+      ? 'Keine Teilnehmer'
+      : `${settledPaxCount} / ${balances.length} ausgeglichen`;
+  }
+  const pillBalancesEl = document.getElementById('settle-pill-balances');
+  if (pillBalancesEl) {
+    pillBalancesEl.textContent = `${balances.length} Pers. · ${formatCurrency(totalAllExpenses)}`;
+  }
+
+  // Abschnitt 1: Ausgleich (Detailliert)
   const transfersEl = document.getElementById('settlement-transfers');
   if (transfersEl) {
     const cautionBannerHtml = renderOpenCautionsBannerHtml(state);
@@ -18286,6 +18355,12 @@ function renderSettlementContent(settlement) {
   });
   const sortedCats = Object.entries(catTotals).sort((a, b) => b[1] - a[1]);
   const catEl = document.getElementById('settlement-categories');
+  const pillCatEl = document.getElementById('settle-pill-categories');
+  if (pillCatEl) {
+    pillCatEl.textContent = sortedCats.length === 0
+      ? 'Keine Ausgaben'
+      : `${sortedCats.length} ${sortedCats.length === 1 ? 'Kategorie' : 'Kategorien'} · ${formatCurrency(totalAllExpenses)}`;
+  }
 
   if (catEl) {
     if (sortedCats.length === 0) {
@@ -18978,73 +19053,98 @@ function renderBudgetAndCurrencyView(settlement) {
     `;
   }).join('');
 
+  const budgetConfigWasOpen = Boolean(document.getElementById('budget-config-details')?.open);
+  const currencyConfigWasOpen = Boolean(document.getElementById('currency-settings-details')?.open);
+  const pillBudgetEl = document.getElementById('settle-pill-budget');
+  if (pillBudgetEl) {
+    const curCodes = activeCurrencies.length > 0 ? ['EUR', ...activeCurrencies.map(c => c.code)].join(' · ') : 'Nur EUR';
+    pillBudgetEl.textContent = bf.hasBudget
+      ? `${Math.round(bf.usagePercent)} % Budget · ${curCodes}`
+      : curCodes;
+  }
+
   container.innerHTML = `
     ${kpiCardsHtml}
     ${overallBarHtml}
     ${categoryBudgetRowsHtml}
 
-    <form class="panel-box mb-md" data-submit="save-budget-meta">
-      <div class="section-label">⚙️ Reisebudget &amp; Reisedauer konfigurieren</div>
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="field-label" for="budget-total-input">Gesamtbudget der Reise (€)</label>
-          <input type="text" inputmode="decimal" id="budget-total-input" class="input-field input-compact" value="${meta.totalBudget > 0 ? meta.totalBudget.toFixed(2).replace('.', ',') : ''}" placeholder="z.B. 3.000,00">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="budget-per-person-input">ODER Budget je Teilnehmer (€)</label>
-          <input type="text" inputmode="decimal" id="budget-per-person-input" class="input-field input-compact" value="${meta.perPersonBudget > 0 ? meta.perPersonBudget.toFixed(2).replace('.', ',') : ''}" placeholder="z.B. 750,00">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="trip-start-date-input">Anreise-Datum (für Prognose)</label>
-          <input type="date" id="trip-start-date-input" class="input-field input-compact" value="${escapeHtml(meta.startDate || '')}">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="trip-end-date-input">Abreise-Datum</label>
-          <input type="date" id="trip-end-date-input" class="input-field input-compact" value="${escapeHtml(meta.endDate || '')}">
-        </div>
-        <div class="form-group full-width">
-          <label class="field-label" for="trip-days-input">Alternativ: Reisedauer in Tagen (wird bei Datum automatisch berechnet)</label>
-          <input type="number" min="0" max="365" id="trip-days-input" class="input-field input-compact" value="${meta.tripDays > 0 ? meta.tripDays : ''}" placeholder="z.B. 7">
-        </div>
-      </div>
+    <details class="clean-accordion" id="budget-config-details" ${budgetConfigWasOpen ? 'open' : ''}>
+      <summary>
+        <span class="clean-accordion-title">⚙️ Reisebudget &amp; Reisedauer konfigurieren</span>
+        <span class="clean-accordion-pill">${bf.hasBudget ? formatCurrency(bf.effectiveTotalBudget) : 'Optional'}</span>
+      </summary>
+      <div class="clean-accordion-body">
+        <form data-submit="save-budget-meta">
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="field-label" for="budget-total-input">Gesamtbudget der Reise (€)</label>
+              <input type="text" inputmode="decimal" id="budget-total-input" class="input-field input-compact" value="${meta.totalBudget > 0 ? meta.totalBudget.toFixed(2).replace('.', ',') : ''}" placeholder="z.B. 3.000,00">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="budget-per-person-input">ODER Budget je Teilnehmer (€)</label>
+              <input type="text" inputmode="decimal" id="budget-per-person-input" class="input-field input-compact" value="${meta.perPersonBudget > 0 ? meta.perPersonBudget.toFixed(2).replace('.', ',') : ''}" placeholder="z.B. 750,00">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="trip-start-date-input">Anreise-Datum (für Prognose)</label>
+              <input type="date" id="trip-start-date-input" class="input-field input-compact" value="${escapeHtml(meta.startDate || '')}">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="trip-end-date-input">Abreise-Datum</label>
+              <input type="date" id="trip-end-date-input" class="input-field input-compact" value="${escapeHtml(meta.endDate || '')}">
+            </div>
+            <div class="form-group full-width">
+              <label class="field-label" for="trip-days-input">Alternativ: Reisedauer in Tagen (wird bei Datum automatisch berechnet)</label>
+              <input type="number" min="0" max="365" id="trip-days-input" class="input-field input-compact" value="${meta.tripDays > 0 ? meta.tripDays : ''}" placeholder="z.B. 7">
+            </div>
+          </div>
 
-      <details class="mt-sm">
-        <summary class="muted-sm fw-bold" style="cursor:pointer;">🏷️ Optional: Budgets pro Kategorie festlegen</summary>
-        <div class="split-values-grid mt-xs">${catBudgetInputsHtml}</div>
-      </details>
+          <details class="mt-sm">
+            <summary class="muted-sm fw-bold" style="cursor:pointer;">🏷️ Optional: Budgets pro Kategorie festlegen</summary>
+            <div class="split-values-grid mt-xs">${catBudgetInputsHtml}</div>
+          </details>
 
-      <div class="flex-end mt-sm">
-        <button type="submit" class="btn btn-primary btn-md">💾 Budget &amp; Zeitraum speichern</button>
+          <div class="flex-end mt-sm">
+            <button type="submit" class="btn btn-primary btn-md">💾 Budget &amp; Zeitraum speichern</button>
+          </div>
+        </form>
       </div>
-    </form>
+    </details>
 
-    <form class="panel-box" id="currency-settings-card" data-submit="save-currency-settings">
-      <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap;">
-        <div class="section-label" style="margin-bottom:0;">💱 Reise-Fremdwährungen &amp; Umrechnungskurse</div>
-        <button type="button" class="btn btn-secondary btn-sm" id="fetch-live-rates-btn" data-action="fetch-live-rates" ${uiState.fetchingRates ? 'disabled' : ''}>
-          ${uiState.fetchingRates ? '⏳ Lade Kurse …' : '🔄 Live-Kurse laden'}
-        </button>
+    <details class="clean-accordion" id="currency-settings-details" style="margin-bottom:0;" ${currencyConfigWasOpen ? 'open' : ''}>
+      <summary>
+        <span class="clean-accordion-title">💱 Reise-Fremdwährungen &amp; Umrechnungskurse</span>
+        <span class="clean-accordion-pill">${activeCurrencies.length > 0 ? activeCurrencies.map(c => c.code).join(' · ') : 'Nur EUR'}</span>
+      </summary>
+      <div class="clean-accordion-body">
+        <form id="currency-settings-card" data-submit="save-currency-settings">
+          <div class="flex-between mb-xs" style="gap:8px; flex-wrap:wrap;">
+            <div class="muted-xs">Live-Kurse oder eigene Kurse je Währung pflegen</div>
+            <button type="button" class="btn btn-secondary btn-sm" id="fetch-live-rates-btn" data-action="fetch-live-rates" ${uiState.fetchingRates ? 'disabled' : ''}>
+              ${uiState.fetchingRates ? '⏳ Lade Kurse …' : '🔄 Live-Kurse laden'}
+            </button>
+          </div>
+          <p class="muted-xs mb-xs" style="margin-top:0;">
+            Aktiviere eine oder mehrere Fremdwährungen für diese Reise (z. B. NOK, SEK und DKK für die Anreise nach Norwegen). Alle aktiven Währungen stehen bei Ausgaben im ReiseCockpit und im ReiseClient zur Auswahl. Bereits gebuchte Ausgaben behalten ihren ursprünglichen Kurs.
+          </p>
+          <div class="muted-xs mb-sm" id="currency-rate-status">${uiState.fetchingRates ? '⏳ Rufe aktuelle Wechselkurse aus dem Internet ab …' : rateUpdatedLabel}</div>
+          <div class="pill-selector mb-sm">${presetPillsHtml}</div>
+          ${activeCurrenciesRowsHtml}
+          <div class="form-grid">
+            <div class="form-group">
+              <label class="field-label" for="currency-code-input">Weitere Währung hinzufügen (3 Buchstaben, optional)</label>
+              <input type="text" id="currency-code-input" class="input-field input-compact" maxlength="5" value="" placeholder="z.B. ISK, CAD, JPY">
+            </div>
+            <div class="form-group">
+              <label class="field-label" for="currency-rate-input">Wechselkurs: 1,00 € entspricht …</label>
+              <input type="text" inputmode="decimal" id="currency-rate-input" class="input-field input-compact" value="" placeholder="z.B. 149,50">
+            </div>
+          </div>
+          <div class="flex-end mt-sm">
+            <button type="submit" class="btn btn-primary btn-md">💾 Währungen &amp; Kurse speichern</button>
+          </div>
+        </form>
       </div>
-      <p class="muted-xs mb-xs" style="margin-top:0;">
-        Aktiviere eine oder mehrere Fremdwährungen für diese Reise (z. B. NOK, SEK und DKK für die Anreise nach Norwegen). Alle aktiven Währungen stehen bei Ausgaben im ReiseCockpit und im ReiseClient zur Auswahl. Bereits gebuchte Ausgaben behalten ihren ursprünglichen Kurs.
-      </p>
-      <div class="muted-xs mb-sm" id="currency-rate-status">${uiState.fetchingRates ? '⏳ Rufe aktuelle Wechselkurse aus dem Internet ab …' : rateUpdatedLabel}</div>
-      <div class="pill-selector mb-sm">${presetPillsHtml}</div>
-      ${activeCurrenciesRowsHtml}
-      <div class="form-grid">
-        <div class="form-group">
-          <label class="field-label" for="currency-code-input">Weitere Währung hinzufügen (3 Buchstaben, optional)</label>
-          <input type="text" id="currency-code-input" class="input-field input-compact" maxlength="5" value="" placeholder="z.B. ISK, CAD, JPY">
-        </div>
-        <div class="form-group">
-          <label class="field-label" for="currency-rate-input">Wechselkurs: 1,00 € entspricht …</label>
-          <input type="text" inputmode="decimal" id="currency-rate-input" class="input-field input-compact" value="" placeholder="z.B. 149,50">
-        </div>
-      </div>
-      <div class="flex-end mt-sm">
-        <button type="submit" class="btn btn-primary btn-md">💾 Währungen &amp; Kurse speichern</button>
-      </div>
-    </form>
+    </details>
   `;
 }
 
@@ -31881,29 +31981,8 @@ function switchExpensesSubTab(subTab) {
 }
 
 function applySettlementSubViewVisibility() {
-  const tab = uiState.settlementSubTab;
-  ['overview', 'balances', 'categories'].forEach(t => {
-    document.getElementById('settle-view-' + t)?.classList.toggle('hidden', t !== tab);
-    const radio = document.getElementById('tab-settle-' + t);
-    if (radio) radio.checked = (t === tab);
-  });
-  // Ausgleich: Detailliert vs. Kompakt
-  const isCompact = uiState.settlementTransferMode === 'compact';
-  document.getElementById('settle-transfer-detail')?.classList.toggle('hidden', isCompact);
-  document.getElementById('settle-transfer-compact')?.classList.toggle('hidden', !isCompact);
-  syncInlineModeBar('settle-bar-transfer', isCompact ? 'compact' : 'detail');
-
-  // Salden & Stand: Karten vs. Tabelle
-  const isTable = uiState.settlementBalancesMode === 'table';
-  document.getElementById('settle-balances-cards')?.classList.toggle('hidden', isTable);
-  document.getElementById('settle-balances-table')?.classList.toggle('hidden', !isTable);
-  syncInlineModeBar('settle-bar-balances', isTable ? 'table' : 'cards');
-
-  // Kategorien & Budget
-  const isBudget = uiState.settlementCatBudgetMode === 'budget';
-  document.getElementById('settle-cat-panel')?.classList.toggle('hidden', isBudget);
-  document.getElementById('settle-budget-panel')?.classList.toggle('hidden', !isBudget);
-  syncInlineModeBar('settle-bar-catbudget', isBudget ? 'budget' : 'categories');
+  // Abrechnung nutzt ein- und ausklappbare Abschnitte (<details class="settlement-section-accordion">),
+  // die beim Start alle zugeklappt bleiben.
 }
 
 function switchSettlementSubTab(tab) {
@@ -31911,28 +31990,24 @@ function switchSettlementSubTab(tab) {
     switchMainTab('expenses');
     return;
   }
-  if (tab === 'compact') {
-    uiState.settlementSubTab = 'overview';
-    uiState.settlementTransferMode = 'compact';
-  } else if (tab === 'overview') {
-    uiState.settlementSubTab = 'overview';
-    if (uiState.settlementTransferMode !== 'compact') uiState.settlementTransferMode = 'detail';
-  } else if (tab === 'status') {
-    uiState.settlementSubTab = 'balances';
-    uiState.settlementBalancesMode = 'cards';
-  } else if (tab === 'balances') {
-    uiState.settlementSubTab = 'balances';
-  } else if (tab === 'budget') {
-    uiState.settlementSubTab = 'categories';
-    uiState.settlementCatBudgetMode = 'budget';
-  } else if (tab === 'categories') {
-    uiState.settlementSubTab = 'categories';
-  } else {
-    uiState.settlementSubTab = 'overview';
-  }
-  applySettlementSubViewVisibility();
-  scrollActiveSubTabIntoView('tab-settle-' + uiState.settlementSubTab);
+  const sectionMap = {
+    overview: 'settle-sec-transfers',
+    transfers: 'settle-sec-transfers',
+    compact: 'settle-sec-compact',
+    status: 'settle-sec-status',
+    balances: 'settle-sec-balances',
+    categories: 'settle-sec-categories',
+    budget: 'settle-sec-budget',
+    export: 'settlement-export-details'
+  };
+  uiState.settlementSubTab = tab || 'overview';
   renderApp();
+  const targetId = sectionMap[tab] || 'settle-sec-transfers';
+  const targetDet = document.getElementById(targetId);
+  if (targetDet) {
+    targetDet.open = true;
+    setTimeout(() => targetDet.scrollIntoView({ behavior: 'smooth', block: 'start' }), 60);
+  }
 }
 
 function applyPlanningSubViewVisibility() {
@@ -32223,23 +32298,21 @@ function bindEvents() {
         applyPlanningSubViewVisibility();
         renderApp();
         break;
+      case 'toggle-all-settlement-sections': {
+        const shouldOpen = d.open === '1';
+        document.querySelectorAll('#view-settlement details.settlement-section-accordion').forEach(det => {
+          det.open = shouldOpen;
+        });
+        break;
+      }
       case 'set-settlement-transfer-mode':
-        uiState.settlementSubTab = 'overview';
-        uiState.settlementTransferMode = d.mode === 'compact' ? 'compact' : 'detail';
-        applySettlementSubViewVisibility();
-        renderApp();
+        switchSettlementSubTab(d.mode === 'compact' ? 'compact' : 'overview');
         break;
       case 'set-settlement-balances-mode':
-        uiState.settlementSubTab = 'balances';
-        uiState.settlementBalancesMode = d.mode === 'table' ? 'table' : 'cards';
-        applySettlementSubViewVisibility();
-        renderApp();
+        switchSettlementSubTab(d.mode === 'table' ? 'balances' : 'status');
         break;
       case 'set-settlement-catbudget-mode':
-        uiState.settlementSubTab = 'categories';
-        uiState.settlementCatBudgetMode = d.mode === 'budget' ? 'budget' : 'categories';
-        applySettlementSubViewVisibility();
-        renderApp();
+        switchSettlementSubTab(d.mode === 'budget' ? 'budget' : 'categories');
         break;
       case 'set-manage-pax-mode':
         uiState.manageSubTab = 'participants';
@@ -32299,7 +32372,11 @@ function bindEvents() {
       case 'goto-budget-currency':
         switchMainTab('settlement');
         switchSettlementSubTab('budget');
-        setTimeout(() => document.getElementById('currency-settings-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 120);
+        setTimeout(() => {
+          const curDet = document.getElementById('currency-settings-details');
+          if (curDet) curDet.open = true;
+          document.getElementById('currency-settings-card')?.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }, 120);
         break;
 
       // Ausgabe-Formular (inkl. Fremdwährung & Flexible Aufteilung)
