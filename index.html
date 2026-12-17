@@ -12,7 +12,7 @@
   <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png">
   <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png">
   <link rel="icon" type="image/svg+xml" href="./icon.svg">
-  <meta name="app-build-version" content="20261217214309">
+  <meta name="app-build-version" content="20261217215828">
   <title>ReiseCockpit – Gruppenreise, Planung &amp; Abrechnung</title>
   <style>
 /* === styles/theme.css === */
@@ -844,8 +844,201 @@ body, html {
 .mobile-bottom-nav {
   display: none;
 }
+.mobile-manage-btn {
+  display: none;
+}
+.mobile-manage-btn.active {
+  background: var(--primary-light);
+  color: var(--primary);
+  border-color: var(--primary);
+}
+
+/* Cockpit Start-Dashboard (#view-home) */
+.dash-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+.dash-hero-card {
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-lg);
+  padding: 16px;
+  box-shadow: var(--shadow);
+}
+.dash-hero-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-start;
+  gap: 10px;
+  flex-wrap: wrap;
+}
+.dash-trip-title {
+  margin: 0;
+  font-size: 20px;
+  font-weight: 800;
+  line-height: 1.2;
+}
+.dash-trip-meta {
+  font-size: 13px;
+  color: var(--text-muted);
+  margin-top: 4px;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.dash-countdown-pill {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  padding: 4px 10px;
+  border-radius: 999px;
+  background: var(--primary-light);
+  color: var(--primary);
+  font-size: 12px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+.dash-countdown-pill.is-live {
+  background: var(--success-light);
+  color: var(--success);
+}
+.dash-quick-actions {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+  margin-top: 14px;
+}
+@media (max-width: 420px) {
+  .dash-quick-actions {
+    grid-template-columns: 1fr;
+  }
+}
+.dash-alerts {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+.dash-alert-item {
+  width: 100%;
+  text-align: left;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-left: 3.5px solid var(--accent);
+  border-radius: var(--radius-md);
+  padding: 10px 12px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  cursor: pointer;
+  color: var(--text-main);
+  font: inherit;
+  font-size: 13px;
+  transition: border-color 0.14s ease, background-color 0.14s ease;
+}
+.dash-alert-item:hover {
+  background: var(--bg-soft);
+}
+.dash-alert-item.is-danger {
+  border-left-color: var(--danger);
+}
+.dash-alert-item.is-info {
+  border-left-color: var(--primary);
+}
+.dash-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+@media (max-width: 520px) {
+  .dash-grid {
+    grid-template-columns: 1fr;
+  }
+}
+.dash-tile {
+  width: 100%;
+  text-align: left;
+  background: var(--card-bg);
+  border: 1px solid var(--border);
+  border-radius: var(--radius-md);
+  padding: 13px 14px;
+  box-shadow: var(--shadow);
+  cursor: pointer;
+  color: inherit;
+  font: inherit;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  transition: border-color 0.15s ease, transform 0.1s ease;
+}
+.dash-tile:hover {
+  border-color: var(--primary);
+}
+.dash-tile:active {
+  transform: scale(0.99);
+}
+.dash-tile-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--text-muted);
+}
+.dash-tile-val {
+  font-size: 19px;
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+  color: var(--text-main);
+  line-height: 1.25;
+}
+.dash-tile-val.primary { color: var(--primary); }
+.dash-tile-val.success { color: var(--success); }
+.dash-tile-sub {
+  font-size: 12px;
+  color: var(--text-muted);
+  line-height: 1.35;
+}
+.dash-progress {
+  width: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--bg-main);
+  overflow: hidden;
+  margin-top: 2px;
+}
+.dash-progress-fill {
+  height: 100%;
+  border-radius: 999px;
+  background: var(--primary);
+  transition: width 0.25s ease;
+}
+.dash-recent-row {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--border);
+}
+.dash-recent-row:last-child {
+  border-bottom: none;
+  padding-bottom: 0;
+}
+.dash-quick-links {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
 
 @media (max-width: 768px) {
+  .mobile-manage-btn {
+    display: inline-flex;
+  }
   .main-nav-wrapper {
     display: none;
   }
@@ -3948,7 +4141,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   <!-- Header -->
   <header class="app-header">
     <div class="brand">
-      <div class="brand-icon" aria-hidden="true">
+      <div class="brand-icon" role="button" tabindex="0" data-action="switch-main-tab" data-tab="home" title="Zur Cockpit-Startseite" style="cursor:pointer;">
         <svg class="svg-icon lg" viewBox="0 0 24 24"><circle cx="12" cy="12" r="10"/><polygon points="16.24 7.76 14.12 14.12 7.76 16.24 9.88 9.88 16.24 7.76"/></svg>
       </div>
       <div class="brand-title">
@@ -3991,6 +4184,9 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       </button>
       <button type="button" class="icon-btn hidden" id="header-undo-btn" data-action="undo-last-action" aria-label="Letzte Aktion rückgängig machen" title="Letzte Aktion rückgängig machen" disabled>
         <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 7v6h6"/><path d="M21 17a9 9 0 0 0-9-9 9 9 0 0 0-6 2.3L3 13"/></svg>
+      </button>
+      <button type="button" class="icon-btn mobile-manage-btn" id="header-mobile-manage-btn" data-action="switch-main-tab" data-tab="manage" aria-label="Verwaltung öffnen" title="Verwaltung (Teilnehmer, Gruppen, Daten)">
+        <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
       </button>
       <div class="header-menu-wrap">
         <button type="button" class="icon-btn" id="header-menu-btn" data-action="toggle-header-menu" aria-haspopup="menu" aria-expanded="false" aria-controls="header-overflow-menu" aria-label="Weitere Aktionen" title="Weitere Aktionen &amp; Einstellungen">
@@ -4060,6 +4256,12 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
   <!-- Sticky Hauptnavigation (Desktop & Tablet > 768px) -->
   <nav class="main-nav-wrapper" aria-label="Hauptnavigation">
     <div class="segmented-control">
+      <input type="radio" name="main-nav-tab" id="nav-tab-home" value="home" checked data-change="switch-main-tab">
+      <label for="nav-tab-home">
+        <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+        <span>Start</span>
+      </label>
+
       <input type="radio" name="main-nav-tab" id="nav-tab-planning" value="planning" data-change="switch-main-tab">
       <label for="nav-tab-planning">
         <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
@@ -4072,7 +4274,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
         <span>Einkauf &amp; Packen (<span id="shopping-open-count">0</span>)</span>
       </label>
 
-      <input type="radio" name="main-nav-tab" id="nav-tab-payments" value="payments" checked data-change="switch-main-tab">
+      <input type="radio" name="main-nav-tab" id="nav-tab-payments" value="payments" data-change="switch-main-tab">
       <label for="nav-tab-payments">
         <svg class="svg-icon sm" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
         <span>Zahlungen (<span id="expense-count">0</span>)</span>
@@ -4100,8 +4302,13 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
 
   <!-- Hauptinhalt: genau ein <main>-Landmark mit semantischen Tab-Sections -->
   <main id="main-views">
+    <!-- REITER 0: COCKPIT START-DASHBOARD -->
+    <section id="view-home" class="tab-view active">
+      <div id="home-dashboard-root" class="dash-stack"></div>
+    </section>
+
     <!-- REITER: ZAHLUNGEN (ERFASSEN & LISTEN: AUSGABE, AUSGABENLISTE, ANZAHLUNGEN, KAUTIONEN) -->
-    <section id="view-payments" class="tab-view active">
+    <section id="view-payments" class="tab-view">
       <div class="segmented-control sub-tabs mb-sm">
         <input type="radio" name="pay-sub-tab" id="subtab-pay-enter" value="enter" checked data-change="switch-payments-subtab">
         <label for="subtab-pay-enter">➕ Ausgabe</label>
@@ -6529,8 +6736,12 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
     </section>
   </main>
 
-  <!-- Mobile Bottom-Navigation (<= 768px) -->
+  <!-- Mobile Bottom-Navigation (<= 768px) – 5 ergonomische Haupt-Tabs, Verwaltung oben über ⚙️ -->
   <nav class="mobile-bottom-nav" id="mobile-bottom-nav" aria-label="Mobile Hauptnavigation">
+    <button type="button" class="mobile-nav-btn active" data-action="switch-main-tab" data-tab="home" data-mobile-tab="home">
+      <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9l9-7 9 7v11a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><polyline points="9 22 9 12 15 12 15 22"/></svg>
+      <span>Start</span>
+    </button>
     <button type="button" class="mobile-nav-btn" data-action="switch-main-tab" data-tab="planning" data-mobile-tab="planning">
       <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><polygon points="3 11 22 2 13 21 11 13 3 11"/></svg>
       <span>Planung</span>
@@ -6540,7 +6751,7 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
       <span>Listen</span>
       <span class="mobile-nav-badge is-zero" id="mobile-nav-shopping-badge">0</span>
     </button>
-    <button type="button" class="mobile-nav-btn active" data-action="switch-main-tab" data-tab="payments" data-mobile-tab="payments">
+    <button type="button" class="mobile-nav-btn" data-action="switch-main-tab" data-tab="payments" data-mobile-tab="payments">
       <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><rect x="1" y="4" width="22" height="16" rx="2" ry="2"/><line x1="1" y1="10" x2="23" y2="10"/></svg>
       <span>Zahlungen</span>
       <span class="mobile-nav-badge is-zero" id="mobile-nav-payments-badge">0</span>
@@ -6548,10 +6759,6 @@ tr.detail-row-clickable:hover td { background: var(--primary-light); }
     <button type="button" class="mobile-nav-btn" data-action="switch-main-tab" data-tab="settlement" data-mobile-tab="settlement">
       <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><line x1="12" y1="1" x2="12" y2="23"/><path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6"/></svg>
       <span>Abrechnung</span>
-    </button>
-    <button type="button" class="mobile-nav-btn" data-action="switch-main-tab" data-tab="manage" data-mobile-tab="manage">
-      <svg class="svg-icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
-      <span>Verwaltung</span>
     </button>
   </nav>
 </div>
@@ -8051,7 +8258,7 @@ const state = {
 
 // Flüchtiger UI-State (getrennt von Fachdaten)
 const uiState = {
-  activeMainTab: 'payments',
+  activeMainTab: 'home',
   paymentsSubTab: 'enter',
   expensesSubTab: 'list',
   settlementSubTab: 'overview',
@@ -31162,7 +31369,7 @@ async function sendMail(attachHtml) {
 
 
 
-const MAIN_VIEWS = ['planning', 'shopping', 'payments', 'settlement', 'manage', 'help'];
+const MAIN_VIEWS = ['home', 'planning', 'shopping', 'payments', 'settlement', 'manage', 'help'];
 const PAYMENT_SUBTABS = ['enter', 'expenses', 'deposits', 'cautions'];
 
 function setDefaultDates() {
@@ -31248,6 +31455,186 @@ function syncMobileBottomNav(activeTab) {
     if (isActive) btn.setAttribute('aria-current', 'page');
     else btn.removeAttribute('aria-current');
   });
+  const manageBtn = document.getElementById('header-mobile-manage-btn');
+  if (manageBtn) {
+    manageBtn.classList.toggle('active', activeTab === 'manage');
+    if (activeTab === 'manage') manageBtn.setAttribute('aria-current', 'page');
+    else manageBtn.removeAttribute('aria-current');
+  }
+}
+
+function renderHomeDashboard(settlement) {
+  const root = document.getElementById('home-dashboard-root');
+  if (!root) return;
+
+  const plan = state.travelPlan || DEFAULT_TRAVEL_PLAN;
+  const meta = state.tripMeta || {};
+  const duration = calculateTripDurationInfo(meta.startDate, meta.endDate, meta.tripDays);
+  const modeMeta = getTravelModeMeta(plan.travelMode || 'flight');
+  const chkStats = getLeaderChecklistStats(state, settlement);
+  const bf = calculateBudgetAndForecast(settlement, state);
+  const cautionsSum = getCautionsSummary(state);
+  const offerAlerts = getOfferDueAlerts(state);
+  const paxMap = plan.participantTravel || {};
+  const idCount = state.participants.filter(p => Boolean(paxMap[p]?.idNumber)).length;
+  const expiredNames = state.participants.filter(p => checkIdValidityForTrip(paxMap[p]?.idValidUntil, meta.endDate, meta.startDate).status === 'expired');
+  const inboxCount = (state.receiptInbox || []).length;
+
+  const subBadgeEl = document.getElementById('header-submissions-badge');
+  const pendingSubs = (subBadgeEl && !subBadgeEl.classList.contains('hidden')) ? (parseInt(subBadgeEl.textContent, 10) || 0) : 0;
+
+  const shopOpen = (state.shoppingList || []).filter(i => !i.done).length;
+  const packOpen = (state.packingList || []).filter(i => !i.done).length;
+  const mealDays = (state.mealPlan || []).length;
+
+  const openTransfers = Array.isArray(settlement.transfers) ? settlement.transfers : [];
+  const openTransferSum = openTransfers.reduce((s, t) => s + Number(t.amount || 0), 0);
+
+  // Meta-Zeile für Hero-Karte
+  const metaParts = [];
+  if (plan.destination) metaParts.push(`📍 ${escapeHtml(plan.destination)}`);
+  if (duration.rangeText) metaParts.push(`📅 ${escapeHtml(duration.rangeText)}${duration.days > 0 ? ` (${duration.days} T.)` : ''}`);
+  else if (duration.days > 0) metaParts.push(`📅 ${duration.days} Tage`);
+  metaParts.push(`${modeMeta.icon} ${escapeHtml(modeMeta.label)}`);
+  const metaHtml = metaParts.length > 0
+    ? metaParts.join(' · ')
+    : '<button type="button" class="chip-add-btn xs" data-action="switch-main-tab" data-tab="planning">📅 Ziel &amp; Zeitraum festlegen →</button>';
+
+  const isTripLive = Boolean(chkStats.countdownText && /läuft|Tag /i.test(chkStats.countdownText));
+  const countdownHtml = chkStats.countdownText
+    ? `<span class="dash-countdown-pill ${isTripLive ? 'is-live' : ''}">${escapeHtml(chkStats.countdownText)}</span>`
+    : '';
+
+  // Aufmerksamkeits-Hinweise (nur wenn wirklich etwas ansteht)
+  const alertItems = [];
+  if (pendingSubs > 0) {
+    alertItems.push(`
+      <button type="button" class="dash-alert-item is-info" data-action="open-submissions-modal">
+        <span>📥 <strong>${pendingSubs} neue Teilnehmer-Zuarbeit${pendingSubs === 1 ? '' : 'en'}</strong> warten auf Prüfung</span>
+        <span class="muted-xs nowrap">Prüfen →</span>
+      </button>
+    `);
+  }
+  if (inboxCount > 0) {
+    alertItems.push(`
+      <button type="button" class="dash-alert-item is-info" data-action="switch-main-tab" data-tab="enter">
+        <span>🧾 <strong>${inboxCount} Beleg${inboxCount === 1 ? '' : 'e'} im Posteingang</strong> noch nicht verbucht</span>
+        <span class="muted-xs nowrap">Verbuchen →</span>
+      </button>
+    `);
+  }
+  if (expiredNames.length > 0) {
+    alertItems.push(`
+      <button type="button" class="dash-alert-item is-danger" data-action="goto-manage" data-subtab="pax-travel">
+        <span>⚠️ <strong>Ausweis abgelaufen:</strong> ${escapeHtml(expiredNames.join(', '))}</span>
+        <span class="muted-xs nowrap">Prüfen →</span>
+      </button>
+    `);
+  }
+  if (offerAlerts.length > 0) {
+    alertItems.push(`
+      <button type="button" class="dash-alert-item" data-action="goto-planning-offers">
+        <span>⏰ <strong>${offerAlerts.length} Veranstalter-Frist${offerAlerts.length === 1 ? '' : 'en'}</strong> beachten</span>
+        <span class="muted-xs nowrap">Öffnen →</span>
+      </button>
+    `);
+  }
+  if (cautionsSum.openCount > 0) {
+    alertItems.push(`
+      <button type="button" class="dash-alert-item" data-action="switch-main-tab" data-tab="cautions">
+        <span>🛡️ <strong>${cautionsSum.openCount} offene Kaution${cautionsSum.openCount === 1 ? '' : 'en'}</strong> (${formatCurrency(cautionsSum.openTotal)}) noch hinterlegt</span>
+        <span class="muted-xs nowrap">Ansehen →</span>
+      </button>
+    `);
+  }
+
+  // Letzte 3 Ausgaben
+  const recentExpenses = [...(state.expenses || [])]
+    .sort((a, b) => (b.date || '').localeCompare(a.date || '') || (b.createdAt || 0) - (a.createdAt || 0))
+    .slice(0, 3);
+
+  const recentHtml = recentExpenses.length === 0
+    ? `<div class="muted-sm">Noch keine Ausgaben erfasst – tippe oben auf <strong>➕ Ausgabe</strong> oder <strong>📸 Beleg scannen</strong>.</div>`
+    : recentExpenses.map(exp => {
+      const cat = getCategoryMeta(exp.category);
+      const info = getExpenseSplitInfo(exp);
+      const title = (exp.note && exp.note.trim()) ? escapeHtml(exp.note.trim()) : escapeHtml(cat.label);
+      const splitTxt = info.mode === 'PERSONAL' ? 'Eigenausgabe' : (info.mode === 'GROUP' ? info.subgroupName : (info.mode === 'INDIVIDUAL' ? `für ${info.beneficiaries.join(', ')}` : 'Alle'));
+      return `
+        <div class="dash-recent-row">
+          <div class="min-w-0 flex-1">
+            <div class="fw-bold" style="font-size:13.5px; white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${escapeHtml(cat.icon)} ${title}</div>
+            <div class="muted-xs">${formatDateDE(exp.date)} · ${escapeHtml(exp.payer)} · ${escapeHtml(splitTxt)}</div>
+          </div>
+          <div class="fw-extra nowrap" style="font-size:14px; font-variant-numeric:tabular-nums;">${formatCurrency(exp.amount)}</div>
+        </div>
+      `;
+    }).join('');
+
+  const nextChkHint = chkStats.nextOpen.length > 0
+    ? `Nächster Punkt: ${escapeHtml(chkStats.nextOpen[0].item.title)}`
+    : 'Alle Checkpunkte erledigt!';
+
+  root.innerHTML = `
+    <div class="dash-hero-card">
+      <div class="dash-hero-top">
+        <div class="min-w-0 flex-1">
+          <h2 class="dash-trip-title">${escapeHtml(state.tripName || 'Neue Reise')}</h2>
+          <div class="dash-trip-meta">${metaHtml}</div>
+        </div>
+        ${countdownHtml}
+      </div>
+      <div class="dash-quick-actions">
+        <button type="button" class="btn btn-primary btn-md" data-action="switch-main-tab" data-tab="enter">➕ Ausgabe</button>
+        <button type="button" class="btn btn-secondary btn-md" data-action="dashboard-scan-receipt">📸 Beleg scannen</button>
+        <button type="button" class="btn btn-secondary btn-md" data-action="switch-main-tab" data-tab="shopping">🛒 Einkauf${shopOpen > 0 ? ` (${shopOpen})` : ''}</button>
+      </div>
+    </div>
+
+    ${alertItems.length > 0 ? `<div class="dash-alerts">${alertItems.join('')}</div>` : ''}
+
+    <div class="dash-grid">
+      <button type="button" class="dash-tile" data-action="switch-main-tab" data-tab="status">
+        <div class="dash-tile-head"><span>💶 Reisekosten Gesamt</span><span>Stand →</span></div>
+        <div class="dash-tile-val primary">${formatCurrency(settlement.totalAllExpenses)}</div>
+        <div class="dash-tile-sub">Basis/Kopf: ${formatCurrency(settlement.share)}${bf.hasBudget ? ` · ${Math.round(bf.usagePercent)}% Budget` : ''}</div>
+      </button>
+
+      <button type="button" class="dash-tile" data-action="switch-main-tab" data-tab="settlement">
+        <div class="dash-tile-head"><span>🔄 Offener Ausgleich</span><span>Öffnen →</span></div>
+        <div class="dash-tile-val ${openTransfers.length === 0 ? 'success' : ''}">${openTransfers.length === 0 ? '✅ Ausgeglichen' : `${openTransfers.length} ${openTransfers.length === 1 ? 'Zahlung' : 'Zahlungen'}`}</div>
+        <div class="dash-tile-sub">${openTransfers.length > 0 ? `Offen: ${formatCurrency(openTransferSum)} · ` : ''}Anzahlungen: ${formatCurrency(settlement.depositsTotal)}</div>
+      </button>
+
+      <button type="button" class="dash-tile" data-action="open-planning-checklist">
+        <div class="dash-tile-head"><span>👑 Checkliste</span><span>${chkStats.percent} %</span></div>
+        <div class="dash-tile-val">${chkStats.doneCount} / ${chkStats.total}</div>
+        <div class="dash-progress"><div class="dash-progress-fill" style="width:${chkStats.percent}%"></div></div>
+        <div class="dash-tile-sub" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${nextChkHint}</div>
+      </button>
+
+      <button type="button" class="dash-tile" data-action="switch-main-tab" data-tab="shopping">
+        <div class="dash-tile-head"><span>✅ Einkauf &amp; Packen</span><span>Listen →</span></div>
+        <div class="dash-tile-val">${shopOpen + packOpen} offen</div>
+        <div class="dash-tile-sub">🛒 ${shopOpen} Einkauf · 🎒 ${packOpen} Packen${mealDays > 0 ? ` · 🍳 ${mealDays} Tage` : ''}</div>
+      </button>
+    </div>
+
+    <div class="card" style="margin-bottom:0;">
+      <div class="card-header mb-xs">
+        <h3 class="card-title" style="font-size:15px;">🧾 Letzte Ausgaben</h3>
+        <button type="button" class="chip-add-btn xs" data-action="switch-main-tab" data-tab="expenses">Alle (${(state.expenses || []).length}) →</button>
+      </div>
+      ${recentHtml}
+    </div>
+
+    <div class="dash-quick-links">
+      <button type="button" class="chip-add-btn" data-action="goto-manage" data-subtab="participants">👥 Teilnehmer (${state.participants.length})</button>
+      <button type="button" class="chip-add-btn" data-action="goto-manage" data-subtab="pax-travel">🪪 Ausweise (${idCount}/${state.participants.length})</button>
+      <button type="button" class="chip-add-btn" data-action="goto-backup">☁️ Cloud &amp; Backup</button>
+      <button type="button" class="chip-add-btn" data-action="open-mail-center">✉️ Mail-Zentrale</button>
+    </div>
+  `;
 }
 
 function toggleTheme() {
@@ -31345,6 +31732,9 @@ function renderApp() {
   renderSummary(settlement);
 
   switch (uiState.activeMainTab) {
+    case 'home':
+      renderHomeDashboard(settlement);
+      break;
     case 'payments':
       if (uiState.paymentsSubTab === 'deposits') {
         renderTourLeaderSelects();
@@ -31869,6 +32259,13 @@ function bindEvents() {
       case 'open-new-trip-modal': openNewTripModal(d.mode || 'new', calculateSettlement()); break;
       case 'close-modal': closeModal(d.modal); break;
       case 'switch-main-tab': switchMainTab(d.tab); break;
+      case 'dashboard-scan-receipt':
+        switchMainTab('enter');
+        setTimeout(() => {
+          const camInp = document.getElementById('receipt-camera-input');
+          if (camInp) camInp.click();
+        }, 120);
+        break;
       case 'toggle-all-help': {
         const shouldOpen = d.open === '1';
         document.querySelectorAll('#help-accordion-list details.help-section').forEach(det => {
@@ -37054,7 +37451,7 @@ async function initApp() {
   applyPlanningSubViewVisibility();
   applySettlementSubViewVisibility();
   applyManageSubViewVisibility();
-  syncMobileBottomNav(uiState.activeMainTab || 'payments');
+  syncMobileBottomNav(uiState.activeMainTab || 'home');
   bindEvents();
   await ReceiptStore.init();
   await DocumentStore.init();
